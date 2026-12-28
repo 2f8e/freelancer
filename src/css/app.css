@@ -1,0 +1,6 @@
+/* The pages of Freelancer. */
+.fl-page { overflow: auto; padding: 16px; }
+.fl-card { max-width: 480px; padding: 16px; border-radius: 12px; background: var(--pf-list); color: var(--pf-text); }
+.fl-card p { margin: 0; overflow-wrap: anywhere; }
+.fl-card p + p { margin-top: 8px; }
+.fl-running { font-weight: 600; }
