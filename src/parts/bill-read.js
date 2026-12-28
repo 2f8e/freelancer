@@ -4,6 +4,7 @@
 import { stampTime } from '../core/clock.js'
 import { clientOf, nameOf, stateOf } from './crm-read.js'
 import { byHour, copyOf, itemOf, timesOf } from './paper-copy.js'
+import { mailedReminder } from './mail-read.js'
 import { linesOf, whole } from './paper-read.js'
 import { timesHours } from './paper-words.js'
 import { dayOfEntry, isRunning, secondsOf } from './time-count.js'
@@ -286,7 +287,8 @@ export function owed(store, today, clientId = null) {
 export const cameIn = (store, first, last) => sumOf(store, store.list('payment').filter((one) => (store.value(one, 'day') || '') >= first && (store.value(one, 'day') || '') <= last))
 
 /** When a client was reminded of an invoice last, in milliseconds, or null. */
-export const remindedAt = (store, docId) => store.list('activity').filter((rec) => store.value(rec, 'document') === docId).reduce((last, rec) => Math.max(last || 0, store.value(rec, 'at') ? Date.parse(store.value(rec, 'at')) : 0) || null, null)
+export const remindedAt = (store, docId) => Math.max(mailedReminder(store, docId) || 0, notedReminder(store, docId) || 0) || null
+const notedReminder = (store, docId) => store.list('activity').filter((rec) => store.value(rec, 'document') === docId).reduce((last, rec) => Math.max(last || 0, store.value(rec, 'at') ? Date.parse(store.value(rec, 'at')) : 0) || null, null)
 
 // ---- numbers ----
 

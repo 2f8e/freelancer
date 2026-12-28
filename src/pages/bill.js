@@ -10,8 +10,9 @@ import { amount } from '../parts/time-words.js'
 import { button, h } from '../shell/dom.js'
 import { createList } from '../shell/listpage.js'
 import { notice } from '../shell/pieces.js'
-import { correctIt, creditPart, enterPayment, issueIt, openPayment, remindOf } from './bill-make.js'
+import { correctIt, creditPart, enterPayment, openPayment } from './bill-make.js'
 import { figures } from './bill-list.js'
+import { remindOf, sendPaper } from './mail.js'
 import { openCopy } from './paper-list.js'
 import { count, currencyOf, todayOf } from './time-common.js'
 
@@ -34,7 +35,7 @@ export function nextBill(ctx, rec, missing, openBusiness) {
   if (!one) {
     const [given] = store.list('version', { where: { document: rec.id } })
     if (given) return { text: 'Credit note ' + store.value(given, 'serial') + ' is final.', tone: 'good', actions: [{ label: 'To the invoice', test: 'bill-to-invoice', run: () => ctx.go('document/' + (store.value(store.get(store.value(rec, 'corrects') || '-') || given, 'document'))) }] }
-    if (!missing) return { text: invoice ? 'A draft. Nobody has it yet.' : 'A draft. Leave on it only what they are to get back.', actions: [{ label: 'Give it ' + (who ? 'to ' + who : 'out') + '\u2026', test: 'bill-issue', run: () => issueIt(ctx, rec.id) }] }
+    if (!missing) return { text: invoice ? 'A draft. Nobody has it yet.' : 'A draft. Leave on it only what they are to get back.', actions: [{ label: 'Send it' + (who ? ' to ' + who : '') + '\u2026', test: 'bill-issue', run: () => sendPaper(ctx, rec.id) }] }
     if (missing.what === 'business') return { text: missing.words, tone: 'warn', actions: [{ label: 'Add your details', test: 'paper-business', run: () => openBusiness(ctx) }] }
     return { text: 'A draft. ' + missing.words, tone: 'info', actions: [] }
   }

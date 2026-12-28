@@ -153,7 +153,7 @@ export function deleteClient(ctx, id) {
       removeClient(store, id, { projects: also, erase })
       if (erase) erased(ctx, name, projects > 0 && !also, invoices > 0)
       else ctx.sayUndo('Client deleted', 'client')
-      return 'clients'
+      return 'clients/all'
     },
   })
 }

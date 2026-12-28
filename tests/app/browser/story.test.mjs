@@ -176,7 +176,7 @@ const stories = {
     t.eq(await T('find-row').allTextContents(), ['Paul ReedLee & Co'], 'Search finds a person, and says where')
     await T('find-input').fill('customers')
     await tap('find-row')
-    t.eq(await where(page), 'clients', 'and a page by another name for it')
+    t.eq(await where(page), 'clients/all', 'and a page by another name for it')
     await tap('row-open')
     await tap('tab-details')
     await tap('details-away')

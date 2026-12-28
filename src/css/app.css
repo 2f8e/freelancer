@@ -65,6 +65,27 @@
 .fl-board .pf-filter { color: var(--pf-on-board); }
 .fl-board .pf-filter .pf-icon-btn:hover { background: var(--pf-glass); }
 .fl-card-time[data-running="true"] { background: var(--pf-ok-soft); color: var(--pf-ok); }
+/* ---- emails ---- */
+.fl-mail { display: flex; flex: none; align-items: center; gap: 4px; }
+.fl-mail-open { height: 32px; padding: 0 10px; border: 0; border-radius: var(--pf-r-ctl); background: var(--pf-glass); color: inherit; font: 500 14px/20px var(--pf-font); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.fl-mail-open:hover { background: var(--pf-glass-hover); }
+.fl-mail[data-tone="warn"] .fl-mail-open { background: var(--pf-warn-soft); color: var(--pf-warn); }
+.fl-mail > .pf-btn { background: var(--pf-glass); color: inherit; }
+.fl-mail > .pf-btn:hover { background: var(--pf-glass-hover); }
+.fl-mail-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.fl-mail-facts dt { color: var(--pf-muted); }
+.fl-mail-facts dd { margin: 0; overflow-wrap: anywhere; }
+.fl-mail-text { margin: 0; padding: 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--pf-line); white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .fl-mail-open, .fl-mail > .pf-btn { background: var(--pf-slot); color: var(--pf-text); }
+  .pf-slot:not(:has(> :not([hidden]):not(.fl-mail))) .fl-mail { flex: 1; }
+  .pf-slot:not(:has(> :not([hidden]):not(.fl-mail))) .fl-mail-open { flex: 1; text-align: left; }
+  /* beside a timer that runs there is room for one of the two, and that is the one that stops it */
+  .pf-slot:has(> :not([hidden]):not(.fl-mail)) .fl-mail[data-now] > .fl-mail-open { display: none; }
+}
+@media (pointer: coarse) {
+  .fl-mail-open { height: 40px; }
+}
 /* ---- papers ---- */
 .fl-sheets { display: flex; flex-direction: column; gap: 16px; }
 .fl-size { display: none; }

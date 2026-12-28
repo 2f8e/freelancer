@@ -9,8 +9,10 @@ import { agoWords, beenWords } from '../parts/time-days.js'
 import { amount } from '../parts/time-words.js'
 import { button, fill, h } from '../shell/dom.js'
 import { createList, listPage } from '../shell/listpage.js'
-import { billedElsewhere, billIt, billMark, cashOf, correctIt, dueWordsOf, enterPayment, namesOf, newInvoice, openPayment, remindOf, workWords } from './bill-make.js'
+import { billedElsewhere, billIt, billMark, cashOf, correctIt, dueWordsOf, enterPayment, namesOf, newInvoice, openPayment, workWords } from './bill-make.js'
 import { csvButton, hasInvoices } from './export.js'
+import { remindOf } from './mail.js'
+import { unsentMark } from './mail-marks.js'
 import { openCopy } from './paper-list.js'
 import { paidOut } from './spend.js'
 import { currencyOf, todayOf } from './time-common.js'
@@ -33,7 +35,7 @@ export function billRow(ctx, one, { whose = true } = {}) {
       state.now === 'part' || (state.now === 'late' && one.paid > 0) ? cash(one.paid) + ' of ' + cash(one.billed - one.credited) + ' paid' : '',
       reminded && 'reminded ' + agoWords(dayOf(reminded), today),
     ],
-    state: billMark(one, today),
+    state: unsentMark(ctx, one.last) || billMark(one, today),
     amount: cash(due || state.now === 'over' ? Math.abs(one.open) : one.billed),
     done: ['paid', 'back'].includes(state.now),
     ...(one.doc ? { path: 'document/' + one.id } : { open: () => openCopy(ctx, one.last) }),

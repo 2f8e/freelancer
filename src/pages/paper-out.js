@@ -25,12 +25,19 @@ export function largerButton(sheets, test) {
 /** What the file is called: "Quote Online shop, Smith Bakery, version 2". */
 export const fileName = (copy) => [copy.paper.title + ' ' + (copy.serial || copy.paper.subject || ''), copy.to.name, copy.paper.mark].filter(Boolean).join(', ').trim()
 
-/** The paper as a PDF among the downloads. `at`: when it was made. → the name of the file */
-export function savePdf(ctx, copy, at) {
+/** The paper as a PDF, as text. `at`: when it was made. The same copy and time give the same bytes: what is sent is what is saved. */
+export function pdfText(copy, at) {
   const sheet = pagesOf(copy)
   const pictures = sheet.pages.map((page) => (page.foreign ? pictureSheet(sheet, page.ops) : null))
-  const text = pdfOf(sheet, { title: fileName(copy), author: copy.paper.from.name, at }, pictures)
-  return ctx.planfile.file.downloadText(fileName(copy) + '.pdf', text, 'application/pdf')
+  return pdfOf(sheet, { title: fileName(copy), author: copy.paper.from.name, at }, pictures)
+}
+/** The paper as a PDF among the downloads. → the name of the file */
+export const savePdf = (ctx, copy, at) => ctx.planfile.file.downloadText(fileName(copy) + '.pdf', pdfText(copy, at), 'application/pdf')
+/** The same as something an email brings along: { name, type, base64 } */
+export function pdfFile(copy, at) {
+  let bytes = ''
+  for (const byte of new TextEncoder().encode(pdfText(copy, at))) bytes += String.fromCharCode(byte)
+  return { name: fileName(copy).replace(/[\u0000-\u001f\u007f\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.pdf', type: 'application/pdf', base64: btoa(bytes) }
 }
 
 let box = null // what is being printed; one paper at a time

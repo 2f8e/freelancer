@@ -136,9 +136,9 @@ export function removePaper(store, id) {
 
 /**
  * Give a paper out: a version is made, a complete copy that stays as it is. What was done to the paper until now can no
- * longer be undone. → the id of the version
+ * longer be undone. `also(t, id)`: what is written in the same step, such as the email that brings it. → the id of the version
  */
-export function giveOut(store, docId, { today, now }) {
+export function giveOut(store, docId, { today, now, also = null }) {
   const doc = live(store, docId, 'document')
   if (numbered(store.value(doc, 'kind'))) throw refuse('an invoice gets a number') // issue() of bill-actions.js
   const [missing] = missingIn(store, doc)
@@ -153,7 +153,9 @@ export function giveOut(store, docId, { today, now }) {
   return store.tx('Give out ' + kind, (t) => {
     // A new version asks anew: what was said about an older one stands in the activity
     if (store.value(doc, 'answer') === 'declined') t.update(docId, { answer: 'none', answerDay: null, answered: null })
-    return t.create('version', { document: docId, kind, number, at: new Date(now).toISOString(), title: titleOfPaper(store, doc), customer: (clientOf(store, doc) || {}).id || null, project: store.value(doc, 'project'), layout: LAYOUT, copy })
+    const version = t.create('version', { document: docId, kind, number, at: new Date(now).toISOString(), title: titleOfPaper(store, doc), customer: (clientOf(store, doc) || {}).id || null, project: store.value(doc, 'project'), layout: LAYOUT, copy })
+    if (also) also(t, version)
+    return version
   }, { final: [docId, ...linesOf(store, docId).map((line) => line.id), ...about] })
 }
 

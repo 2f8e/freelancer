@@ -9,12 +9,14 @@ import { nameOf } from '../parts/crm-read.js'
 import { beenWords, dayWords } from '../parts/time-days.js'
 import { button, fill, h } from '../shell/dom.js'
 import { recordPage } from '../shell/recordpage.js'
-import { billMark, correctIt, creditPart, enterPayment, remindOf } from './bill-make.js'
+import { billMark, correctIt, creditPart, enterPayment } from './bill-make.js'
 import { mountBill, nextBill, projectsOn } from './bill.js'
+import { paperMail, remindOf, sendPaper, sendVersion } from './mail.js'
+import { sentWords, unsentMark } from './mail-marks.js'
 import { loseIt, newFollowUp } from './make.js'
 import { mountPaperEdit } from './paper-edit.js'
 import { paperState, worthWords } from './paper-list.js'
-import { acceptIt, declineIt, giveItOut, openBusiness, quoteFor } from './paper-make.js'
+import { acceptIt, declineIt, openBusiness, quoteFor } from './paper-make.js'
 import { drawSheets, largerButton, printer, savePdf } from './paper-out.js'
 import { count, todayOf } from './time-common.js'
 
@@ -66,7 +68,7 @@ export function mountPaper(ctx, at) {
         } }, label)))
         if (had) seg.querySelector('[aria-pressed="true"]').focus()
       }
-      words.textContent = version ? 'Given out on ' + beenWords(store.value(version, 'copy').day, todayOf(ctx)) + '. It stays like this.' : 'This is how they will see it.'
+      words.textContent = version ? 'Given out on ' + beenWords(store.value(version, 'copy').day, todayOf(ctx)) + (sentWords(ctx, version) ? ', ' + sentWords(ctx, version) : '') + '. It stays like this.' : 'This is how they will see it.'
       const text = JSON.stringify([copy.size, copy.paper])
       if (text === drawn) return
       drawn = text
@@ -83,13 +85,15 @@ export function mountPaper(ctx, at) {
   }) }
 
   function next(rec) {
+    const mail = paperMail(ctx, at.id, stand().last)
+    if (mail) return mail
     if (bill) return nextBill(ctx, rec, missingInBill(store, rec)[0], openBusiness)
     const now = stand()
     const spec = kindOf(rec) === 'spec'
     const to = toWhom(store, rec)
-    const give = (n) => ({ label: (n > 1 ? 'Give out version ' + n : 'Give it ' + (to ? 'to ' + to : 'out')) + '\u2026', test: 'paper-give', run: () => {
+    const give = (n) => ({ label: (n > 1 ? 'Send version ' + n : 'Send it' + (to ? ' to ' + to : '')) + '\u2026', test: 'paper-give', run: () => {
       looking = null // the page shows what is given out
-      giveItOut(ctx, at.id)
+      sendPaper(ctx, at.id)
     } })
     const [missing] = missingIn(store, rec)
     const n = now.versions.length
@@ -139,7 +143,7 @@ export function mountPaper(ctx, at) {
     what: 'paper',
     name: 'title',
     up: (rec) => (bill ? (projectsOn(store, rec.id).length === 1 ? { label: nameOf(store, store.get(projectsOn(store, rec.id)[0])), path: billsPath(rec) } : { label: 'Invoices', path: billsPath(rec) }) : project(rec) ? { label: nameOf(store, project(rec)), path: 'project/' + project(rec).id + '/' + kindOf(rec) } : { label: 'Quotes', path: 'finances/quotes' }),
-    state: (rec) => (invoiceOf(store, rec.id) ? billMark(invoiceOf(store, rec.id), todayOf(ctx)) : bill && isOut() ? { word: 'Given out', tone: 'plain' } : paperState(kindOf(rec), stand())),
+    state: (rec) => unsentMark(ctx, stand().last) || (invoiceOf(store, rec.id) ? billMark(invoiceOf(store, rec.id), todayOf(ctx)) : bill && isOut() ? { word: 'Given out', tone: 'plain' } : paperState(kindOf(rec), stand())),
     facts(rec) {
       const client = clientOf(store, rec)
       return [{ icon: 'comment', text: [KIND[kindOf(rec)], ...(bill ? stand().versions.map((one) => store.value(one, 'serial')) : [])].filter(Boolean).join(' ') }, { icon: 'user', text: client ? nameOf(store, client) : '' }, { icon: 'tag', text: kindOf(rec) !== 'spec' ? worthWords(ctx, worthOf(store, rec, stand())) : '' }]
@@ -160,6 +164,7 @@ export function mountPaper(ctx, at) {
         out && out.open > 0 && { label: 'Remind them\u2026', icon: 'comment', test: 'paper-menu-remind', run: () => remindOf(ctx, at.id) },
         out && out.standing.length > 0 && out.notes.length === 0 && { label: 'Correct\u2026', icon: 'pen', test: 'paper-menu-correct', run: () => correctIt(ctx, at.id) },
         out && out.standing.length === 1 && { label: 'Credit a part\u2026', icon: 'minus', test: 'paper-menu-credit', run: () => creditPart(ctx, at.id) },
+        now.last && { label: 'Send it by email\u2026', icon: 'comment', test: 'paper-menu-send', run: () => sendVersion(ctx, now.last.id) },
         project(rec) && { label: 'Copy into a new quote', icon: 'plus', test: 'paper-copy', run: () => quoteFor(ctx, project(rec).id, at.id) },
         ['accepted', 'declined'].includes(now.now) && { label: 'Take the answer back', icon: 'undo', test: 'paper-unanswer', run: () => ctx.act('Take the answer back', () => {
           takeAnswerBack(store, at.id)

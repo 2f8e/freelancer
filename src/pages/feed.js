@@ -11,6 +11,8 @@ import { stateMark } from '../shell/pieces.js'
 import { createRows, keepPlace } from '../shell/rows.js'
 import { daySmart, dueState, emailSmart, followWords, kindWords, pathOf } from './common.js'
 import { todayOf } from './time-common.js'
+import { openMail } from './mail.js'
+import { mailMark } from './mail-marks.js'
 import { newFollowUp, newNote } from './make.js'
 
 export function openNote(ctx, id) {
@@ -69,6 +71,26 @@ export function mountFeed(ctx, about) {
   const el = h('section', { class: 'pf-card fl-feed-box', test: 'feed', 'aria-label': 'Activity' }, h('h2', { class: 'fl-feed-title' }, 'Activity'), buttons, none, openHead, open, pastHead, past, began)
   const settle = keepPlace(ctx, el, '[data-id]')
 
+  /** What was written to them by email stands among what was said: a click shows it whole. */
+  function buildMail({ id }) {
+    const text = h('span', { class: 'fl-feed-text', test: 'feed-text' })
+    const head = h('span', { class: 'fl-feed-head', test: 'feed-head' })
+    const state = stateMark('feed-mail')
+    const main = h('button', { type: 'button', class: 'fl-feed-main', test: 'feed-email', title: 'Read it', onclick: () => openMail(ctx, id) }, text, head)
+    return {
+      el: h('li', { class: 'fl-feed-row', test: 'feed-row', id }, main, h('span', { class: 'fl-feed-side' }, state.el)),
+      paint(rec) {
+        const mark = mailMark(ctx, rec)
+        const words = 'Email to ' + (store.value(rec, 'toName') || store.value(rec, 'to')) + ' \u00b7 ' + pastWords(dayOf(mailTime(rec)), todayOf(ctx))
+        if (text.textContent !== store.value(rec, 'subject')) text.textContent = store.value(rec, 'subject')
+        if (head.textContent !== words) head.textContent = words
+        state.paint(mark.tone === 'good' ? null : mark)
+      },
+    }
+  }
+  const mailTime = (rec) => Date.parse(store.value(rec, 'doneAt') || store.value(rec, 'at')) || 0
+  const mails = () => store.list('message', { where: { [about.type]: about.id } })
+
   function build({ id }) {
     const head = h('span', { class: 'fl-feed-head', test: 'feed-head' })
     const due = stateMark('feed-due')
@@ -110,11 +132,13 @@ export function mountFeed(ctx, about) {
     el,
     paint() {
       const feed = feedOf(store, about)
+      const when = (rec) => (rec.type === 'message' ? mailTime(rec) : timeOf(store, rec))
+      const happened = [...feed.past, ...mails()].sort((a, b) => when(b) - when(a))
       rows.arrange(open, feed.open.map((rec) => rows.of(rec, build)))
-      rows.arrange(past, feed.past.map((rec) => rows.of(rec, build)))
+      rows.arrange(past, happened.map((rec) => rows.of(rec, rec.type === 'message' ? buildMail : build)))
       openHead.hidden = open.hidden = feed.open.length === 0
-      pastHead.hidden = past.hidden = feed.past.length === 0
-      none.hidden = feed.open.length + feed.past.length > 0
+      pastHead.hidden = past.hidden = happened.length === 0
+      none.hidden = feed.open.length + happened.length > 0
       buttons.hidden = ctx.frozen()
       const words = history()
       if (began.textContent !== words) began.textContent = words

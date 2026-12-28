@@ -1,11 +1,11 @@
 // The windows for invoices: what to bill, giving one out with its number, a payment, a reminder, and putting a wrong one
 // right. Each says before what it will do.
-import { addCredit, addInvoice, addPayment, correctInvoice, issue, noteReminder, removePayment, settleElsewhere, setTimes } from '../parts/bill-actions.js'
-import { billState, bookOf, hoursAt, invoiceOf, seriesFor, seriesOf, serialAfter, timeOn, unbilled, workByClient, workOn, worthBilling } from '../parts/bill-read.js'
-import { readShare, reminderText } from '../parts/bill-words.js'
+import { addCredit, addInvoice, addPayment, correctInvoice, removePayment, settleElsewhere, setTimes } from '../parts/bill-actions.js'
+import { billState, bookOf, hoursAt, invoiceOf, seriesFor, seriesOf, timeOn, unbilled, workByClient, workOn, worthBilling } from '../parts/bill-read.js'
+import { readShare } from '../parts/bill-words.js'
 import { APP } from '../parts/app.js'
 import { clientOf, nameOf } from '../parts/crm-read.js'
-import { businessName, contactFor, timesOf, toWhom } from '../parts/paper-copy.js'
+import { timesOf } from '../parts/paper-copy.js'
 import { beenWords, dayWords, spanWords } from '../parts/time-days.js'
 import { entryView } from '../parts/time-report.js'
 import { amount, hours } from '../parts/time-words.js'
@@ -171,7 +171,7 @@ export function keepSeries(ctx, series) {
   }
 }
 /** The first time a computer gives a number, it is asked for its name, or whether it goes on with one that is there. */
-function seriesFields(ctx) {
+export function seriesFields(ctx) {
   const { store } = ctx
   if (seriesFor(store, mySeries(ctx)).series) return []
   const there = seriesOf(store).filter((one) => one.series)
@@ -182,41 +182,16 @@ function seriesFields(ctx) {
     { id: 'name', label: 'What do you call this computer?', placeholder: 'Laptop, office\u2026', when: (now) => !now.series || now.series.id === 'new' },
   ]
 }
-const pickedSeries = (ctx, now) => (now.series && now.series.id !== 'new' ? now.series.id : now.series ? null : mySeries(ctx))
-const HOW = [{ id: 'pdf', label: 'As a PDF' }, { id: 'print', label: 'On paper' }]
+export const pickedSeries = (ctx, now) => (now.series && now.series.id !== 'new' ? now.series.id : now.series ? null : mySeries(ctx))
+/** The ways to hand a paper over beside email. */
+export const HANDS = [{ id: 'pdf', label: 'PDF' }, { id: 'print', label: 'On paper' }]
 /** What was given out is saved or printed. → the words that say so */
-function handOver(ctx, version, how, who) {
-  const copy = ctx.store.value(ctx.store.get(version), 'copy')
+export function handOver(ctx, version, how, who) {
+  const copy = ctx.store.value(version, 'copy')
   if (how === 'print') setTimeout(function later() {
     printOnce(ctx, copy) // once the window is gone
   }, 0)
-  return how === 'pdf' ? '\u201c' + savePdf(ctx, copy, ctx.store.value(ctx.store.get(version), 'at')) + '\u201d is among your downloads. Send it to ' + who + '.' : ''
-}
-
-/** An invoice or a credit note gets its number and is final. */
-export function issueIt(ctx, id) {
-  const { store } = ctx
-  const doc = store.get(id)
-  const invoice = store.value(doc, 'kind') === 'invoice'
-  const who = toWhom(store, doc) || 'your client'
-  const day = store.value(doc, 'day') || todayOf(ctx)
-  const noPay = invoice && !store.value(store.get('ws'), 'howToPay')
-  openForm(ctx, {
-    test: 'issue', title: 'Give it to ' + who, submit: 'Make it final',
-    intro: 'It gets its number and stays as it is from then on: Undo does not reach it. What is wrong with it later is put right with a credit note.',
-    fields: [
-      ...(noPay ? [{ id: 'howToPay', label: 'How do they pay you?', kind: 'long', placeholder: 'Bank and account number, or who a check is made out to' }] : []),
-      ...seriesFields(ctx),
-      { id: 'how', label: 'How do they get it?', kind: 'choice', value: 'pdf', options: [...HOW, { id: 'none', label: 'They have it' }] },
-    ],
-    told: (now) => 'Number ' + serialAfter(seriesFor(store, pickedSeries(ctx, now)), day),
-    run(now) {
-      if (now.howToPay) store.tx('Edit how to pay', (t) => t.update('ws', { howToPay: now.howToPay }))
-      const got = issue(store, id, { today: todayOf(ctx), now: ctx.now(), series: pickedSeries(ctx, now), name: now.name || null })
-      keepSeries(ctx, got.series)
-      ctx.layers.toast(handOver(ctx, got.version, now.how, who) || (invoice ? 'Invoice ' : 'Credit note ') + got.serial + ' is final.', { key: 'paper' })
-    },
-  })
+  return how === 'pdf' ? '\u201c' + savePdf(ctx, copy, ctx.store.value(version, 'at')) + '\u201d is among your downloads. Send it to ' + who + '.' : ''
 }
 
 // ---- money that comes in ----
@@ -289,35 +264,6 @@ export function openPayment(ctx, id) {
   })
 }
 
-export function remindOf(ctx, docId) {
-  const { store } = ctx
-  const one = invoiceOf(store, docId)
-  if (!one) return
-  const contact = one.doc ? contactFor(store, one.doc) : null
-  const text = reminderText({ contact: contact ? store.value(contact, 'name') : '', serial: one.serial, day: one.day, due: one.due, total: one.billed - one.credited, open: one.open, currency: one.currency, from: businessName(store) })
-  openForm(ctx, {
-    test: 'remind', title: 'Remind ' + (one.to || 'them') + ' of ' + one.serial, submit: 'Copy it',
-    intro: 'Copy the text into an email. That they were reminded is noted.',
-    fields: [
-      { id: 'text', label: 'What you write', kind: 'long', value: text },
-      { id: 'pdf', label: 'Save the invoice as a PDF as well, to attach it', kind: 'check', value: true },
-    ],
-    async run(now) {
-      try {
-        await navigator.clipboard.writeText(now.text || '')
-      } catch (err) {
-        throw new Error('the browser does not allow copying. Select the text and press Ctrl+C.')
-      }
-      const name = now.pdf ? savePdf(ctx, store.value(one.last, 'copy'), store.value(one.last, 'at')) : ''
-      noteReminder(store, docId, ctx.now())
-      ctx.layers.toast('Copied, and noted.' + (name ? ' \u201c' + name + '\u201d is among your downloads.' : ''), { key: 'paper' })
-    },
-  })
-}
-
-// ---- a wrong invoice ----
-
-/** Take an invoice back in full, and begin it again. `version`: which one, when somebody got it twice. */
 export function correctIt(ctx, docId, version = null) {
   const { store } = ctx
   const one = invoiceOf(store, docId)
@@ -332,12 +278,15 @@ export function correctIt(ctx, docId, version = null) {
     fields: [
       ...(twice ? [{ id: 'which', label: 'Which one is taken back?', kind: 'choice', value: wrong.id, options: one.standing.map((each) => ({ id: each.id, label: store.value(each, 'serial') || 'No number' })) }] : [{ id: 'again', label: 'Begin a new draft with the same lines', kind: 'check', value: true }]),
       ...seriesFields(ctx),
-      { id: 'how', label: 'How do they get the credit note?', kind: 'choice', value: 'pdf', options: [...HOW, { id: 'none', label: 'Not at all' }] },
+      { id: 'how', label: 'How do they get the credit note?', kind: 'choice', value: ctx.hooks.mail.ready() ? 'email' : 'pdf', options: [{ id: 'email', label: 'Email' }, ...HANDS, { id: 'none', label: 'Not at all' }] },
     ],
     run(now) {
       const got = correctInvoice(store, now.which || wrong.id, { again: !twice && now.again === true, today: todayOf(ctx), now: ctx.now(), series: pickedSeries(ctx, now), name: now.name || null })
       keepSeries(ctx, got.series)
-      const said = handOver(ctx, got.version, now.how, who)
+      const said = handOver(ctx, store.get(got.version), now.how, who)
+      if (now.how === 'email') setTimeout(function after() {
+        ctx.hooks.sendVersion(got.version) // once this window is gone
+      }, 0)
       ctx.layers.toast('Credit note ' + got.serial + ' is made. ' + said, { key: 'paper' })
       return got.draft ? 'document/' + got.draft : undefined
     },

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026.12.8
+
+Not released yet.
+
+- **It sends your email.** "Send it to …" on a spec, a quote, an invoice or a credit note writes the email, attaches the PDF and sends it. For ten seconds you can take it back, and until then the paper is a draft without a number.
+- **Connect email once in each browser,** in Settings, Connections, with a free account at SMTP2GO. The key stays in that browser and is never in your file.
+- **Without a connection it waits,** and goes out once when the app is open and online. When no answer comes, the app says that nobody knows whether it arrived, and never sends it again by itself.
+- **Clients, Emails** holds every email: whom it went to, what it said, what was attached and what became of it. What was not sent is on Today, on the paper and in the bar.
+- **Remind them…** sends a reminder with the invoice attached, or copies the text as before.
+- **The words of your emails** are in Settings, Business, one for each kind of paper.
+- An email that waits belongs to the computer it was written on. The others say where it waits, and can send it instead.
+- PDF, paper and "They have it" are in the same window as before.
+
 ## 2026.12.7
 
 Not released yet.

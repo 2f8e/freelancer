@@ -1,8 +1,8 @@
 // The windows for papers: a new one, giving one out, the answer, and what stands on all of them. Each says before what
 // it will do.
-import { acceptPlan, acceptQuote, addQuote, addSpec, declinePaper, giveOut } from '../parts/paper-actions.js'
-import { businessName, KIND, QUOTE_DAYS, toWhom } from '../parts/paper-copy.js'
-import { papersIn, standOf } from '../parts/paper-read.js'
+import { acceptPlan, acceptQuote, addQuote, addSpec, declinePaper } from '../parts/paper-actions.js'
+import { businessName, QUOTE_DAYS } from '../parts/paper-copy.js'
+import { papersIn } from '../parts/paper-read.js'
 import { rateWords, readRate } from '../parts/paper-words.js'
 import { aboutOf, nameOf, projectsIn } from '../parts/crm-read.js'
 import { amount } from '../parts/time-words.js'
@@ -11,9 +11,9 @@ import { openFields, openForm } from '../shell/forms.js'
 import { recordField } from '../shell/pieces.js'
 import { aboutLine, daysSmart, emailSmart } from './common.js'
 import { clientOptions } from './make.js'
-import { printOnce, savePdf } from './paper-out.js'
 import { readShare } from '../parts/bill-words.js'
 import { billFields } from './bill-settings.js'
+import { mailFields } from './mail-settings.js'
 import { budgetSmart, count, currencyOf, moneySmart, todayOf } from './time-common.js'
 
 export const rateSmart = { mode: 'decimal', placeholder: 'No tax', read: readRate, show: rateWords }
@@ -85,43 +85,19 @@ export const BUSINESS_TAB = { id: 'business', label: 'Business', icon: 'user', g
     recordField(ctx, { id, field: 'taxName', label: 'What the tax is called', what: 'name of the tax', test: 'set-biz-taxName', placeholder: 'Tax' }),
   ]
   const bills = billFields(ctx)
+  const mails = mailFields(ctx)
   const size = h('select', { class: 'pf-input', test: 'set-biz-paperSize', onchange: () => ctx.act('Change paper size', () => store.tx('Change paper size', (t) => t.update('ws', { paperSize: size.value }))) }, h('option', { value: 'letter' }, 'US Letter'), h('option', { value: 'a4' }, 'A4'))
   return {
-    kids: [h('div', { class: 'pf-stack' }, fields.map((one) => one.el), h('label', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'Paper size'), size), bills.el)],
+    kids: [h('div', { class: 'pf-stack' }, fields.map((one) => one.el), h('label', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'Paper size'), size), bills.el, mails.el)],
     draw() {
       for (const one of fields) one.paint()
       bills.paint()
+      mails.paint()
       size.value = store.value(store.get('ws'), 'paperSize')
       size.disabled = ctx.frozen()
     },
   }
 } }
-
-// ---- giving it out ----
-
-const who = (ctx, doc) => toWhom(ctx.store, doc) || 'your client'
-/** The version is made, and only then saved or printed: what somebody holds is what is kept. */
-export function giveItOut(ctx, id) {
-  const { store } = ctx
-  const doc = store.get(id)
-  const number = standOf(store, doc, todayOf(ctx)).versions.length + 1
-  openForm(ctx, {
-    test: 'give', title: 'Give it to ' + who(ctx, doc), submit: 'Make ' + (number === 1 ? 'it final' : 'version ' + number + ' final'),
-    intro: 'What you give out is kept as it is now, whatever you change later. Undo does not reach it. You can go on writing, and give out the next version.',
-    fields: [{ id: 'how', label: 'How do they get it?', kind: 'choice', value: 'pdf', options: [{ id: 'pdf', label: 'As a PDF' }, { id: 'print', label: 'On paper' }, { id: 'none', label: 'They have it already' }] }],
-    run({ how }) {
-      const version = store.get(giveOut(store, id, { today: todayOf(ctx), now: ctx.now() }))
-      const copy = store.value(version, 'copy')
-      if (how === 'print') setTimeout(function later() {
-        printOnce(ctx, copy) // once the window is gone
-      }, 0)
-      const name = how === 'pdf' ? savePdf(ctx, copy, store.value(version, 'at')) : ''
-      ctx.layers.toast(name ? '\u201c' + name + '\u201d is among your downloads. Send it to ' + who(ctx, doc) + '.' : KIND[store.value(doc, 'kind')] + ' for ' + who(ctx, doc) + ': version ' + number + ' is kept.', { key: 'paper' })
-    },
-  })
-}
-
-// ---- the answer ----
 
 /** What accepting does, with everything that can be put right before. */
 export function acceptIt(ctx, id) {

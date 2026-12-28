@@ -8,6 +8,7 @@ import { amount } from '../parts/time-words.js'
 import { openFields } from '../shell/forms.js'
 import { createList, listPage } from '../shell/listpage.js'
 import { csvButton } from './export.js'
+import { unsentMark } from './mail-marks.js'
 import { newFollowUp } from './make.js'
 import { drawSheets, printOnce, savePdf } from './paper-out.js'
 import { acceptIt, declineIt, newQuote, quoteFor, specFor } from './paper-make.js'
@@ -43,7 +44,7 @@ export function paperRow(ctx, doc) {
       ['accepted', 'declined'].includes(stand.now) && store.value(doc, 'answerDay') && beenWords(store.value(doc, 'answerDay'), today),
       stand.changed && 'changed since',
     ],
-    state: paperState(kind, stand),
+    state: unsentMark(ctx, stand.last) || paperState(kind, stand),
     amount: kind === 'quote' ? worthWords(ctx, worthOf(store, doc, stand)) : '',
     path: 'document/' + doc.id,
     stand,

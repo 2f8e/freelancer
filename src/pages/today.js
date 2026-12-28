@@ -13,6 +13,7 @@ import { finishFollowUp, openNote } from './feed.js'
 import { newClient, newFollowUp, newLead, newProject } from './make.js'
 import { todayOf } from './time-common.js'
 import { billRow, mountOwed, troubleRow, workRow } from './bill-list.js'
+import { mailRow, unsentMails } from './mail.js'
 import { paperRow } from './paper-list.js'
 import { mountTimeToday } from './time-today.js'
 
@@ -71,6 +72,7 @@ export function mountToday(ctx) {
       const { late, bill, trouble } = moneyNeeds(store, todayOf(ctx))
       return { groups: [
         { id: 'trouble', title: 'Look at this', rows: trouble.map((one) => troubleRow(ctx, one)) },
+        { id: 'mails', title: 'Emails not sent', rows: unsentMails(ctx).map((rec) => mailRow(ctx, rec)) },
         { id: 'due', title: 'Follow-ups', rows: due.map(followRow) },
         { id: 'cards', title: 'Cards', rows: cardRows() },
         { id: 'late', title: 'Late invoices', rows: late.map((one) => billRow(ctx, one)) },

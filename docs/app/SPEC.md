@@ -86,9 +86,9 @@ Each leaves something that works.
 | 6 | **Invoices and payments:** what to bill, numbers, payments, credit notes, reminders to give out, what is owed. **Done** | No number is ever changed silently, and no hour is billed twice without a notice |
 | 7 | **Expenses:** what was spent, on which project, and billed on when wanted; the year. **Done** | An expense comes onto an invoice once, and the year's income and expenses can be read off by the day money moved |
 | 8 | **Boards,** as in Planfile, as a view under Projects. **Done** | A file of Planfile looks and works here as it does there. A board belongs to a project, and time can be started on a card |
-| 9 | **Sending:** the first mail service, the Send window, the outbox | A quote or an invoice arrives with its PDF. Without a connection it waits and then goes out once. A connection cut in the middle never sends twice by itself |
+| 9 | **Sending:** the first mail service, the Send window, all emails under Clients. **Done** | A quote or an invoice arrives with its PDF. Without a connection it waits and then goes out once. A connection cut in the middle never sends twice by itself |
 | 10 | **Export:** papers as PDF, lists and hours as CSV, a project as a document, the data as JSON. **Done.** Then the release, which the maintainer decides: it fixes the format and the layout of papers for good | What goes to somebody else holds what was chosen and nothing more |
-| 11 | **Afterwards:** payment links, Gmail and Outlook, bringing in contacts from CSV | Each fits into a place that is there already |
+| 11 | **Afterwards:** Brevo and Mailgun, payment links, Gmail and Outlook, bringing in contacts from CSV, taking back an invoice that never left | Each fits into a place that is there already |
 
 **What the app has to do comes before what it connects to.** (Decided 2026-12-28) A PDF can be mailed by hand, so sending waits until invoices, expenses and boards are there.
 

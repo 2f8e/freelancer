@@ -12,7 +12,7 @@ import { addLine, giveOut, removePaper } from '../../../src/parts/paper-actions.
 import { itemsOf, linesOf } from '../../../src/parts/paper-read.js'
 import { addCredit, addInvoice, addPayment, correctInvoice, issue, linesFor, missingInBill, putInvoice, renewTimes, setTimes, setSeries, settleElsewhere } from '../../../src/parts/bill-actions.js'
 import { billCopy, billState, bookOf, cameIn, invoiceOf, invoicesOn, moneyNeeds, moneyOf, owed, seriesFor, seriesOf, timeOn, troubles, unbilled, workByClient, workOn } from '../../../src/parts/bill-read.js'
-import { readShare, reminderText } from '../../../src/parts/bill-words.js'
+import { readShare } from '../../../src/parts/bill-words.js'
 
 const t = suite('bill')
 let seed = 11
@@ -330,9 +330,6 @@ function begun() {
   const share = (text) => readShare(text, 480000, 240000)
   t.eq(['50%', 'half', '1/3', '12.5 %', '1,200', '1200.50'].map((text) => share(text).value), [240000, 240000, 160000, 60000, 120000, 120050], 'a share of a price, as people write it')
   t.eq(['0', '0%', '60%', '2400.01', 'soon', ''].map((text) => 'value' in share(text)), [false, false, false, false, false, false], 'nothing, more than is left, and what is no amount are refused')
-  const remind = (more) => reminderText({ contact: 'Anna Smith', serial: '2027-A001', day: '2027-01-05', due: '2027-01-19', total: 26250, open: 26250, currency: 'USD', from: 'Swift Studio', ...more })
-  t.ok(remind().startsWith('Hi Anna,\n') && remind().includes('It comes to $262.50.') && remind().endsWith('Kind regards\nSwift Studio'), 'a reminder', remind())
-  t.ok(remind({ contact: '', open: 6250 }).startsWith('Hi,\n') && remind({ open: 6250 }).includes('$62.50 of $262.50 is still open'), 'without a name, and when a part was paid')
 }
 
 t.done()

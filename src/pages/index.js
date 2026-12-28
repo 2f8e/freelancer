@@ -10,6 +10,7 @@ import { entryView } from '../parts/time-report.js'
 import { hours } from '../parts/time-words.js'
 import { mountDiagnostics } from '../shell/diagnostics.js'
 import { FIRST_TABS, HISTORY_TAB, LAST_TABS, workspaceTab } from '../shell/settingspages.js'
+import { SERVICES } from '../services/index.js'
 import { mountInvoices } from './bill-list.js'
 import { paperHome } from './bill.js'
 import { billMark, newInvoice, newPayment } from './bill-make.js'
@@ -19,6 +20,8 @@ import { FIND_BOARDS, mountBoards, newBoard, newCard } from './boards.js'
 import { mountBringIn } from './bring-in.js'
 import { mountClient, mountClients } from './clients.js'
 import { aboutLine, kindWords, pathOf } from './common.js'
+import { mountEmails, openMail, sendVersion, unsentMails } from './mail.js'
+import { mountMail } from './mail-out.js'
 import { newClient, newFollowUp, newLead, newNote, newProject } from './make.js'
 import { mountPaper } from './paper.js'
 import { mountQuotes, paperState, quotesWaiting } from './paper-list.js'
@@ -53,6 +56,8 @@ function billedTime(ctx) {
     return first.sent ? { mark: 'invoice ' + first.serial, firm: true, why: 'It is on invoice ' + first.serial + '. What somebody was billed stays as it is: correct the invoice, and this time can be changed and billed again.', label: 'Open the invoice', run: () => ctx.go(path) } : { mark: 'on a draft' }
   }
 }
+/** A window that made a paper hands it to the Send window, which knows that one (bill-make.js). */
+const sendingLater = (ctx) => void (ctx.hooks.sendVersion = (id) => sendVersion(ctx, id))
 const billOf = (ctx, rec) => bookOf(ctx.store).invoices.get(rec.id)
 /** An entry as Search shows it. */
 const entry = (ctx, rec) => entryView(ctx.store, rec, ctx.now())
@@ -60,14 +65,17 @@ const entry = (ctx, rec) => entryView(ctx.store, rec, ctx.now())
 export const SCREEN = {
   start: 'today',
   pages: [
-    { id: 'today', label: 'Today', icon: 'sun', words: 'home overview follow-ups reminders', mount: mountToday, count: (ctx) => needsCount(ctx.store, ctx.now()) + cardsDue(ctx.store, todayOf(ctx)).length + moneyCount(ctx.store, todayOf(ctx)) },
+    { id: 'today', label: 'Today', icon: 'sun', words: 'home overview follow-ups reminders', mount: mountToday, count: (ctx) => needsCount(ctx.store, ctx.now()) + cardsDue(ctx.store, todayOf(ctx)).length + moneyCount(ctx.store, todayOf(ctx)) + unsentMails(ctx).length },
     { id: 'projects', label: 'Projects', icon: 'folder', words: 'jobs work', views: [
       { id: 'leads', label: 'Leads', words: 'requests inquiries prospects export csv spreadsheet', mount: mountLeads, count: (ctx) => needsYou(ctx.store, ctx.now()).quiet.length },
       { id: 'open', label: 'Open', words: 'active current export csv spreadsheet', mount: mountOpenWork },
       { id: 'done', label: 'Done', words: 'finished lost archive export csv spreadsheet', mount: mountDoneWork },
       { id: 'boards', label: 'Boards', words: 'kanban cards lists planfile tasks to do timeline', mount: mountBoards },
     ] },
-    { id: 'clients', label: 'Clients', icon: 'user', words: 'customers contacts people companies delete erase remove export csv spreadsheet', mount: mountClients },
+    { id: 'clients', label: 'Clients', icon: 'user', words: 'customers people', views: [
+      { id: 'all', label: 'All', words: 'customers contacts people companies delete erase remove export csv spreadsheet', mount: mountClients },
+      { id: 'emails', label: 'Emails', words: 'mail messages sent outbox sending smtp2go', mount: mountEmails, count: (ctx) => unsentMails(ctx).length },
+    ] },
     { id: 'time', label: 'Time', icon: 'clock', words: 'hours', views: [
       { id: 'week', label: 'Week', words: 'timesheet table', mount: mountWeek },
       { id: 'entries', label: 'Entries', words: 'log list', mount: mountEntries },
@@ -106,9 +114,11 @@ export const SCREEN = {
     activity: { icon: 'comment', fields: ['text'], title: (ctx, rec) => ctx.store.value(rec, 'text') || kindWords(ctx.store, rec), line: (ctx, rec) => nameOf(ctx.store, aboutOf(ctx.store, rec)), path: (ctx, rec) => (aboutOf(ctx.store, rec) ? pathOf(aboutOf(ctx.store, rec)) + '/activity' : 'today') },
     task: { icon: 'check', fields: ['name'], line: (ctx, rec) => nameOf(ctx.store, ctx.store.get(rec.project)), path: (ctx, rec) => 'project/' + rec.project + '/work' },
     time: { icon: 'clock', fields: ['note', 'projectName', 'taskName'], title: (ctx, rec) => ctx.store.value(rec, 'note') || placeWords(entry(ctx, rec)), line: (ctx, rec) => [entry(ctx, rec).day, hours(entry(ctx, rec).seconds) + ' h', placeWords(entry(ctx, rec))].filter(Boolean).join(' \u00b7 '), path: () => 'time/entries', open: (ctx, rec) => openTime(ctx, rec.id) },
+    message: { icon: 'comment', fields: ['subject', 'toName', 'to', 'text'], line: (ctx, rec) => 'Email to ' + ctx.store.value(rec, 'to'), path: () => 'clients/emails', open: (ctx, rec) => openMail(ctx, rec.id) },
     expense: { icon: 'tag', fields: ['payee', 'text', 'category', 'receipt', 'projectName'], title: expenseTitle, line: expenseLine, path: () => 'finances/expenses', open: (ctx, rec) => openExpense(ctx, rec.id) },
   },
-  features: [forTime, billedTime, mountTimer, mountBringIn, mountExport, mountBoardStage],
+  services: SERVICES,
+  features: [forTime, billedTime, mountTimer, mountMail, sendingLater, mountBringIn, mountExport, mountBoardStage],
   state: BOARD_STATE,
   tabs: [...FIRST_TABS, workspaceTab(timeSettings), BUSINESS_TAB, ...BOARD_TABS, EXPORT_TAB, HISTORY_TAB, ...LAST_TABS],
   diagnostics: mountDiagnostics,

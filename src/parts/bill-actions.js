@@ -167,7 +167,7 @@ export function creditLeft(store, versionId) {
  * series this computer goes on with, or null; `name`: what this computer is called, for a new one.
  * → { version, series, serial }
  */
-export function issue(store, docId, { today, now, series = null, name = null }) {
+export function issue(store, docId, { today, now, series = null, name = null, also = null }) {
   const doc = live(store, docId, 'document')
   const kind = store.value(doc, 'kind')
   if (!numbered(kind)) throw refuse('only invoices have numbers')
@@ -186,6 +186,7 @@ export function issue(store, docId, { today, now, series = null, name = null }) 
     const mine = from.series ? from.series.id : t.create('series', { letter: from.letter, last: 0, name })
     t.update(mine, { last: from.last + 1 })
     const version = t.create('version', { document: docId, kind, number: 1, at: new Date(now).toISOString(), title: titleOfPaper(store, doc), serial, customer: client ? client.id : null, layout: LAYOUT, copy })
+    if (also) also(t, version, serial)
     return { version, series: mine, serial }
   }, { final: Array.from(new Set([docId, ...lines.map((line) => line.id), ...about.filter(Boolean).map((one) => one.id)])) })
 }

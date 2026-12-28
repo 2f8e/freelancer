@@ -113,7 +113,7 @@ Every view is in sight without opening anything. The numbers count what needs at
 | **+ New** | Lead or project, client, quote, invoice, time, expense, note or follow-up. On a page about a client or project, that one is filled in already |
 | **Search** (`/`) | One field for clients, contacts, projects, papers by number, notes and time entries, grouped by kind. It also finds the app's own places: "expenses", "tax", "email" |
 | **Timer** | Runs on every page. Pressing its name opens the entry, where note, project and start can be put right while it runs, with the way to the project. If two run, joined from two devices, "+1" leads to both. Without one, Start stands on Today, in Time and on every open project |
-| **"1 waiting to send"** | Only when something waits: beside the file, and on a phone in a strip above the bottom bar, as the timer. It opens the outbox |
+| **"1 not sent"** | Only when an email did not go out, or is just going: beside the file, and on a phone in a strip above the bottom bar, as the timer. It opens the emails. (Built) |
 | **Undo, Redo, file, ⋯** | As they are now |
 
 ### Addresses and Back
@@ -148,9 +148,9 @@ Everything that can be opened has an address: `#/projects/leads`, `#/project/p_�
 | **Quotes, Invoices** | Number, client, state, day, amount, with totals. In groups by state, what needs somebody first: no filter to be found. Invoices begin with what does not fit together, then late, open, drafts, and what is not billed yet. (Built) | New quote, New invoice | What could be quoted or billed |
 | **Expenses** | Who was paid, what for, day, kind, project, amount, by month; to bill, on which invoice, or your own. (Built) | Add expense | What an expense is, and the button |
 | **Year** | One year: what came in, what was spent, what is left; by month, by kind of cost, by client. What was billed, and the tax on it, beside it. By the day money moved, tax included. (Built) | Print, Spreadsheet (CSV) with every payment and expense | What will stand here |
-| **Paper** | One spec, quote or invoice: written on the left, as the client will see it on the right | Send. Until there is a mail service: Give it to … | – |
-| **Outbox** | Waiting, possibly sent, failed | Send now | "Nothing is waiting." |
-| **Settings** | As now, and **Business** (built: name, address, email, phone, website, tax number, tax, how long a quote is valid, its terms, paper size; later numbering, days to pay, texts of emails). **Connections** gets Email and Payments | – | What is missing for a paper is asked for there, not only here |
+| **Paper** | One spec, quote or invoice: written on the left, as the client will see it on the right | Send it to … (Built) | – |
+| **Emails** | A view of Clients: what was not sent first, then sent, then cancelled. Each opens with its text and what was attached. (Built. There is no place called Outbox: what did not go out also stands on Today, on the paper and in the bar) | Try again, Send now, It arrived | What an email is for, and the ways to quotes and invoices |
+| **Settings** | As now, and **Business** (built: name, address, email, phone, website, tax number, tax, how long a quote is valid, its terms, paper size, numbering, days to pay, texts of emails). **Connections** has Email (built) and later Payments | – | What is missing for a paper is asked for there, not only here |
 
 ## 5. What the screens are made of
 
@@ -160,7 +160,7 @@ This is what keeps the interface from being built three times. **Six kinds of sc
 
 | Kind | Fixed by it | Used by |
 | --- | --- | --- |
-| **List** | Title and main action, views, filters in words, groups, rows, totals, empty state, "Show more" for long ones. Table when wide, rows of two lines when narrow | Today, Leads, Open, Done, Clients, Quotes, Invoices, Expenses, Entries, Report, Outbox, the papers and tasks inside a project |
+| **List** | Title and main action, views, filters in words, groups, rows, totals, empty state, "Show more" for long ones. Table when wide, rows of two lines when narrow | Today, Leads, Open, Done, Clients, Quotes, Invoices, Expenses, Entries, Report, Emails, the papers and tasks inside a project |
 | **Record** | Way back, name, facts, next step, steps or tabs, content, activity | Project, Client |
 | **Paper** | Editor and preview side by side, Edit and Preview as buttons when narrow; state, versions, Send | Spec, quote, invoice, credit note |
 | **Form** | A window with few fields, one of them required, and "More" for the rest | New anything, payment, expense, time entry, follow-up, Accept, What to bill, Send |
@@ -211,7 +211,7 @@ All three are a **paper**: a list of blocks with a head, sent to somebody, answe
 - **Sending makes a version:** a complete copy with every name, address, line and total. So does "I will deliver it myself", which gives the final PDF. It is never changed again. Later changes to the client, rate or project do not touch it.
 - **Looking does not send.** A preview, download or print of a draft can be made as often as wanted. It says "Draft" and has no number.
 - **A sent spec or quote can go on being written.** The page says "Version 2, not sent yet". An answer belongs to one version, so it stays clear what was agreed.
-- **An invoice has one version that counts.** What is wrong with it is put right by a credit note and a new invoice, made together with one button. If it demonstrably never left (cancelled in the outbox), "Take it back" makes it a draft again. The list goes on showing its number as "taken back, never sent", and the number is not used again.
+- **An invoice has one version that counts.** What is wrong with it is put right by a credit note and a new invoice, made together with one button. If it demonstrably never left (its email was cancelled), "Take it back" makes it a draft again (later). The list goes on showing its number as "taken back, never sent", and the number is not used again.
 - **A paper is sent when it has a version,** whatever the draft beside it says. If another device changed the draft meanwhile, a notice shows the difference: put it into a correction, or drop it.
 - **Undo stops there.** Changes made to a paper before it was sent can no longer be undone afterwards; all other work can. **Restoring an older state stops there too:** versions, messages and payments made since stay. (Built with `final` and `lasting`, section 11.) Time and Planfile do not know that versions last: an older state restored **there** takes back the versions made since.
 
@@ -260,22 +260,27 @@ Given when the version is made. A counter that only grows keeps one device from 
 
 ## 7. Sending
 
+Built in 2026.12.8, with SMTP2GO.
+
 1. **Send** opens a window: to, copy, subject, text, the paper as it will look. The text comes from Settings with name, number and amount filled in.
-2. For ten seconds: "Sending to Anna. [Cancel]". That takes the place of asking twice. Nothing is fixed yet: Cancel, or closing the page, leaves the draft as it was, without a number.
+2. For ten seconds: "Sending to Anna. [Cancel]". That takes the place of asking twice. Nothing is fixed yet: Cancel, or closing the page, leaves the draft as it was, without a number. When the paper changed in these ten seconds, nothing is sent and the app says so.
 3. The version is made, and version and message are saved. Only then does anything go out.
 4. **Sent** is shown only when the mail service has accepted it. It then stands on the paper, the project and the client.
 
 | State | Means | Offers |
 | --- | --- | --- |
-| Waiting | No connection. The version is made | Send now, Cancel (then "Take it back", section 6) |
+| Waiting | No connection, or no service in this browser. The version is made | Send now, Do not send it. The paper is final then and can be sent later, or corrected. "Take it back" (section 6) is not built for this |
 | Sent | Accepted by the service | – |
-| Failed | Refused, with the reason in words | Put it right, Try again |
-| **Possibly sent** | The page was closed or the connection broke before an answer came | It arrived, Send again |
+| Failed | Refused, with the reason in words | Try again, Change it |
+| **Possibly sent** | The page was closed or the connection broke before an answer came | It arrived, Send it again |
 
-- **Never twice by itself.** Only what is "waiting" goes out without a press. "Possibly sent" is for a person to decide.
-- **One device sends.** A message belongs to the device it was written on, since the key is there. The engine knows no devices, so each browser gets a name when email is connected ("Chrome on Windows", to be changed as wanted), kept in that browser. The others show "Waits on: laptop" and offer "Send from here instead", with the warning that the laptop might still send it.
+- **Never twice by itself.** Only what is "waiting" goes out without a press, and only within three days. What is "possibly sent" is for a person to decide. The file alone cannot promise this: a draft can be thrown away and an older copy opened, and it says "waiting" again. So the browser notes each try before the request leaves, and that note counts more than the file. Two tabs take turns by a lock, and look at the note again after it. (Tested with the connection cut before and after, the page closed in between, two tabs, Undo, and an older file)
+- **One device sends.** A message belongs to the device it was written on, since the key is there. The engine knows no devices, so each browser has a mark of its own, kept in that browser, and is called by the name of its numbers ("Laptop"), or else "Chrome on Windows". The others show "Waits on: laptop" and offer "Send from here instead", with the warning that the laptop might still send it.
 - **The app must be open.** What waits goes out when the app is open and connected.
 - **Also without a mail service:** "I will deliver it myself", in the same window. It gives the final paper as PDF or print.
+- **Something harmless is asked first:** whether the key may send. When that brings no answer, the email never left, and can wait. Only a break after that is "possibly sent".
+- **A page that is not connected to its file says so** in the window: what was sent would be known to this browser only.
+- **What each kind of paper says** is a text with names in brackets, in Settings, Business. A reminder goes the same way as a paper, with the invoice attached, or is copied.
 - Answers go to the freelancer's own mailbox. The app does not read mail.
 
 **Services.** From a page opened from disk these accept requests (tested without sending any mail): Brevo, Mailgun, Fastmail, EmailJS, Gmail, Outlook. Resend, SendGrid, Postmark, Mailjet and MailerSend do not. Also accepted: SMTP2GO, Elastic Email, Plunk. Not: Mailtrap, Maileroo, SparkPost, ZeptoMail.
@@ -335,9 +340,9 @@ Built in 2026.12.7. Four things are handed to others, and each has its button wh
 | `version` | `vs` | – | document, kind, number, when, title, customer, project, layout, the complete copy. (Built) **With invoices:** the number people read, `2027-A014` |
 | `series` | `sr` | – | The numbers one computer gives: its letter, the last number (only grows), the name of the computer. Lasting |
 | `payment` | `y` | – | document, day, amount (below zero: paid back), way, note. Lasting. The id at the payment service comes with that service |
-| `message` | `ms` | – | customer, project, version, to, copy, subject, text, state, device, when, service, its answer |
+| `message` | `ms` | – | kind (paper, reminder), version, document, customer, project, to and the name, copy, subject, text, state, device and its name, when, which try it is and which one was begun, when it was sent, service, its answer. Lasting. (Built) Erasing a client empties it |
 | `expense` | `ex` | – | project and its name as it was, day, payee, amount, text, kind of cost, how it was paid, where the receipt is, billable. (Built) On which invoice it is stands on the line, not here, as with time |
-| workspace | – | – | **Added:** business name, address, email, phone, website, tax number, tax rate and name, days a quote is valid, its terms, paper size. **To be added:** how to pay, days to pay, texts of emails |
+| workspace | – | – | **Added:** business name, address, email, phone, website, tax number, tax rate and name, days a quote is valid, its terms, paper size. How to pay, days to pay, and a text for the emails of each kind of paper. (Built) |
 
 - Money is in whole cents, a quantity in hundredths, time in minutes. Rounding is per line.
 - **Never stored, always worked out:** the state of a step, sent, expired, open, part paid, overdue, paid, unbilled.
@@ -414,7 +419,7 @@ Planfile does not stand on the skeleton yet, so it gets nothing of this until it
 | 10 | **Print:** a page or a list on paper, without the bars. There is none anywhere yet | Time (report), Canvas (sheets) | Paper | Small |
 | 11 | **`final` and `lasting`:** a step Undo cannot cross for the records named, and types that restoring an older state leaves alone. **Built** (2026.12.14) | Only the engine can do it | Paper | Small, with much testing |
 | 14 | **A page to print, drawn** from its texts and lines, as SVG and as a picture. **Built** (2026.12.16) | Elements are only made in the skeleton, so no app can add it | Paper | Small |
-| 12 | **Services:** the one door to the network for apps, with forms under Connections and keys kept in the browser | The storages in the skeleton do this already, for themselves only. Pages may not use the network, and that stays. The new folder is read by the same test as the pages | Sending | Medium |
+| 12 | **Services:** the one door to the network for apps, with forms under Connections and keys kept in the browser. **Built** (2026.12.23) | The storages in the skeleton do this already, for themselves only. Pages may not use the network, and that stays. The new folder is read by the same test as the pages | Sending | Medium |
 | 13 | **Taking over a part of another app** unchanged, with checksums, as the skeleton itself is taken over. **Built** (2026.12.10) | Time and Freelancer | Time's screens | Medium |
 
 ### Shared between Time and Freelancer, but not skeleton
@@ -429,7 +434,7 @@ They know what a customer, project or hour is.
 
 - The five steps and the next step; Today; clients, leads, activity.
 - Papers: blocks, versions, numbers, accepting, what to bill, tax, payments.
-- Messages and outbox, the mail services, the texts of emails.
+- Emails and how one goes out once, the mail services, the texts of emails.
 - **The PDF writer and page layout.** They are written without knowing a record, so they can move as soon as Canvas or Time wants a PDF. Today neither does: both print.
 
 ### The form of what is hard to change later
@@ -456,8 +461,8 @@ adds: { project: { state: oneOf(['lead', 'open', 'done', 'lost'], 'open') } }
 store.tx('Send invoice', (t) => { … }, { final: [documentId, ...lineIds, ...timeIds] })
 lasting: ['version', 'message', 'payment'] // in a part: restoring an older state neither removes nor changes these
 
-// 12. src/services/brevo.js, a new folder that belongs to the app. It never calls fetch itself
-export const BREVO = { id: 'brevo', group: 'Email', name: 'Brevo', hosts: ['api.brevo.com'], fields: […],
+// 12. src/services/smtp2go.js, a new folder that belongs to the app. It never calls fetch itself
+export const SMTP2GO = { id: 'smtp2go', group: 'Email', name: 'SMTP2GO', hosts: ['api.smtp2go.com'], fields: […],
   check: (request) => {}, actions: { send: (request, message) => {} } }
 const answer = await ctx.services.run('Email', 'send', message) // { ok } | { refused, why } | { unknown }
 ```

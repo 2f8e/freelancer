@@ -11,8 +11,8 @@ export const PAPER = Object.freeze({
   name: 'paper',
   // What stands on every paper. business: the name on it, when that is not the name of the workspace. taxRate:
   // thousandths of a percent, 8875 for 8.875 %, null for no tax. quoteDays: how long a quote is valid. payDays: days to
-  // pay an invoice. howToPay: stands at the end of every invoice
-  workspace: { business: str, address: text, email: str, phone: str, website: str, taxNumber: str, taxName: str, taxRate: int, quoteDays: int, quoteTerms: text, payDays: int, howToPay: text, paperSize: oneOf(['letter', 'a4'], 'letter') },
+  // pay an invoice. howToPay: stands at the end of every invoice. mail…: what an email with such a paper says, null for the usual words (mail-words.js)
+  workspace: { business: str, address: text, email: str, phone: str, website: str, taxNumber: str, taxName: str, taxRate: int, quoteDays: int, quoteTerms: text, payDays: int, howToPay: text, mailSpec: text, mailQuote: text, mailInvoice: text, mailCredit: text, mailReminder: text, paperSize: oneOf(['letter', 'a4'], 'letter') },
   types: {
     // customer: only when it is not that of its project. day: the day on it, null for the day it is given out. until: valid until, null for that day and quoteDays. billing:
     // whether its items have a price each, or hours and a rate. answered: the version the answer is about. from: the
@@ -40,6 +40,17 @@ export const PAPER = Object.freeze({
       prefix: 'q', parent: 'document', ordered: true,
       fields: { document: ref('document', true), role: oneOf(['text', 'heading', 'item'], 'text'), text, detail: text, quantity: int, unit: str, price: int, minutes: int, optional: bool, from: ref('line'), takes: str, project: ref('project'), bills: oneOf(['else', 'price', 'time', 'expense'], 'else'), times: json, expense: ref('expense'), untaxed: bool },
     },
+    // An email with a paper, or that reminds of an invoice (docs/app/DESIGN.md, section 7). version: what is attached. toName, to: who gets it. cc: copies,
+    // with commas. device: the browser that sends it, and nobody else, with its name. attempt: how often somebody asked for it to be
+    // sent. tried, triedAt: the last of these that was begun: after that nobody knows whether it arrived until state says so (mail-read.js).
+    // service, answer: who took it, and what they said. It belongs to nothing, as a version
+    message: {
+      prefix: 'ms', parent: null, ordered: false,
+      fields: {
+        kind: oneOf(['paper', 'reminder'], 'paper'), version: ref('version'), document: ref('document'), customer: ref('customer'), project: ref('project'), toName: str, to: str, cc: str, subject: str, text,
+        state: oneOf(['waiting', 'sent', 'failed', 'unsure', 'cancelled'], 'waiting'), device: str, deviceName: str, at: instant, attempt: int, tried: int, triedAt: instant, doneAt: instant, service: str, answer: text,
+      },
+    },
     // Money that came in for an invoice, or went back: then it is below zero. It belongs to nothing, as a version
     payment: { prefix: 'y', parent: null, ordered: false, fields: { document: ref('document'), day: date, amount: int, way: str, note: text } },
     // The numbers one computer gives to invoices: "2027-A014" has its letter and the number that comes after `last`
@@ -52,11 +63,12 @@ export const PAPER = Object.freeze({
     },
   },
   contains: { document: [['line', 'document']], project: [['document', 'project']] },
-  lasting: ['payment', 'series', 'version'],
+  lasting: ['message', 'payment', 'series', 'version'],
   words: {
     document: { one: 'paper', many: 'papers', title: 'title' },
     expense: { one: 'expense', many: 'expenses', title: 'payee' },
     line: { one: 'line of a paper', many: 'lines of papers', title: 'text' },
+    message: { one: 'email', many: 'emails', title: 'subject' },
     payment: { one: 'payment', many: 'payments', title: 'note' },
     series: { one: 'series of numbers', many: 'series of numbers' },
     version: { one: 'version of a paper', many: 'versions of papers', title: 'title' },
@@ -65,6 +77,8 @@ export const PAPER = Object.freeze({
     business: 'business name', website: 'website', taxNumber: 'tax number', taxName: 'name of the tax', taxRate: 'tax rate', quoteDays: 'days a quote is valid', quoteTerms: 'terms of a quote', paperSize: 'size of the paper',
     title: 'title', until: 'last day', answer: 'answer', answerDay: 'day of the answer', answered: 'version that was answered', from: 'where it came from', text: 'text', detail: 'details', quantity: 'quantity', unit: 'unit',
     minutes: 'length', optional: 'optional mark', number: 'number', layout: 'layout', copy: 'copy',
-    payDays: 'days to pay', howToPay: 'how to pay', due: 'last day to pay', corrects: 'invoice it corrects', bills: 'what it bills', times: 'time it bills', untaxed: 'mark for no tax', amount: 'amount', way: 'way it was paid', letter: 'letter', last: 'last number', serial: 'number', payee: 'who was paid', category: 'category', receipt: 'place of the receipt', expense: 'expense it bills', takes: 'line it takes back', replaces: 'invoice it replaces'
+    payDays: 'days to pay', howToPay: 'how to pay', due: 'last day to pay', corrects: 'invoice it corrects', bills: 'what it bills', times: 'time it bills', untaxed: 'mark for no tax', amount: 'amount', way: 'way it was paid', letter: 'letter', last: 'last number', serial: 'number', payee: 'who was paid', category: 'category', receipt: 'place of the receipt', expense: 'expense it bills', takes: 'line it takes back', replaces: 'invoice it replaces',
+    mailSpec: 'words of an email with a spec', mailQuote: 'words of an email with a quote', mailInvoice: 'words of an email with an invoice', mailCredit: 'words of an email with a credit note', mailReminder: 'words of a reminder',
+    toName: 'who gets it', to: 'address', cc: 'copies', subject: 'subject', deviceName: 'device that sends it', attempt: 'number of tries', doneAt: 'when it was sent', service: 'mail service'
   },
 })
