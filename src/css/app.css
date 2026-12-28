@@ -1,6 +1,8 @@
 /* The pages of Freelancer. */
-.fl-page { overflow: auto; padding: 16px; }
-.fl-card { max-width: 480px; padding: 16px; border-radius: 12px; background: var(--pf-list); color: var(--pf-text); }
+.fl-page { display: flex; flex-direction: column; gap: 12px; overflow: auto; padding: 16px; }
+.fl-card { box-sizing: border-box; width: min(480px, 100%); padding: 16px; border-radius: 12px; background: var(--pf-list); color: var(--pf-text); }
+.fl-card h2 { margin: 0 0 8px; font: 600 16px/24px var(--pf-font); }
 .fl-card p { margin: 0; overflow-wrap: anywhere; }
-.fl-card p + p { margin-top: 8px; }
+.fl-card p + p { margin-top: 4px; }
+.fl-card .pf-fs-actions { margin-top: 12px; }
 .fl-running { font-weight: 600; }

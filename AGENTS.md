@@ -7,6 +7,7 @@ It is one HTML file that saves into itself, built on the skeleton. Read `docs/PA
 - The rules for pages are in `docs/PARTS.md`, "Rules". Those most easily broken: no HTML strings, one action one labelled `store.tx`, no browser dialogs, nothing wider than 320 px, 40 px to press by touch.
 - A change in behaviour comes with a test in `tests/app/`, seen to fail without the change.
 - Losing somebody's work is the worst thing this app can do.
+- **What nobody finds does not exist.** (Decided 2026-12-28.) Every feature has a way in where a person who has never heard of it would look: on the page it concerns, as a button that says what it does. A menu, a shortcut, Settings or the command line is a second way, never the only one. An empty page says what can be done there. A refusal says what to do instead. The browser test begins at the first screen and goes that way in, at 320 px, by touch and by keyboard, and somebody looks at a screenshot before it is called done.
 - **What it is to become, and in which order:** `docs/app/SPEC.md`. What blocks a milestone stands there too.
 - **Freelancer belongs to Planfile's family** (`src/parts/app.js`). A change of a shared type, or of the format, is released in all its apps before one of them writes it.
 - **Some files are unchanged copies from Time and the skeleton:** `docs/app/SHARED.md`. Never edit them here. Change the original, copy it again, and run `node tests/app/siblings.mjs`.

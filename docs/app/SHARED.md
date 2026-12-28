@@ -1,6 +1,6 @@
 # Files that are copies
 
-Freelancer has no parts of its own yet. It puts together those of the board and of Time, and holds them as unchanged copies:
+Freelancer puts together the parts of the board and of Time, and holds them as unchanged copies:
 
 | Here | Original |
 | --- | --- |
