@@ -32,6 +32,7 @@ Begun on 2026-12-28. A freelancer's whole business in one file: clients and lead
 - **Today, Projects (Leads, Open, Done) and Clients,** with a page for each project and each client, notes and follow-ups, New and Search on every page, addresses and Back. The stories in `tests/app/browser/story.test.mjs` go through them from the first screen, by keyboard and on a small phone.
 - **Specs and quotes:** written beside a preview, given out as PDF or on paper in versions that nothing changes, answered, and accepted into tasks, price and budget. Quotes under Finances, those without an answer on Today, and what stands on every paper in Settings, Business (`tests/app/browser/paper.test.mjs`).
 - **Invoices and payments:** what to bill, by the hour and by the price, for one project or several; numbers that hold with several computers; payments in parts, reminders to copy, credit notes and corrections; what is owed on Today, under Finances, on the project and on the client; numbers and how to pay in Settings, Business (`tests/app/browser/bill.test.mjs`).
+- **Expenses:** entered under Finances, on a project or from New; billed on once, with the hours; found by Search (`tests/app/browser/spend.test.mjs`).
 - Of a project, the steps Lead, Spec, Quote, Work and Invoices. Work has tasks with estimates, the client, the way of billing, the budget and the time spent. Today says that boards are in the file, until they have pages.
 - The commands of Time.
 

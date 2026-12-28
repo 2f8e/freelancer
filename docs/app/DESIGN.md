@@ -136,7 +136,7 @@ Everything that can be opened has an address: `#/projects/leads`, `#/project/p_�
 | **Project: Lead** | What they asked for, where they came from, contact, follow-up | Next step | – |
 | **Project: Spec** | The specs of the project, each opening on a page of its own, or "No spec". (Built) | Write the spec, then Make a quote from it | Both buttons |
 | **Project: Quote** | The quotes of the project. More than one is normal: extra work gets its own | Make a quote | From the spec, from an earlier quote, or empty |
-| **Project: Work** | Tasks with estimate and time used, client and billing, entries; later expenses | Start the timer | Add a task |
+| **Project: Work** | Tasks with estimate and time used, client and billing, entries, expenses. (Built) | Start the timer | Add a task |
 | **Project: Invoices** | Price, billed, paid, left to bill. The invoices. (Built. While work is under way the timer stays the first button of the project, and "Make an invoice" with the amount stands beside it) | Make an invoice | What could be billed, with the amount |
 | **Clients** | Name, contact, open projects, owed. Filter: owes, quiet for long | New client | Add one, or bring in a file |
 | **Client** | Contacts, projects, papers, time not billed, messages, notes, what to bill them by | New project for them | – |
@@ -144,7 +144,7 @@ Everything that can be opened has an address: `#/projects/leads`, `#/project/p_�
 | **Entries** | Every entry. What is billed carries the number of the invoice | Add time | Start the timer |
 | **Report** | From, to, client, project, billable; by project, task or day. Time and worth | Print, CSV | A sentence |
 | **Quotes, Invoices** | Number, client, state, day, amount, with totals. In groups by state, what needs somebody first: no filter to be found. Invoices begin with what does not fit together, then late, open, drafts, and what is not billed yet. (Built) | New quote, New invoice | What could be quoted or billed |
-| **Expenses** | Day, project, amount, billed or not | Add expense | A sentence |
+| **Expenses** | Who was paid, what for, day, kind, project, amount, by month; to bill, on which invoice, or your own. (Built) | Add expense | What an expense is, and the button |
 | **Paper** | One spec, quote or invoice: written on the left, as the client will see it on the right | Send. Until there is a mail service: Give it to … | – |
 | **Outbox** | Waiting, possibly sent, failed | Send now | "Nothing is waiting." |
 | **Settings** | As now, and **Business** (built: name, address, email, phone, website, tax number, tax, how long a quote is valid, its terms, paper size; later numbering, days to pay, texts of emails). **Connections** gets Email and Payments | – | What is missing for a paper is asked for there, not only here |
@@ -226,11 +226,11 @@ One window says what will happen, and one press does it: the project opens, each
 
 ### What to bill
 
-"Make an invoice" shows everything that could be on it, already ticked: time not billed (as one line, by task or by entry), the rest of the fixed price or a share of it, items of the quote, expenses. The sum is at the bottom. A time entry that is on an invoice carries its number and is not offered again. On a draft it can be taken off. Once sent, it cannot be changed or deleted here. Time does not know this and could still change it; the version keeps what was billed, and a notice shows the difference.
+"Make an invoice" shows everything that could be on it, already ticked: time not billed (as one line, by task or by entry), the rest of the fixed price or a share of it, items of the quote, expenses. The sum is at the bottom. An expense always has a line of its own, so it can be found among the receipts. A time entry that is on an invoice carries its number and is not offered again. On a draft it can be taken off. Once sent, it cannot be changed or deleted here. Time does not know this and could still change it; the version keeps what was billed, and a notice shows the difference.
 
 ### What is billed
 
-**One truth, and it is on the invoice.** A line keeps which entries of time it bills and how long each was; the version copies that. Nothing is written into the time itself, so no other app and no merge can lose it.
+**One truth, and it is on the invoice.** A line keeps which entries of time it bills and how long each was; the version copies that. Nothing is written into the time itself, so no other app and no merge can lose it. The same holds for an expense: the line names it.
 
 | | Counts as billed |
 | --- | --- |
@@ -310,12 +310,12 @@ Gmail and Outlook need a sign-in, which has to be looked into first. All of them
 | `contact` | `o` | customer | name, role, email, phone. The first one is the main one |
 | `activity` | `g` | – | customer, project, kind (note, call, meeting, follow-up), when, text, due, done |
 | `document` | `d` | – | kind (spec, quote, invoice, credit), customer (only when not that of the project), project, contact, title, day, valid until, billing, tax rate, answer, day of the answer, the version answered, what it came from. (Built) **With invoices:** due, the version a credit note corrects. An invoice names its client itself and no project: its lines do, so it can cover several, and deleting a project does not take it along |
-| `line` | `q` | document | role (heading, text, item), text, detail, quantity, unit, price, minutes, optional, the line it came from. (Built) **With invoices:** project, what it bills (`bills`: price, time, expense or something else), the entries of time it bills and how long each was, without tax |
+| `line` | `q` | document | role (heading, text, item), text, detail, quantity, unit, price, minutes, optional, the line it came from. (Built) **With invoices:** project, what it bills (`bills`: price, time, expense or something else), the entries of time it bills and how long each was, the expense it bills, without tax. A credit note names the line it takes back by its id in plain words (`takes`), and a new draft the invoice it replaces (`replaces`): those records may be gone |
 | `version` | `vs` | – | document, kind, number, when, title, customer, project, layout, the complete copy. (Built) **With invoices:** the number people read, `2027-A014` |
 | `series` | `sr` | – | The numbers one computer gives: its letter, the last number (only grows), the name of the computer. Lasting |
 | `payment` | `y` | – | document, day, amount (below zero: paid back), way, note. Lasting. The id at the payment service comes with that service |
 | `message` | `ms` | – | customer, project, version, to, copy, subject, text, state, device, when, service, its answer |
-| `expense` | `ex` | – | project, day, payee, amount, text, how it was paid, where the receipt is, billable, the invoice line it is billed on |
+| `expense` | `ex` | – | project and its name as it was, day, payee, amount, text, kind of cost, how it was paid, where the receipt is, billable. (Built) On which invoice it is stands on the line, not here, as with time |
 | workspace | – | – | **Added:** business name, address, email, phone, website, tax number, tax rate and name, days a quote is valid, its terms, paper size. **To be added:** how to pay, days to pay, texts of emails |
 
 - Money is in whole cents, a quantity in hundredths, time in minutes. Rounding is per line.
@@ -329,6 +329,12 @@ Gmail and Outlook need a sign-in, which has to be looked into first. All of them
 - **Somebody who asks to be removed is erased, not only deleted.** A deleted record keeps all it said for 90 days, so that it can be brought back. Erasing empties it first, also what had been deleted before, and takes the name out of the time spent. The app then says which copies it cannot reach. (Built)
 
 **Left out of Time for now,** because nobody has missed it yet: splitting an entry in two (change its length, then "Same again today"), and asking whether to drop a timer that ran for less than a minute (Undo does it).
+
+### Expenses
+
+- An expense belongs to nothing: it stays when its project or client is deleted or erased, since the books need it. Without a project nobody can be billed for it.
+- On a draft it can still be changed; the draft then says so and offers the new amount. A price changed on the draft itself is meant.
+- Once it is on an invoice that was given out, it keeps its project and cannot be deleted. Its own details can be put right: they are for the books, and the invoice stays as it is.
 
 ### When two devices did something at once
 

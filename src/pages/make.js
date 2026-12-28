@@ -139,14 +139,14 @@ export function loseIt(ctx, id) {
 export function deleteClient(ctx, id) {
   const { store } = ctx
   const name = nameOf(store, store.get(id))
-  const { projects, contacts, notes, times, sent, invoices } = tracesOf(store, id)
+  const { projects, contacts, notes, times, expenses, sent, invoices } = tracesOf(store, id)
   const along = [contacts && count(contacts, 'contact', 'contacts'), notes && count(notes, 'note', 'notes')].filter(Boolean).join(' and ')
-  const stays = [projects && count(projects, 'project', 'projects'), times && count(times, 'time entry', 'time entries'), sent && count(sent, 'paper they were given', 'papers they were given'), invoices && count(invoices, 'invoice', 'invoices') + ' with what was paid'].filter(Boolean).join(' and ')
+  const stays = [projects && count(projects, 'project', 'projects'), times && count(times, 'time entry', 'time entries'), expenses && count(expenses, 'expense', 'expenses'), sent && count(sent, 'paper they were given', 'papers they were given'), invoices && count(invoices, 'invoice', 'invoices') + ' with what was paid'].filter(Boolean).join(' and ')
   openForm(ctx, {
     test: 'delete-client', title: 'Delete ' + name + '?', submit: 'Delete client',
     intro: [along && 'Deleted along with it: ' + along + '.', stays && 'What stays, without a client: ' + stays + '.', 'It can be brought back with Undo.'].filter(Boolean).join(' '),
     fields: [
-      ...(projects ? [{ id: 'projects', label: 'Also delete ' + (projects === 1 ? 'the project' : 'the ' + projects + ' projects') + '. The time spent stays', kind: 'check' }] : []),
+      ...(projects ? [{ id: 'projects', label: 'Also delete ' + (projects === 1 ? 'the project' : 'the ' + projects + ' projects') + '. The time spent stays' + (expenses ? ', and so do expenses' : ''), kind: 'check' }] : []),
       { id: 'erase', label: 'Erase everything about them, because they asked to be removed' + (invoices ? '. Invoices stay: your books need them' : ''), kind: 'check' },
     ],
     run({ projects: also = false, erase }) {

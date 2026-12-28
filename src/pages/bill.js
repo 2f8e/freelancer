@@ -49,7 +49,7 @@ export function nextBill(ctx, rec, missing, openBusiness) {
   if (now === 'late') return { text: count(late, 'day', 'days') + ' late: ' + cash(one.open) + ' was due ' + beenWords(one.due, today) + '.', tone: 'bad', actions: [pay, remind] }
   if (now === 'open' || now === 'part') return { text: (now === 'part' ? cash(one.paid) + ' came in. ' : '') + cash(one.open) + ' is due ' + (one.due === today ? 'today' : dayWords(one.due, today)) + '.', tone: 'info', actions: [pay, remind] }
   if (now === 'over') return { text: cash(-one.open) + ' more came in than it was for.', tone: 'warn', actions: [pay] }
-  const replaced = bookOf(store).drafts.concat(Array.from(bookOf(store).invoices.values()).map((each) => each.doc).filter(Boolean)).find((doc) => store.value(doc, 'from') === rec.id)
+  const replaced = bookOf(store).drafts.concat(Array.from(bookOf(store).invoices.values()).map((each) => each.doc).filter(Boolean)).find((doc) => (store.value(doc, 'replaces') || store.value(doc, 'from')) === rec.id)
   if (now === 'back') return { text: 'Taken back with credit note ' + one.notes.map((note) => store.value(note, 'serial')).join(' and ') + '.' + (replaced && store.list('payment', { where: { document: rec.id } }).length ? ' What they paid counts for the new invoice.' : ''), tone: 'plain', actions: replaced ? [{ label: 'To the new invoice', test: 'bill-to-new', run: () => ctx.go('document/' + replaced.id) }] : [] }
   const last = one.payments[one.payments.length - 1]
   return { text: 'Paid' + (last ? ', ' + beenWords(store.value(last, 'day'), today) : '') + '.', tone: 'good', actions: go }

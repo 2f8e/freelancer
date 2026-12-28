@@ -17,23 +17,28 @@ export const PAPER = Object.freeze({
     // customer: only when it is not that of its project. day: the day on it, null for the day it is given out. until: valid until, null for that day and quoteDays. billing:
     // whether its items have a price each, or hours and a rate. answered: the version the answer is about. from: the
     // paper it was made from; for an invoice the one it replaces. due: the last day to pay, null for the day and so many days
-    // after it. corrects: the version of an invoice that a credit note takes back. An invoice names no project, its lines do
+    // after it. replaces: the id of that invoice as plain words, since its draft may be gone. corrects: the version of an invoice that a credit note takes back. An invoice names no project, its lines do
     document: {
       prefix: 'd', parent: null, ordered: false,
       fields: {
         kind: oneOf(['spec', 'quote', 'invoice', 'credit'], 'spec'), customer: ref('customer'), project: ref('project'), contact: ref('contact'),
         title: str, day: date, until: date, billing: oneOf(['fixed', 'hourly'], 'fixed'), taxRate: int,
-        answer: oneOf(['none', 'accepted', 'declined'], 'none'), answerDay: date, answered: ref('version'), from: ref('document'), due: date, corrects: ref('version'),
+        answer: oneOf(['none', 'accepted', 'declined'], 'none'), answerDay: date, answered: ref('version'), from: ref('document'), due: date, replaces: str, corrects: ref('version'),
       },
     },
+    // Money that was spent. day: when it was paid. text: what for. category: which kind of cost, in the person's own words.
+    // receipt: where the receipt is. billable: the client pays for it, so it is offered for an invoice; the line of the
+    // invoice names it, and nothing is written here. projectName: as it was called, for when the project is gone
+    expense: { prefix: 'ex', parent: null, ordered: false, fields: { day: date, amount: int, payee: str, text, category: str, way: str, receipt: str, project: ref('project'), projectName: str, billable: bool } },
     // A block of a paper. An item has `text` as its name and `detail` below it. quantity: hundredths, null for one.
     // unit: "pages". price: cents, for one of them or for an hour. minutes: how long it may take. optional: it is
-    // offered beside the rest and not in the sum. from: the line it came from. On invoices, a line with minutes is billed by
+    // offered beside the rest and not in the sum. from: the line it came from. takes: the id of the line a credit note takes back,
+    // as plain words, since that line may be gone. On invoices, a line with minutes is billed by
     // the hour. bills: what it takes from: the fixed price of `project`, the time in `times` (seconds by the id of the
-    // entry, as they were), an expense, or nothing of these. untaxed: no tax on it
+    // entry, as they were), the `expense`, or nothing of these. untaxed: no tax on it
     line: {
       prefix: 'q', parent: 'document', ordered: true,
-      fields: { document: ref('document', true), role: oneOf(['text', 'heading', 'item'], 'text'), text, detail: text, quantity: int, unit: str, price: int, minutes: int, optional: bool, from: ref('line'), project: ref('project'), bills: oneOf(['else', 'price', 'time', 'expense'], 'else'), times: json, untaxed: bool },
+      fields: { document: ref('document', true), role: oneOf(['text', 'heading', 'item'], 'text'), text, detail: text, quantity: int, unit: str, price: int, minutes: int, optional: bool, from: ref('line'), takes: str, project: ref('project'), bills: oneOf(['else', 'price', 'time', 'expense'], 'else'), times: json, expense: ref('expense'), untaxed: bool },
     },
     // Money that came in for an invoice, or went back: then it is below zero. It belongs to nothing, as a version
     payment: { prefix: 'y', parent: null, ordered: false, fields: { document: ref('document'), day: date, amount: int, way: str, note: text } },
@@ -50,6 +55,7 @@ export const PAPER = Object.freeze({
   lasting: ['payment', 'series', 'version'],
   words: {
     document: { one: 'paper', many: 'papers', title: 'title' },
+    expense: { one: 'expense', many: 'expenses', title: 'payee' },
     line: { one: 'line of a paper', many: 'lines of papers', title: 'text' },
     payment: { one: 'payment', many: 'payments', title: 'note' },
     series: { one: 'series of numbers', many: 'series of numbers' },
@@ -59,6 +65,6 @@ export const PAPER = Object.freeze({
     business: 'business name', website: 'website', taxNumber: 'tax number', taxName: 'name of the tax', taxRate: 'tax rate', quoteDays: 'days a quote is valid', quoteTerms: 'terms of a quote', paperSize: 'size of the paper',
     title: 'title', until: 'last day', answer: 'answer', answerDay: 'day of the answer', answered: 'version that was answered', from: 'where it came from', text: 'text', detail: 'details', quantity: 'quantity', unit: 'unit',
     minutes: 'length', optional: 'optional mark', number: 'number', layout: 'layout', copy: 'copy',
-    payDays: 'days to pay', howToPay: 'how to pay', due: 'last day to pay', corrects: 'invoice it corrects', bills: 'what it bills', times: 'time it bills', untaxed: 'mark for no tax', amount: 'amount', way: 'way it was paid', letter: 'letter', last: 'last number', serial: 'number'
+    payDays: 'days to pay', howToPay: 'how to pay', due: 'last day to pay', corrects: 'invoice it corrects', bills: 'what it bills', times: 'time it bills', untaxed: 'mark for no tax', amount: 'amount', way: 'way it was paid', letter: 'letter', last: 'last number', serial: 'number', payee: 'who was paid', category: 'category', receipt: 'place of the receipt', expense: 'expense it bills', takes: 'line it takes back', replaces: 'invoice it replaces'
   },
 })

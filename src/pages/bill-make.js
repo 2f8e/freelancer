@@ -21,20 +21,33 @@ export const hourWords = (minutes) => hours(minutes * 60) + ' h'
 export function workWords(ctx, works) {
   const minutes = works.reduce((sum, one) => sum + one.minutes, 0)
   const prices = works.filter((one) => one.price).length
-  return [minutes > 0 && hourWords(minutes), prices > 0 && (prices === 1 ? 'a fixed price' : prices + ' fixed prices')].filter(Boolean).join(' and ') + (works.length > 1 ? ', ' + works.length + ' projects' : '')
+  const paid = works.reduce((sum, one) => sum + one.expenses.filter((each) => each.usual).length, 0)
+  const all = [minutes > 0 && hourWords(minutes), prices > 0 && (prices === 1 ? 'a fixed price' : prices + ' fixed prices'), paid > 0 && count(paid, 'expense', 'expenses')].filter(Boolean)
+  return all.slice(0, -1).join(', ') + (all.length > 1 ? ' and ' : '') + all.slice(-1).join('') + (works.length > 1 ? ', ' + works.length + ' projects' : '')
 }
 
 // ---- what to bill ----
 
-const taken = (values, work) => ({
+/** The expenses of a project as ticks: each by itself as long as there are few, else all with one. */
+const FEW = 6
+function bundles(ctx, work) {
+  const [usual, odd] = [true, false].map((is) => work.expenses.filter((one) => one.usual === is))
+  const id = (name) => 'spent-' + work.key + '-' + name
+  const span = (all) => spanWords(all[0].day || todayOf(ctx), all[all.length - 1].day || todayOf(ctx), todayOf(ctx))
+  const lost = ', which came to nothing'
+  const each = usual.length <= FEW ? usual.map((one) => ({ id: id(one.id), label: (one.text.split('\n')[0].trim() || one.payee || 'Expense') + ' for ' + work.name + ', ' + beenWords(one.day || todayOf(ctx), todayOf(ctx)), list: [one], usual: true })) : [{ id: id('all'), label: count(usual.length, 'expense', 'expenses') + ' for ' + work.name + ', ' + span(usual), list: usual, usual: true }]
+  return [...each, ...(odd.length ? [{ id: id('odd'), label: count(odd.length, 'expense', 'expenses') + ' for ' + work.name + lost, list: odd, usual: false }] : [])]
+}
+const taken = (ctx, values, work) => ({
   work,
   price: work.price && values['price-' + work.key] ? values['share-' + work.key] ?? work.price.left : 0,
   times: [...(values['time-' + work.key] ? work.entries.filter((one) => one.usual) : []), ...(values['odd-' + work.key] ? work.entries.filter((one) => !one.usual) : [])].map((one) => one.id),
+  expenses: bundles(ctx, work).filter((one) => values[one.id]).flatMap((one) => one.list.map((each) => each.id)),
 })
-const worthOf = ({ work, price, times }) => {
+const worthOf = ({ work, price, times, expenses = [] }) => {
   const mine = work.entries.filter((one) => times.includes(one.id))
   const rates = new Set(mine.map((one) => one.rate))
-  return price + Array.from(rates).reduce((sum, rate) => sum + (hoursAt(mine.filter((one) => one.rate === rate), rate).sum || 0), 0)
+  return price + work.expenses.filter((one) => expenses.includes(one.id)).reduce((sum, one) => sum + one.amount, 0) + Array.from(rates).reduce((sum, rate) => sum + (hoursAt(mine.filter((one) => one.rate === rate), rate).sum || 0), 0)
 }
 
 /** What one project has to bill, as fields of the window. `on`: ticked from the start; `when`: whether it is on show. */
@@ -54,6 +67,7 @@ function workFields(ctx, work, on, when) {
     price && { id: 'share-' + key, label: 'How much of ' + cash(price.left) + '?', kind: 'smart', placeholder: 'All of it, or \u201c50%\u201d, or an amount', read: (text) => readShare(text, price.whole, price.left), show: cash, when: (now) => when(now) && now['price-' + key] === true },
     usual.length > 0 && { id: 'time-' + key, label: long(usual) + ' on ' + name + ', ' + when_(usual), kind: 'check', value: on, amount: worth(usual), when },
     odd.length > 0 && { id: 'odd-' + key, label: long(odd) + ' on ' + name + (work.state === 'lost' ? ', which came to nothing' : ', from before its price was agreed'), kind: 'check', value: false, amount: worth(odd), when },
+    ...bundles(ctx, work).map((one) => ({ id: one.id, label: one.label, kind: 'check', value: on && one.usual, amount: cash(one.list.reduce((sum, each) => sum + each.amount, 0)), when })),
   ].filter(Boolean)
 }
 
@@ -70,7 +84,7 @@ export function billIt(ctx, { client = null, project = null, into = null } = {})
   if (known && mine.length === 0 && !into) return void ctx.act('New invoice', () => ctx.go('document/' + addInvoice(store, { client: whose ? { id: whose } : null, project })))
   const idOf = (now) => (known ? whose : now.client && now.client.id ? now.client.id : null)
   const proposed = (work) => (own ? work.key === own.id : work.client !== null && worthBilling(work))
-  const picks = (now) => works.filter((work) => inReach(work, idOf(now))).map((work) => taken(now, work)).filter((one) => one.price > 0 || one.times.length > 0)
+  const picks = (now) => works.filter((work) => inReach(work, idOf(now))).map((work) => taken(ctx, now, work)).filter((one) => one.price > 0 || one.times.length > 0 || one.expenses.length > 0)
   const byClient = new Map(workByClient(store).map((one) => [one.client, one]))
   openForm(ctx, {
     test: 'bill', title: into ? 'Add what is not billed' : 'New invoice', submit: into ? 'Add it' : 'Make the invoice',
@@ -78,7 +92,7 @@ export function billIt(ctx, { client = null, project = null, into = null } = {})
     fields: [
       !known && { id: 'client', label: 'Client', kind: 'pick', placeholder: 'Choose, or type a new name', required: 'An invoice is for somebody.', create: (text) => 'New client \u201c' + text + '\u201d', options: () => clientOptions(ctx).map((one) => ({ ...one, line: byClient.has(one.id) ? cash(byClient.get(one.id).sum) + ' not billed' : one.line })).sort((a, b) => (byClient.has(b.id) ? byClient.get(b.id).sum : 0) - (byClient.has(a.id) ? byClient.get(a.id).sum : 0)) },
       ...(known ? mine : works).flatMap((work) => workFields(ctx, work, proposed(work), (now) => inReach(work, idOf(now)))),
-      { id: 'detail', label: 'Show it as', kind: 'choice', value: 'one', options: [{ id: 'one', label: 'One line' }, { id: 'task', label: 'By task' }, { id: 'entry', label: 'Every entry' }], when: (now) => picks(now).length > 0 },
+      { id: 'detail', label: 'Show it as', kind: 'choice', value: 'one', options: [{ id: 'one', label: 'One line' }, { id: 'task', label: 'By task' }, { id: 'entry', label: 'Every entry' }], when: (now) => picks(now).some((one) => one.price > 0 || one.times.length > 0) },
     ].filter(Boolean),
     told(now) {
       const all = picks(now)
@@ -119,10 +133,11 @@ export function billedElsewhere(ctx, projectIds, name) {
   const { store } = ctx
   const works = projectIds.map((id) => workOn(store, id)).filter(Boolean)
   const left = works.reduce((sum, one) => sum + (one.price ? one.price.left : 0), 0)
+  const what = works.some((one) => one.expenses.length > 0) ? 'Time and expenses' : 'Time'
   openForm(ctx, {
-    test: 'settle', title: 'Already billed elsewhere', submit: 'It was billed', intro: 'For work on ' + name + ' that you billed before you had this app, or without it. It is no longer offered. Time you write down later still is.',
+    test: 'settle', title: 'Already billed elsewhere', submit: 'It was billed', intro: 'For work on ' + name + ' that you billed before you had this app, or without it. It is no longer offered. What you write down later still is.',
     fields: [
-      { id: 'day', label: 'Time up to', kind: 'smart', value: todayOf(ctx), required: 'Say up to which day.', ...pastSmart(ctx) },
+      { id: 'day', label: what + ' up to', kind: 'smart', value: todayOf(ctx), required: 'Say up to which day.', ...pastSmart(ctx) },
       ...(left > 0 ? [{ id: 'price', label: 'Also what is left of the fixed price', kind: 'check', value: true, amount: cashOf(ctx)(left) }] : []),
     ],
     run({ day, price = false }) {
@@ -206,7 +221,7 @@ export function issueIt(ctx, id) {
 
 // ---- money that comes in ----
 
-const WAYS = ['Bank transfer', 'Check', 'Card', 'Cash']
+export const WAYS = ['Bank transfer', 'Check', 'Card', 'Cash']
 /** The ways to pay, those used before first. */
 function wayOptions(ctx) {
   const { store } = ctx

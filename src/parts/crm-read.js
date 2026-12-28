@@ -120,5 +120,6 @@ export function tracesOf(store, clientId) {
     notes: store.list('activity', { where: { customer: clientId } }).length,
     projectNotes: store.list('activity').filter((rec) => ids.has(store.value(rec, 'project'))).length,
     times: store.list('time').filter((rec) => ids.has(store.value(rec, 'project'))).length,
+    expenses: store.list('expense').filter((rec) => ids.has(store.value(rec, 'project'))).length,
   }
 }

@@ -158,6 +158,13 @@ export function removeClient(store, id, { projects = false, erase = false } = {}
         t.update(rec.id, { customerName: null, ...(dead || work.has(rec.project) ? { projectName: null, taskName: null, note: null } : {}) })
         if (dead) t.remove(rec.id)
       }
+      // An expense stays, as the invoices do: books need it. It no longer names their project
+      for (const rec of [...store.list('expense'), ...was('expense', () => true)].filter((one) => ids.has(one.project) || work.has(one.project))) {
+        const dead = rec.deleted === true
+        if (dead) t.restore(rec.id)
+        if (dead || work.has(rec.project)) t.update(rec.id, { projectName: null, ...(dead ? { text: null } : {}) })
+        if (dead) t.remove(rec.id)
+      }
     }
     if (erase) for (const rec of [...sent, ...drafts]) t.remove(rec.id)
     if (projects) for (const rec of theirs) t.remove(rec.id)

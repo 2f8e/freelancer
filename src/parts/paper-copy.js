@@ -69,7 +69,9 @@ const taxedOf = (items) => items.reduce((sum, one) => sum + (one.optional || one
 function billsOf(store, line) {
   const bills = store.value(line, 'bills')
   const times = bills === 'time' ? timesOf(store.value(line, 'times')) : []
-  return { project: store.value(line, 'project'), bills, ...(times.length ? { times: Object.fromEntries(times) } : {}), ...(store.value(line, 'from') ? { from: store.value(line, 'from') } : {}) }
+  const cameFrom = store.value(line, 'takes') || store.value(line, 'from')
+  const expense = bills === 'expense' ? store.value(line, 'expense') : null
+  return { project: store.value(line, 'project'), bills, ...(times.length ? { times: Object.fromEntries(times) } : {}), ...(expense ? { expense } : {}), ...(cameFrom ? { from: cameFrom } : {}) }
 }
 
 /** The blocks of a paper without those that say nothing: an empty text, and a heading with nothing below it. */
@@ -100,6 +102,8 @@ export function copyOf(store, doc, { today, number = null, serial = null, paid =
   const until = quote ? validUntil(store, doc, today) : null
   const due = kind === 'invoice' ? dueOf(store, doc, today) : null
   const wrong = kind === 'credit' ? rec(store, store.value(doc, 'corrects'), 'version') : null
+
+  const was = wrong && !client ? store.value(wrong, 'copy') : null // the client is deleted: it goes to whom the invoice went to
 
   const parts = store.children(doc.id, 'line')
   const items = parts.filter((line) => store.value(line, 'role') === 'item').map((line) => (bill ? { ...itemOf(store, line, byHour(store, doc, line)), ...billsOf(store, line) } : itemOf(store, line, hourly))).filter((one) => one.text.trim() || one.detail.trim() || one.sum !== null)
@@ -143,14 +147,14 @@ export function copyOf(store, doc, { today, number = null, serial = null, paid =
   const title = titleOfPaper(store, doc)
   const reach = [ws(store, 'email'), ws(store, 'phone')].filter(Boolean).join(' \u00b7 ')
   return {
-    ...(bill ? { serial, due, client: client ? client.id : null, paid, replaces: kind === 'invoice' ? store.value(doc, 'from') : null, corrects: wrong && { version: wrong.id, serial: store.value(wrong, 'serial') }, howToPay } : {}),
+    ...(bill ? { serial, due, client: client ? client.id : was ? was.client : null, paid, replaces: kind === 'invoice' ? store.value(doc, 'replaces') || store.value(doc, 'from') : null, corrects: wrong && { version: wrong.id, serial: store.value(wrong, 'serial') }, howToPay } : {}),
     size: ws(store, 'paperSize') || 'letter', currency, billing: hourly ? 'hourly' : 'fixed', day, until, taxRate, items, totals,
-    to: { name: value(client, 'name'), contact: value(contact, 'name'), email: value(contact, 'email') || value(client, 'email') },
+    to: was ? was.to : { name: value(client, 'name'), contact: value(contact, 'name'), email: value(contact, 'email') || value(client, 'email') },
     paper: {
       title: KIND[kind],
       mark: number === null ? 'Draft' : !bill && number > 1 ? 'Version ' + number : null,
       from: { name, lines: [...lines(ws(store, 'address')), reach, ws(store, 'website'), ws(store, 'taxNumber')].filter(Boolean) },
-      to: { label: kind === 'invoice' ? 'Bill to' : 'For', name: value(client, 'name') || value(contact, 'name'), lines: [value(client, 'name') && value(contact, 'name') !== value(client, 'name') ? value(contact, 'name') : '', ...lines(value(client, 'address'))].filter(Boolean) },
+      to: was ? { ...was.paper.to, label: 'For' } : { label: kind === 'invoice' ? 'Bill to' : 'For', name: value(client, 'name') || value(contact, 'name'), lines: [value(client, 'name') && value(contact, 'name') !== value(client, 'name') ? value(contact, 'name') : '', ...lines(value(client, 'address'))].filter(Boolean) },
       facts: [serial && ['Number', serial], ['Date', paperDay(day)], quote && ['Valid until', paperDay(until)], due && ['Due', paperDay(due)], wrong && ['For invoice', store.value(wrong, 'serial') || '']].filter(Boolean),
       subject: title,
       columns, blocks,

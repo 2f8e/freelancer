@@ -1,8 +1,8 @@
 // The side of a paper somebody writes on: for whom, how it is priced, and its blocks. Everything is saved as it is typed
 // and shows beside it as the client will see it. Nothing here is a window: what a paper says stands on one page.
 import { addLine, moveLine, removeLine, setWay } from '../parts/paper-actions.js'
-import { renewTimes } from '../parts/bill-actions.js'
-import { timeOn, unbilled, worthBilling } from '../parts/bill-read.js'
+import { renewExpense, renewTimes } from '../parts/bill-actions.js'
+import { expenseOn, timeOn, unbilled, worthBilling } from '../parts/bill-read.js'
 import { byHour, dueOf, itemOf, numbered, timesOf, totalsOf, validUntil } from '../parts/paper-copy.js'
 import { isHourly, itemsOf, linesOf } from '../parts/paper-read.js'
 import { paperHours, quantityWords, readQuantity } from '../parts/paper-words.js'
@@ -12,6 +12,7 @@ import { notice, recordCheck, recordField } from '../shell/pieces.js'
 import { createRows, keepPlace } from '../shell/rows.js'
 import { billIt, openLineTime } from './bill-make.js'
 import { daySmart } from './common.js'
+import { openExpense } from './spend.js'
 import { mountPeople } from './people.js'
 import { rateSmart } from './paper-make.js'
 import { budgetSmart, count, currencyOf, moneySmart, todayOf } from './time-common.js'
@@ -79,19 +80,26 @@ function blockRow(ctx, line, hourly, placed) {
   const timesWords = h('span')
   const times = bill && button('', { class: 'pf-btn pf-quiet', test: 'line-times', icon: 'clock', onclick: () => openLineTime(ctx, line.id) })
   if (times) times.append(timesWords)
+  const expense = bill && button('See the expense', { class: 'pf-btn pf-quiet', test: 'line-expense', icon: 'tag', onclick: () => openExpense(ctx, store.value(store.get(line.id), 'expense')) })
   const from = h('span', { class: 'fl-dim', test: 'line-from' })
   const other = notice('line-changed')
   const optional = quote && !bill && recordCheck(ctx, { id, field: 'optional', label: 'Optional: offered, but not in the total', test: 'line-optional', what: 'item' })
-  const el = h('li', { class: 'fl-line', test: 'line', id: line.id, 'data-role': role }, h('div', { class: 'fl-line-top' }, name.el, tools), detail.el, h('div', { class: 'fl-line-numbers' }, numbers.map((one) => one.el), sum), optional && optional.el, untaxed && untaxed.el, bill && h('div', { class: 'fl-line-from' }, from, times), other.el)
+  const el = h('li', { class: 'fl-line', test: 'line', id: line.id, 'data-role': role }, h('div', { class: 'fl-line-top' }, name.el, tools), detail.el, h('div', { class: 'fl-line-numbers' }, numbers.map((one) => one.el), sum), optional && optional.el, untaxed && untaxed.el, bill && h('div', { class: 'fl-line-from' }, from, times, expense), other.el)
   function paintFrom(rec) {
     const bills = store.value(rec, 'bills')
     const project = store.get(store.value(rec, 'project') || '-')
     const on = project ? store.value(project, 'name') || '' : ''
-    from.textContent = bills === 'price' ? 'From the price of ' + on : bills === 'time' && on ? 'Time on ' + on : ''
+    from.textContent = bills === 'price' ? 'From the price of ' + on : bills === 'time' && on ? 'Time on ' + on : bills === 'expense' ? 'You paid this' + (on ? ' for ' + on : '') : ''
     from.hidden = !from.textContent
     const n = bills === 'time' ? timesOf(store.value(rec, 'times')).length : 0
     times.hidden = n === 0 || ctx.frozen()
     timesWords.textContent = count(n, 'entry', 'entries')
+    expense.hidden = !store.get(store.value(rec, 'expense') || '-')
+    const cost = expenseOn(store, rec)
+    if (cost) return void other.paint({ tone: 'warn', text: cost.now === 'gone' ? 'The expense was deleted since.' : cost.now === 'taken' ? 'The expense is on ' + (cost.serial ? 'invoice ' + cost.serial : 'another draft') + ' as well.' : 'The expense is ' + cash(cost.amount) + ' now.', actions: ctx.frozen() ? [] : [{ label: cost.now === 'changed' ? 'Make it ' + cash(cost.amount) : 'Take the line off', test: 'line-renew', run: () => ctx.act('Change the expense on the invoice', () => {
+      renewExpense(store, line.id)
+      ctx.sayUndo('The invoice fits the expense again', 'paper')
+    }) }] })
     const { gone, changed, taken, minutes } = n ? timeOn(store, rec) : { gone: [], changed: [], taken: [], minutes: 0 }
     const off = gone.length + taken.length
     other.paint(!off && !changed.length ? null : { tone: 'warn', text: [taken.length && count(taken.length, 'entry is', 'entries are') + ' on ' + (taken[0].serial ? 'invoice ' + taken[0].serial : 'another draft'), gone.length && count(gone.length, 'entry was', 'entries were') + ' deleted', changed.length && count(changed.length, 'entry was', 'entries were') + ' changed'].filter(Boolean).join(', ') + ' since.', actions: ctx.frozen() ? [] : [{ label: minutes ? 'Make it ' + paperHours(minutes) : 'Take the line off', test: 'line-renew', run: () => ctx.act('Change the time on the invoice', () => {

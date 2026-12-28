@@ -11,6 +11,7 @@ import { button, fill, h } from '../shell/dom.js'
 import { createList, listPage } from '../shell/listpage.js'
 import { billedElsewhere, billIt, billMark, cashOf, correctIt, dueWordsOf, enterPayment, namesOf, newInvoice, openPayment, remindOf, workWords } from './bill-make.js'
 import { openCopy } from './paper-list.js'
+import { paidOut } from './spend.js'
 import { currencyOf, todayOf } from './time-common.js'
 
 /** The row of an invoice somebody has. `whose`: say for whom. */
@@ -112,7 +113,7 @@ export function mountInvoices(ctx) {
         foot: [sums.open > 0 && 'Owed to you ' + owedWords(ctx, sums), year !== 0 && cashOf(ctx)(year) + ' came in this year'].filter(Boolean).join(' \u00b7 '),
       }
     },
-    empty: () => ({ title: 'No invoices yet', text: 'An invoice takes the hours and prices of your projects that nobody was billed for, so nothing is typed twice. Once somebody has it, it has a number and stays as it is.', actions: [{ label: 'New invoice', test: 'invoices-first', icon: 'plus', run: () => newInvoice(ctx) }] }),
+    empty: () => ({ title: 'No invoices yet', text: 'An invoice takes the hours, prices and expenses of your projects that nobody was billed for, so nothing is typed twice. Once somebody has it, it has a number and stays as it is.', actions: [{ label: 'New invoice', test: 'invoices-first', icon: 'plus', run: () => newInvoice(ctx) }] }),
   })
 }
 
@@ -145,14 +146,14 @@ export function mountProjectBills(ctx, projectId) {
       const { sent, drafts } = invoicesOn(store, projectId)
       return { groups: [{ id: 'all', rows: [...drafts.map((doc) => billDraftRow(ctx, doc, { whose: false })), ...sent.map((one) => billRow(ctx, one, { whose: false }))] }] }
     },
-    empty: () => ({ title: 'No invoice yet', text: work() ? 'What could be billed is above.' : 'Time that is billable, and a fixed price, can be billed as soon as they are there.' }),
+    empty: () => ({ title: 'No invoice yet', text: work() ? 'What could be billed is above.' : 'Billable time, a fixed price and what you paid for them can be billed as soon as they are there.' }),
   })
   return { el: h('div', { class: 'pf-stack' }, h('div', { class: 'pf-card pf-stack' }, sums.el, what, adds), list.el), paint() {
     const now = work()
     const { billed, paid } = moneyOf(store, projectId)
     const fixed = store.value(project(), 'billing') === 'fixed' && store.value(project(), 'price')
     const some = !!now && worthBilling(now)
-    sums.paint([...(fixed ? [['Price', cash(fixed)]] : []), ['Billed', cash(billed)], ['Paid', cash(paid)], [fixed ? 'Left to bill' : 'Not billed yet', cash(now ? now.sum : 0), some]])
+    sums.paint([...(fixed ? [['Price', cash(fixed)]] : []), ['Billed', cash(billed)], ['Paid', cash(paid)], [fixed ? 'Left to bill' : 'Not billed yet', cash(now ? now.sum : 0), some], ...(paidOut(store, projectId) ? [['You spent', cash(paidOut(store, projectId))]] : [])])
     what.textContent = some ? capital(workWords(ctx, [now])) + (now.unpriced ? '. Some of the time has no rate yet: it can be typed on the invoice' : '') + '. All amounts are before tax.' : 'Nothing is left to bill. All amounts are before tax.'
     make.classList.toggle('pf-primary', some)
     elsewhere.hidden = !some

@@ -29,7 +29,7 @@ const byOrder = (a, b) => (a.pos < b.pos ? -1 : a.pos > b.pos ? 1 : a.id < b.id 
 const wsOf = (records) => records.find((rec) => rec.id === 'ws') || { id: 'ws', type: 'workspace' }
 const currencyOf = (ws) => valueOf(ws, 'currency') || 'USD'
 /** Is there an amount among these records? Without one, the currency of a file means nothing yet. */
-const hasMoney = (records) => records.some((rec) => ['customer', 'project', 'time', 'line', 'payment'].includes(rec.type) && ['rate', 'price', 'expected', 'amount'].some((field) => typeof rec[field] === 'number'))
+const hasMoney = (records) => records.some((rec) => ['customer', 'project', 'time', 'line', 'payment', 'expense'].includes(rec.type) && ['rate', 'price', 'expected', 'amount'].some((field) => typeof rec[field] === 'number'))
 
 /** The other file: { app, data }. `app`: which app it holds, null for Planfile and for the data alone. */
 export function readOther(text, now) {
@@ -165,7 +165,7 @@ export function bringIn(store, plan, choice) {
   })
 }
 
-const WORDS = [['board', 'board', 'boards'], ['card', 'card', 'cards'], ['customer', 'client', 'clients'], ['contact', 'contact', 'contacts'], ['project', 'project', 'projects'], ['document', 'spec, quote or invoice', 'specs, quotes and invoices'], ['payment', 'payment', 'payments'], ['activity', 'note or follow-up', 'notes and follow-ups'], ['time', 'time entry', 'time entries']]
+const WORDS = [['board', 'board', 'boards'], ['card', 'card', 'cards'], ['customer', 'client', 'clients'], ['contact', 'contact', 'contacts'], ['project', 'project', 'projects'], ['document', 'spec, quote or invoice', 'specs, quotes and invoices'], ['payment', 'payment', 'payments'], ['expense', 'expense', 'expenses'], ['activity', 'note or follow-up', 'notes and follow-ups'], ['time', 'time entry', 'time entries']]
 /** What comes, in words: ["2 boards", "14 cards", …]. Lists, checklists and the like are what those are made of. */
 export function wordsOf(plan, choice) {
   const all = coming(plan, choice)

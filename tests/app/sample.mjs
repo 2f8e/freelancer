@@ -29,6 +29,7 @@ export const SAMPLE = [
   { op: 'create', type: 'series', id: 'sr_1', fields: { letter: 'A', last: 1, name: 'Laptop' } },
   { op: 'create', type: 'version', id: 'vs_2', fields: { document: 'd_3', kind: 'invoice', number: 1, serial: '2027-A001', at: '2027-01-16T15:00:00.000Z', title: 'Website', customer: 'r_1', layout: 1, copy: BILL } },
   { op: 'create', type: 'payment', id: 'y_1', fields: { document: 'd_3', day: '2027-01-20', amount: 3500, way: 'Check', note: 'No. 114' } },
+  { op: 'create', type: 'expense', id: 'ex_1', fields: { day: '2027-01-12', amount: 8450, payee: 'Railway with a long name for a small phone', text: 'Train to the bakery', category: 'Travel', way: 'Card', receipt: 'Folder 2027', project: 'p_1', projectName: 'Website', billable: true } },
 ]
 
 /** Callbacks under an "on…" key in src/pages that are parameters: each was read and is a function (tests/lib/source-audit.mjs). */

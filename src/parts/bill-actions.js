@@ -1,7 +1,7 @@
 // What changes invoices and payments. Each function is one step of undo, but for giving one out: that is final
 // (docs/app/DESIGN.md, section 6). A mistake is refused with a PlanfileError before anything is changed.
 import { PlanfileError } from '../core/errors.js'
-import { billCopy, bookOf, byRate, invoiceOf, seriesFor, serialAfter, timeOn, workOn } from './bill-read.js'
+import { billCopy, bookOf, byRate, expenseOn, invoiceOf, seriesFor, serialAfter, timeOn, workOn } from './bill-read.js'
 import { nameOf } from './crm-read.js'
 import { clientOf, contactFor, numbered, timesOf, titleOfPaper } from './paper-copy.js'
 import { LAYOUT } from './paper-layout.js'
@@ -15,6 +15,8 @@ const live = (store, id, type) => {
   if (!rec || rec.type !== type) throw new PlanfileError('E_NOT_FOUND', 'it is not there any more', { id })
   return rec
 }
+/** An id a record may name: only of what is still there. */
+const here = (store, id, type) => (id && store.get(id) && store.get(id).type === type ? id : null)
 const ws = (store, field) => (store.get('ws') ? store.value(store.get('ws'), field) : null)
 const cash = (store, cents) => paperMoney(cents, ws(store, 'currency') || 'USD')
 
@@ -64,24 +66,27 @@ function timeLines(work, entries, detail, several) {
   for (const entry of entries) tasks.set(entry.taskName, (tasks.get(entry.taskName) || []).concat(entry))
   return Array.from(tasks, ([name, mine]) => hourLines(work.project, mine, () => name || (several ? 'Other work' : 'Work on ' + work.name), span)).flat()
 }
+/** Every expense has a line of its own: that is how somebody finds it among their receipts. */
+const expenseLines = (work, expenses) => expenses.map((one) => ({ role: 'item', project: work.project, bills: 'expense', expense: one.id, price: one.amount, text: one.text.split('\n')[0].trim() || one.payee || 'Expense', detail: [one.text.trim() && one.payee, one.day && paperDay(one.day)].filter(Boolean).join(', ') || null }))
 /**
- * The lines of an invoice. `picks`: [{ work (of unbilled), price: cents of its fixed price, times: ids of entries }];
+ * The lines of an invoice. `picks`: [{ work (of unbilled), price: cents of its fixed price, times: ids of entries,
+ * expenses: ids }];
  * `detail`: 'one' line for a project, by 'task' (and by item of the quote), or every 'entry'.
  */
 export function linesFor(store, picks, detail = 'one') {
-  const wanted = picks.filter((one) => one.price > 0 || (one.times || []).length > 0)
+  const wanted = picks.filter(({ price, times, expenses }) => price > 0 || (times || []).length > 0 || (expenses || []).length > 0)
   const several = wanted.length > 1
-  return wanted.flatMap(({ work, price = 0, times = [] }) => {
-    const ids = new Set(times)
-    const lines = [...(price > 0 && work.price ? priceLines(store, work, price, detail) : []), ...timeLines(work, work.entries.filter((one) => ids.has(one.id)), detail, several)]
+  return wanted.flatMap(({ work, price = 0, times = [], expenses = [] }) => {
+    const ids = new Set([...times, ...expenses])
+    const lines = [...(price > 0 && work.price ? priceLines(store, work, price, detail) : []), ...timeLines(work, work.entries.filter((one) => ids.has(one.id)), detail, several), ...expenseLines(work, work.expenses.filter((one) => ids.has(one.id)))]
     return several && detail !== 'one' ? [{ role: 'heading', text: work.name, project: work.project }, ...lines] : lines
   })
 }
 
 /** Within a transaction: a draft with these lines. → its id */
-export function putInvoice(t, store, { client = null, contact = null, title = null, taxRate = ws(store, 'taxRate'), lines, from = null }) {
+export function putInvoice(t, store, { client = null, contact = null, title = null, taxRate = ws(store, 'taxRate'), lines, replaces = null }) {
   const customer = !client ? null : client.create ? t.create('customer', { name: client.create }) : client.id
-  const id = t.create('document', { kind: 'invoice', customer, contact, title, taxRate, from })
+  const id = t.create('document', { kind: 'invoice', customer, contact, title, taxRate, replaces })
   for (const line of lines) t.create('line', { ...line, document: id })
   return id
 }
@@ -127,6 +132,12 @@ export function setTimes(store, lineId, ids) {
 /** Take over how the time is now. */
 export const renewTimes = (store, lineId) => setTimes(store, lineId, timesOf(store.value(live(store, lineId, 'line'), 'times')).map(([id]) => id))
 
+/** Take over how the expense of a line is now: its amount, or the line goes when the expense is gone or on another invoice. */
+export function renewExpense(store, lineId) {
+  const now = expenseOn(store, live(store, lineId, 'line'))
+  if (now) store.tx('Change the expense on the invoice', (t) => (now.now === 'changed' ? t.update(lineId, { price: now.amount }) : t.remove(lineId)))
+}
+
 // ---- giving it out ----
 
 /** What keeps an invoice or a credit note from going out: as missingIn, and what only they can lack. */
@@ -169,8 +180,8 @@ export function issue(store, docId, { today, now, series = null, name = null }) 
   const lines = linesOf(store, docId)
   const client = clientOf(store, doc)
   const wrong = kind === 'credit' ? store.get(store.value(doc, 'corrects')) : null
-  // What stands on the paper stays where it is: Undo takes neither the client nor the hours from under it, nor the numbers of this computer
-  const about = [from.series, client, contactFor(store, doc), ...lines.map((line) => store.get(store.value(line, 'project') || '-')), ...copy.items.flatMap((item) => timesOf(item.times).map(([id]) => store.get(id))), wrong && store.get(store.value(wrong, 'document') || '-')]
+  // What stands on the paper stays where it is: Undo takes neither the client nor the hours and expenses from under it, nor the numbers of this computer
+  const about = [from.series, client, contactFor(store, doc), ...lines.map((line) => store.get(store.value(line, 'project') || '-')), ...copy.items.flatMap((item) => [...timesOf(item.times).map(([id]) => id), item.expense || '-'].map((id) => store.get(id))), wrong && store.get(store.value(wrong, 'document') || '-')]
   return store.tx('Give out ' + (kind === 'invoice' ? 'invoice' : 'credit note'), (t) => {
     const mine = from.series ? from.series.id : t.create('series', { letter: from.letter, last: 0, name })
     t.update(mine, { last: from.last + 1 })
@@ -222,8 +233,8 @@ export function addCredit(store, versionId) {
   if ((creditLeft(store, versionId) || 0) <= 0) throw refuse('it was taken back already')
   const copy = store.value(version, 'copy')
   return store.tx('New credit note', (t) => {
-    const id = t.create('document', { kind: 'credit', customer: copy.client, contact: null, title: store.value(version, 'title'), taxRate: copy.taxRate, corrects: versionId })
-    for (const one of copy.items) t.create('line', { document: id, role: 'item', text: one.text, detail: one.detail || null, quantity: one.quantity, unit: one.unit, price: one.price, minutes: one.minutes, untaxed: one.untaxed === true, project: one.project, bills: one.bills, from: one.id })
+    const id = t.create('document', { kind: 'credit', customer: here(store, copy.client, 'customer'), contact: null, title: store.value(version, 'title'), taxRate: copy.taxRate, corrects: versionId })
+    for (const one of copy.items) t.create('line', { document: id, role: 'item', text: one.text, detail: one.detail || null, quantity: one.quantity, unit: one.unit, price: one.price, minutes: one.minutes, untaxed: one.untaxed === true, project: here(store, one.project, 'project'), bills: one.bills, takes: one.id })
     return id
   })
 }
@@ -234,10 +245,11 @@ export function againInvoice(store, docId) {
   const doc = one.doc
   const copy = store.value(one.last, 'copy')
   // The draft itself, when it is still there: it has the texts and headings between the items as well
-  const LINE = ['role', 'text', 'detail', 'quantity', 'unit', 'price', 'minutes', 'untaxed', 'project', 'bills', 'times']
-  const lines = doc ? linesOf(store, doc.id).map((line) => ({ ...Object.fromEntries(LINE.map((field) => [field, store.value(line, field)])), from: line.id })) : copy.items.map((item) => ({ role: 'item', ...Object.fromEntries(LINE.slice(1).map((field) => [field, item[field] === undefined ? null : item[field]])), untaxed: item.untaxed === true, bills: item.bills || 'else', from: item.id }))
+  const LINE = ['role', 'text', 'detail', 'quantity', 'unit', 'price', 'minutes', 'untaxed', 'project', 'bills', 'times', 'expense']
+  const kept = (line) => ({ ...line, project: here(store, line.project, 'project'), expense: here(store, line.expense, 'expense') })
+  const lines = doc ? linesOf(store, doc.id).map((line) => ({ ...Object.fromEntries(LINE.map((field) => [field, store.value(line, field)])), from: line.id })).map(kept) : copy.items.map((item) => ({ role: 'item', ...Object.fromEntries(LINE.slice(1).map((field) => [field, item[field] === undefined ? null : item[field]])), untaxed: item.untaxed === true, bills: item.bills || 'else' })).map(kept)
   const client = one.client && store.get(one.client) ? { id: one.client } : null
-  return store.tx('New invoice', (t) => putInvoice(t, store, { client, contact: doc ? store.value(doc, 'contact') : null, title: one.title, taxRate: copy.taxRate, lines, from: docId }))
+  return store.tx('New invoice', (t) => putInvoice(t, store, { client, contact: doc ? here(store, store.value(doc, 'contact'), 'contact') : null, title: one.title, taxRate: copy.taxRate, lines, replaces: docId }))
 }
 /**
  * Take an invoice back in full. The credit note is given out at once, so no hour is on two invoices at any moment.
@@ -259,7 +271,7 @@ export function correctInvoice(store, versionId, { again = true, ...how }) {
 
 // ---- billed before this app, or elsewhere ----
 
-/** Time up to `day` of these projects, as far as it is in the file now, and what is left of their price, count as billed. */
+/** Time and expenses up to `day` of these projects, as far as it is in the file now, and what is left of their price, count as billed. */
 export function settleElsewhere(store, projectIds, { day, price = true }, now) {
   if (!day) throw refuse('say up to which day')
   const works = projectIds.map((id) => ({ project: live(store, id, 'project'), work: workOn(store, id) }))

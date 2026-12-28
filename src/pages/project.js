@@ -19,6 +19,7 @@ import { billIt, enterPayment, remindOf } from './bill-make.js'
 import { mountPapers, stepState } from './paper-list.js'
 import { acceptIt, declineIt, quoteFor, specFor } from './paper-make.js'
 import { currencyOf, moneySmart, todayOf } from './time-common.js'
+import { mountProjectExpenses, newExpense, paidOut } from './spend.js'
 import { newTime, newTimer, stopIt } from './time-make.js'
 import { billingFields, billingWords, budgetState, mountProjectTime, mountTasks, spentWords } from './time-work.js'
 
@@ -40,9 +41,10 @@ export function mountProject(ctx, at) {
 
   function remove() {
     const { path } = HOME[stateOf(store, store.get(at.id))]
+    const kept = paidOut(store, at.id) > 0
     removeWork(store, at.id)
     ctx.go(path)
-    ctx.sayUndo('Project deleted. The time spent stays', 'project')
+    ctx.sayUndo('Project deleted. ' + (kept ? 'Time and expenses stay' : 'The time spent stays'), 'project')
   }
   /** What is seldom done stands below everything else, but in sight. */
   function seldom() {
@@ -68,7 +70,7 @@ export function mountProject(ctx, at) {
 
   /** The tasks and the time are the skeleton of the work; whom it is for and what it costs stand between them. */
   function mountWork() {
-    const parts = [mountTasks(ctx, at.id), card(people(), billingFields(ctx, at.id)), mountProjectTime(ctx, at.id), seldom()]
+    const parts = [mountTasks(ctx, at.id), card(people(), billingFields(ctx, at.id)), mountProjectTime(ctx, at.id), mountProjectExpenses(ctx, at.id), seldom()]
     return { el: h('div', { class: 'pf-stack' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) }
   }
 
@@ -142,6 +144,7 @@ export function mountProject(ctx, at) {
       const client = clientOf(store, rec)
       return [
         ['lead', 'open'].includes(now) && { label: 'Add time', icon: 'clock', test: 'project-menu-time', run: () => newTime(ctx, about) },
+        ['lead', 'open'].includes(now) && { label: 'Add expense', icon: 'tag', test: 'project-menu-expense', run: () => newExpense(ctx, about) },
         { label: 'Plan a follow-up', icon: 'calendar', test: 'project-follow', run: () => newFollowUp(ctx, about) },
         client && { label: 'New contact at ' + nameOf(store, client), icon: 'user', test: 'project-new-contact', run: () => newContact(ctx, client.id) },
         now === 'open' && { label: 'Make it a lead again', icon: 'back', test: 'project-lead', run: () => step('Back to the leads', () => backToLead(store, at.id), 'It is a lead again') },

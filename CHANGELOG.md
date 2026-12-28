@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.4
+
+Not released yet.
+
+- **Expenses** under Finances, on every project (step Work) and in "+ New": what you paid, to whom, what for, which kind of cost, how, and where the receipt is.
+- **What a client pays for** is offered with the hours when an invoice is made, each expense on a line of its own, and only once. The list says on which invoice it is.
+- An invoice can be corrected when its draft, its client or its project is not there any more.
+
 ## 2026.12.3
 
 Not released yet.

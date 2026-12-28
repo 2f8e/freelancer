@@ -23,6 +23,7 @@ const known = new WeakMap() // store → { version, book }: worked out once for 
  *             note took back), notes, payments, billed, credited, paid, open, day, due, serial, currency, to, client, title }
  *   drafts    the invoices nobody has yet, as records
  *   claims    Map: id of an entry of time → [{ invoice, line, seconds, sent, serial }], the one that counts first
+ *   spent     Map: id of an expense → the same, without seconds
  *   price     Map: id of a project → { sent, draft }: cents of its fixed price that are billed
  *   paidFor   Map: id of a paper → the payments that count for it
  *   loose     payments that belong to nothing any more
@@ -74,7 +75,7 @@ function makeBook(store) {
   // ---- what came in ----
   // Payments follow a correction: they count for the invoice that took the place of the one that was taken back.
   const next = new Map()
-  const replaces = [...Array.from(invoices.values()).flatMap((one) => one.versions.map((version) => [v(version, 'copy').replaces, one.id])), ...papers.filter((doc) => v(doc, 'kind') === 'invoice' && !invoices.has(doc.id)).sort((a, b) => byText(a.c, b.c)).map((doc) => [v(doc, 'from'), doc.id])]
+  const replaces = [...Array.from(invoices.values()).flatMap((one) => one.versions.map((version) => [v(version, 'copy').replaces, one.id])), ...papers.filter((doc) => v(doc, 'kind') === 'invoice' && !invoices.has(doc.id)).sort((a, b) => byText(a.c, b.c)).map((doc) => [v(doc, 'replaces') || v(doc, 'from'), doc.id])]
   for (const [from, id] of replaces) if (from && !next.has(from)) next.set(from, id)
   const paidFor = new Map()
   const loose = []
@@ -98,6 +99,7 @@ function makeBook(store) {
 
   // ---- what is billed ----
   const claims = new Map()
+  const spent = new Map()
   const price = new Map()
   const priced = (id) => {
     if (!price.has(id)) price.set(id, { sent: 0, draft: 0 })
@@ -109,7 +111,8 @@ function makeBook(store) {
       for (const item of v(version, 'copy').items) {
         const gone = taken.items.get(item.id) || 0
         if (item.bills === 'price' && item.project) priced(item.project).sent += (item.sum || 0) - gone
-        if (taken.items.has(item.id) && gone >= (item.sum || 0)) continue // the time of a line that was taken back is free
+        if (taken.items.has(item.id) && gone >= (item.sum || 0)) continue // the time or the expense of a line that was taken back is free
+        if (item.bills === 'expense' && item.expense) push(spent, item.expense, { invoice: one.id, version: version.id, line: item.id, sum: item.sum || 0, sent: true, serial: v(version, 'serial') || '' })
         for (const [id, seconds] of timesOf(item.times)) push(claims, id, { invoice: one.id, version: version.id, line: item.id, seconds, sent: true, serial: v(version, 'serial') || '' })
       }
     }
@@ -119,9 +122,10 @@ function makeBook(store) {
   for (const { doc, line } of lines) {
     if (v(line, 'role') !== 'item') continue
     if (v(line, 'bills') === 'price' && v(line, 'project')) priced(v(line, 'project')).draft += itemOf(store, line, byHour(store, doc, line)).sum || 0
+    if (v(line, 'bills') === 'expense' && v(line, 'expense')) push(spent, v(line, 'expense'), { invoice: doc.id, version: null, line: line.id, sum: 0, sent: false, serial: '' })
     if (v(line, 'bills') === 'time') for (const [id, seconds] of timesOf(v(line, 'times'))) push(claims, id, { invoice: doc.id, version: null, line: line.id, seconds, sent: false, serial: '' })
   }
-  return { invoices, drafts, claims, price, paidFor, loose, notes: versions.filter((one) => v(one, 'kind') === 'credit') }
+  return { invoices, drafts, claims, spent, price, paidFor, loose, notes: versions.filter((one) => v(one, 'kind') === 'credit') }
 }
 /** What payments come to, in cents. What went back counts below zero. */
 export const sumOf = (store, payments) => payments.reduce((sum, one) => sum + (store.value(one, 'amount') || 0), 0)
@@ -159,12 +163,13 @@ const settledBefore = (store, project, entry, day) => {
 
 /**
  * What could be billed, project by project: [{ key, project (null: deleted), name, client (its id, or null), state, entries,
- * price, minutes, sum, unpriced, since }].
+ * expenses, price, minutes, sum, unpriced, since }].
  *   entries   the time nobody was billed for: { id, seconds, rate, day, task, taskName, note, usual }. Not usual: it is
  *             covered by a fixed price or belongs to work that was lost, so it is offered and not proposed
+ *   expenses  what was paid for them and is billable: { id, amount, day, payee, text, usual }
  *   price     { whole, before, left } of a fixed price of which something is left, else null
  *   sum       what is proposed comes to, in cents, before tax. unpriced: how many of its entries have no rate
- *   since     the day of the oldest entry that is proposed
+ *   since     the day of the oldest entry or expense that is proposed
  */
 export function unbilled(store) {
   const book = bookOf(store)
@@ -176,7 +181,7 @@ export function unbilled(store) {
       const project = store.get(id) || null
       const was = project || store.get(id, { deleted: true }) || null
       const client = project ? clientOf(store, project) : was && has(was.customer) ? store.get(was.customer) || null : null
-      works.set(id, { key: id, project: project && id, name: project ? nameOf(store, project) : (entry && v(entry, 'projectName')) || 'Deleted project', client: client && client.id, state: project ? stateOf(store, project) : 'done', entries: [], price: null })
+      works.set(id, { key: id, project: project && id, name: project ? nameOf(store, project) : (entry && v(entry, 'projectName')) || 'Deleted project', client: client && client.id, state: project ? stateOf(store, project) : 'done', entries: [], expenses: [], price: null })
     }
     return works.get(id)
   }
@@ -195,6 +200,15 @@ export function unbilled(store) {
     const work = workOf(id, entry)
     work.entries.push({ id: entry.id, seconds, rate, day, task: v(entry, 'task'), taskName: v(entry, 'taskName') || '', note: v(entry, 'note') || '', usual: !fixed && work.state !== 'lost' })
   }
+  for (const expense of store.list('expense')) {
+    const id = v(expense, 'project')
+    const amount = v(expense, 'amount') || 0
+    if (!id || v(expense, 'billable') !== true || amount <= 0 || book.spent.has(expense.id)) continue
+    const day = v(expense, 'day') || ''
+    if (store.get(id) && settledBefore(store, store.get(id), expense, day)) continue
+    const work = workOf(id, expense)
+    work.expenses.push({ id: expense.id, amount, day, payee: v(expense, 'payee') || '', text: v(expense, 'text') || '', usual: work.state !== 'lost' })
+  }
   for (const project of store.list('project')) {
     const whole = v(project, 'billing') === 'fixed' ? v(project, 'price') : null
     if (!whole || !['open', 'done'].includes(stateOf(store, project))) continue
@@ -204,12 +218,14 @@ export function unbilled(store) {
   }
   for (const work of works.values()) {
     work.entries.sort((a, b) => byText(a.day, b.day) || byText(a.id, b.id))
+    work.expenses.sort((a, b) => byText(a.day, b.day) || byText(a.id, b.id))
     const usual = work.entries.filter((one) => one.usual)
+    const paid = work.expenses.filter((one) => one.usual)
     const rates = byRate(usual)
     work.minutes = rates.reduce((sum, one) => sum + one.minutes, 0)
-    work.sum = rates.reduce((sum, one) => sum + (one.sum || 0), 0) + (work.price ? work.price.left : 0)
+    work.sum = rates.reduce((sum, one) => sum + (one.sum || 0), 0) + (work.price ? work.price.left : 0) + paid.reduce((sum, one) => sum + one.amount, 0)
     work.unpriced = usual.filter((one) => one.rate === null).length
-    work.since = usual.length ? usual[0].day : null
+    work.since = [...usual.slice(0, 1), ...paid.slice(0, 1)].map((one) => one.day).sort()[0] ?? null
   }
   book.work = Array.from(works.values()).sort((a, b) => byText(a.name.toLowerCase(), b.name.toLowerCase()) || byText(a.key, b.key))
   return book.work
@@ -306,9 +322,10 @@ export const serialAfter = (one, day) => day.slice(0, 4) + '-' + one.letter + St
  * What two computers did at once, or another app did later: [{ id, kind, words, invoice }]. Nothing is put right by itself.
  *   number  two invoices have the same one           twice   one draft was given out from two computers
  *   hours   the same time is on two invoices         loose   a payment whose invoice nobody has any more
+ *   spent   the same expense is on two invoices
  */
 export function troubles(store) {
-  const { invoices, claims, loose } = bookOf(store)
+  const { invoices, claims, spent, loose } = bookOf(store)
   const out = []
   const numbers = new Map()
   const standing = Array.from(invoices.values()).flatMap((one) => one.standing.map((version) => ({ one, version, serial: store.value(version, 'serial') })))
@@ -316,14 +333,19 @@ export function troubles(store) {
   for (const [serial, all] of numbers) if (all.length > 1) out.push({ id: 'number-' + serial, kind: 'number', invoice: all[all.length - 1].one.id, words: 'Two invoices have the number ' + serial + ': for ' + all.map((each) => each.one.to || 'nobody').join(' and ') })
   for (const one of invoices.values()) if (one.standing.length > 1) out.push({ id: 'twice-' + one.id, kind: 'twice', invoice: one.id, words: (one.to || 'Your client') + ' got the same invoice twice, as ' + one.standing.map((version) => store.value(version, 'serial')).join(' and ') })
   const pairs = new Map()
+  const sentOn = (list) => Array.from(new Map(list.filter((each) => each.sent).map((each) => [each.invoice, each])).values())
   for (const list of claims.values()) {
-    const sent = Array.from(new Map(list.filter((each) => each.sent).map((each) => [each.invoice, each])).values())
+    const sent = sentOn(list)
     if (sent.length > 1) {
       const key = sent.map((each) => each.serial).join(' and ')
       pairs.set(key, { seconds: (pairs.has(key) ? pairs.get(key).seconds : 0) + sent[1].seconds, invoice: sent[sent.length - 1].invoice })
     }
   }
   for (const [key, one] of pairs) out.push({ id: 'hours-' + key, kind: 'hours', invoice: one.invoice, minutes: Math.round(one.seconds / 60), words: 'The same time is on ' + key })
+  for (const [id, list] of spent) {
+    const sent = sentOn(list)
+    if (sent.length > 1) out.push({ id: 'spent-' + id, kind: 'spent', invoice: sent[sent.length - 1].invoice, amount: sent[1].sum, words: 'The same expense is on ' + sent.map((each) => each.serial).join(' and ') })
+  }
   for (const payment of loose) out.push({ id: 'loose-' + payment.id, kind: 'loose', payment: payment.id, amount: store.value(payment, 'amount') || 0, words: 'A payment belongs to no invoice' })
   return out
 }
@@ -349,6 +371,22 @@ export function timeOn(store, line) {
   }
   out.minutes = Math.round(seconds / 60)
   return out
+}
+
+/**
+ * How the expense of a line is now, or null when the line fits it: { now: 'gone' }, { now: 'taken', serial } when another
+ * invoice has it, or { now: 'changed', amount } when its amount was put right after the line got its price. A price that
+ * was changed on the invoice itself is what somebody wants to bill, and nothing to speak of.
+ */
+export function expenseOn(store, line) {
+  const id = store.value(line, 'bills') === 'expense' ? store.value(line, 'expense') : null
+  if (!id) return null
+  const expense = store.get(id)
+  const [first] = bookOf(store).spent.get(id) || []
+  if (!expense || expense.type !== 'expense') return { now: 'gone' }
+  if (first && first.line !== line.id) return { now: 'taken', serial: first.serial }
+  const amount = store.value(expense, 'amount') || 0
+  return amount !== store.value(line, 'price') && stampOf(expense, 'amount') > stampOf(line, 'price') ? { now: 'changed', amount } : null
 }
 
 // ---- what needs somebody ----

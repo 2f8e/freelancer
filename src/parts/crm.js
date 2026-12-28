@@ -12,7 +12,7 @@ export const CRM = Object.freeze({
     customer: { address: text, email: str, phone: str, website: str, notes: text, source: str, payDays: int, rate: int },
     // state: what a person decided. A project that is done or lost is also archived, so that Time stops offering it.
     // What it says together with `archived` is read by stateOf (crm-read.js). expected: cents, a guess before there is a price.
-    // settled: time up to this day was billed before or elsewhere, as far as it was in the file at settledAt.
+    // settled: time and expenses up to this day were billed before or elsewhere, as far as they were in the file at settledAt.
     // settledPrice: cents of the fixed price that were
     project: { state: oneOf(['lead', 'open', 'done', 'lost'], 'open'), contact: ref('contact'), asked: text, source: str, expected: int, lost: str, settled: date, settledAt: instant, settledPrice: int },
   },
