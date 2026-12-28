@@ -103,7 +103,7 @@ export function mountClient(ctx, at) {
     test: 'client-page',
     what: 'client',
     name: 'name',
-    up: () => ({ label: 'Clients', path: 'clients/all' }),
+    up: () => ({ label: 'Clients', path: 'sales/clients' }),
     state: (rec) => (store.value(rec, 'archived') === true ? { word: 'Put away' } : null),
     facts(rec) {
       const [contact] = contactsOf(store, at.id)

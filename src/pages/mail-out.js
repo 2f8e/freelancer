@@ -4,6 +4,8 @@
 // Losing an email is bad, sending one twice is worse, and saying that one was sent when it was not is worst. So:
 //   - what is begun is noted in this browser before it leaves, in one step that a closed page cannot come between
 //   - two tabs ask for one lock for each email, and the second one looks again
+//   - whoever begins keeps a second lock until its page is closed: what one tab notes may reach another late, or not at
+//     all when the file was opened from disk, but the browser gives out a lock in one place. The other tabs are told as well
 //   - without an answer nobody knows, and only a person can have it sent again
 // ctx.hooks.mail is what the pages use: see mountMail.
 import { APP } from '../parts/app.js'
@@ -84,6 +86,17 @@ export function mountMail(ctx) {
   }
   const noteOf = (id) => notes.read()[id] || null
   function note(id, value) {
+    remember(id, value)
+    ctx.peers.tell('mail', { id, value })
+  }
+  ctx.peers.hear('mail', ({ id, value }) => {
+    const had = noteOf(id)
+    if (had && (had.n > value.n || (had.n === value.n && had.said && !value.said))) return
+    remember(id, value)
+    ctx.schedule()
+    wake()
+  })
+  function remember(id, value) {
     const all = notes.read()
     for (const [key, one] of Object.entries(all)) if (!(ctx.now() - one.at < KEEP_MS)) delete all[key]
     notes.write({ ...all, [id]: value })
@@ -122,9 +135,14 @@ export function mountMail(ctx) {
       if (!now || !wanted(now) || attemptOf(store, now) !== n) return false
       beginMail(store, id, ctx.now())
       await save()
+      const giveBack = await ctx.peers.hold('mail:' + id + ':' + n)
+      if (!giveBack) return false
       // The last thing before it leaves. Nothing waits between this look, this note and the request
       const last = store.get(id)
-      if (!last || store.value(last, 'state') !== 'waiting' || attemptOf(store, last) !== n || (noteOf(id) && noteOf(id).n >= n)) return false
+      if (!last || store.value(last, 'state') !== 'waiting' || attemptOf(store, last) !== n || (noteOf(id) && noteOf(id).n >= n)) {
+        giveBack()
+        return false
+      }
       note(id, { n, at: ctx.now() })
       return true
     } })
@@ -144,7 +162,7 @@ export function mountMail(ctx) {
     save()
     const to = store.value(rec, 'toName') || store.value(rec, 'to')
     if (all.state === 'sent') return void ctx.layers.toast('Sent to ' + to + '.', { key: 'mail' })
-    const look = { kind: 'error', key: 'mail', action: 'Look', onAction: () => ctx.go('clients/emails') }
+    const look = { kind: 'error', key: 'mail', action: 'Look', onAction: () => ctx.go('sales/emails') }
     ctx.layers.toast(all.state === 'failed' ? 'Not sent to ' + to + ': ' + all.answer : 'Nobody knows whether the email to ' + to + ' arrived: ' + all.answer + '. It is not sent again by itself.', look)
   }
   /** What another tab or an earlier page noted, and the file does not know yet. */
@@ -251,7 +269,7 @@ export function mountMail(ctx) {
   // ---- in the bar, on every page ----
 
   const words = h('span', { test: 'mail-words' })
-  const open = h('button', { type: 'button', class: 'fl-mail-open', test: 'mail-open', onclick: () => ctx.go('clients/emails') }, words)
+  const open = h('button', { type: 'button', class: 'fl-mail-open', test: 'mail-open', onclick: () => ctx.go('sales/emails') }, words)
   const stop = button('Do not send', { class: 'pf-btn', test: 'mail-cancel', onclick: takeBack })
   const el = h('div', { class: 'fl-mail', test: 'mail', role: 'group', 'aria-label': 'Emails', hidden: true }, open, stop)
   ctx.slot.append(el)

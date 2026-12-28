@@ -1,4 +1,4 @@
-// Invoices in lists: all of them under Finances with what is not billed yet, those of one project as its last step, and
+// Invoices in lists: all of them under Finance with what is not billed yet, those of one project as its last step, and
 // those of a client.
 import { billState, bookOf, cameIn, invoiceOf, invoicesFor, invoicesOn, moneyOf, owed, remindedAt, troubles, unbilled, workByClient, workOn, worthBilling } from '../parts/bill-read.js'
 import { nameOf } from '../parts/crm-read.js'
@@ -205,17 +205,5 @@ export function mountClientBills(ctx, clientId) {
     what.textContent = works.length ? capital(workWords(ctx, works)) + ', before tax.' : 'Nothing is left to bill.'
     make.hidden = ctx.frozen()
     list.paint()
-  } }
-}
-/** What stands on Today: owed, late and not billed, with the way to the invoices. */
-export function mountOwed(ctx) {
-  const { store } = ctx
-  const sums = figures('today-money')
-  const el = h('section', { class: 'pf-card', test: 'today-owed' }, h('h2', null, 'Money'), sums.el, h('div', { class: 'pf-fs-actions' }, button('See the invoices', { class: 'pf-btn', test: 'today-invoices', icon: 'tag', onclick: () => ctx.go('finances/invoices') })))
-  return { el, paint() {
-    const now = owed(store, todayOf(ctx))
-    const left = unbilled(store).filter(worthBilling).reduce((sum, one) => sum + one.sum, 0)
-    el.hidden = now.open === 0 && left === 0
-    sums.paint([['Owed to you', owedWords(ctx, now), now.open > 0], ...(now.late > 0 && !now.mixed ? [['Of that late', amount(now.late, now.currency)]] : []), ['Not billed yet', cashOf(ctx)(left)]])
   } }
 }

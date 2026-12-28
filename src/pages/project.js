@@ -27,7 +27,7 @@ import { mountProjectExpenses, newExpense, paidOut } from './spend.js'
 import { newTime, newTimer, stopIt } from './time-make.js'
 import { billingFields, billingWords, budgetState, mountProjectTime, mountTasks, spentWords } from './time-work.js'
 
-const HOME = { lead: { label: 'Leads', path: 'projects/leads' }, open: { label: 'Open projects', path: 'projects/open' }, done: { label: 'Done', path: 'projects/done' }, lost: { label: 'Done', path: 'projects/done' } }
+const HOME = { lead: { label: 'Leads', path: 'sales/leads' }, open: { label: 'Projects', path: 'work/projects' }, done: { label: 'Projects', path: 'work/projects' }, lost: { label: 'Projects', path: 'work/projects' } }
 
 export function mountProject(ctx, at) {
   const { store } = ctx

@@ -136,13 +136,13 @@ export function mountPaper(ctx, at) {
     if (out) return out.open > 0 ? { word: worthWords(ctx, { total: out.open, currency: out.currency }) + ' open', tone: 'info' } : out.payments.length ? { word: count(out.payments.length, 'payment', 'payments'), tone: 'plain' } : null
     return bill && !isOut() ? { word: count(linesOf(store, rec.id).length, 'line', 'lines'), tone: 'plain' } : null
   }
-  const billsPath = (rec) => (projectsOn(store, rec.id).length === 1 ? 'project/' + projectsOn(store, rec.id)[0] + '/invoices' : 'finances/invoices')
+  const billsPath = (rec) => (projectsOn(store, rec.id).length === 1 ? 'project/' + projectsOn(store, rec.id)[0] + '/invoices' : 'finance/invoices')
 
   const page = recordPage(ctx, at, {
     test: 'paper-page',
     what: 'paper',
     name: 'title',
-    up: (rec) => (bill ? (projectsOn(store, rec.id).length === 1 ? { label: nameOf(store, store.get(projectsOn(store, rec.id)[0])), path: billsPath(rec) } : { label: 'Invoices', path: billsPath(rec) }) : project(rec) ? { label: nameOf(store, project(rec)), path: 'project/' + project(rec).id + '/' + kindOf(rec) } : { label: 'Quotes', path: 'finances/quotes' }),
+    up: (rec) => (bill ? (projectsOn(store, rec.id).length === 1 ? { label: nameOf(store, store.get(projectsOn(store, rec.id)[0])), path: billsPath(rec) } : { label: 'Invoices', path: billsPath(rec) }) : project(rec) ? { label: nameOf(store, project(rec)), path: 'project/' + project(rec).id + '/' + kindOf(rec) } : { label: 'Quotes', path: 'sales/quotes' }),
     state: (rec) => unsentMark(ctx, stand().last) || (invoiceOf(store, rec.id) ? billMark(invoiceOf(store, rec.id), todayOf(ctx)) : bill && isOut() ? { word: 'Given out', tone: 'plain' } : paperState(kindOf(rec), stand())),
     facts(rec) {
       const client = clientOf(store, rec)
@@ -171,7 +171,7 @@ export function mountPaper(ctx, at) {
           ctx.sayUndo('There is no answer any more', 'paper')
         }) },
         !(bill && now.versions.length) && { label: 'Delete ' + KIND[kindOf(rec)].toLowerCase(), icon: 'trash', danger: true, test: 'paper-delete', run: () => ctx.act('Delete', () => {
-          const path = bill ? billsPath(rec) : project(rec) ? 'project/' + project(rec).id + '/' + kindOf(rec) : 'finances/quotes'
+          const path = bill ? billsPath(rec) : project(rec) ? 'project/' + project(rec).id + '/' + kindOf(rec) : 'sales/quotes'
           const kept = now.versions.length > 0
           removePaper(store, at.id)
           ctx.go(path)

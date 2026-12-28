@@ -538,10 +538,12 @@ The first interface worked, and felt "like it's from when Trello was born": ever
 | Area | Views | Its first page shows |
 | --- | --- | --- |
 | **Home** | – | What waits, one thing at a time; the round; the day; money in and out |
-| **Sales** | Overview (leads) · Quotes · Clients · Emails | Leads and quotes by how long nobody has spoken; where work comes from |
-| **Work** | Projects · Time · Boards | Projects with their budgets. Time has Week, Entries and Report as its tabs |
+| **Sales** | Leads · Quotes · Clients · Emails | Leads and quotes by how long nobody has spoken; where work comes from |
+| **Work** | Projects · Boards | Projects with their budgets; finished and lost ones by a button above the same list |
+| **Time** | Week · Entries · Report | The week |
 | **Finance** | Overview · Invoices · Expenses · Year | What came in and went out; when money is due; where costs go |
 
+- **The first page of Sales is called Leads,** and what the draft had as its overview stands on top of it: one place less, and "Overview" twice in one menu says nothing. Time is an area of its own, so that what is in the side bar and the five buttons of a phone are the same.
 - **On a computer** every view stands in the side bar, below its area. **On a phone** the bar has five buttons: Home, Sales, Work, Time, Finance. The views of an area are a row of buttons above the page.
 - **Old addresses go on working.** `#/projects/leads` leads to Sales, `#/today` to Home.
 - **The top bar** has Search, whether the file is saved, Undo, Redo, Colours and New. **The running timer** has a bar of its own at the bottom, on a phone joined with the five buttons. "1 not sent" stands there too.
@@ -552,7 +554,7 @@ The first interface worked, and felt "like it's from when Trello was born": ever
 | Piece | What it is | Where it belongs |
 | --- | --- | --- |
 | **The round** | Every open project on a ring of five stages: Lead, Quote, Work, To bill, Owed, each with its amount. A line leads to the middle from what waits. More than three in one stage: those that wait first, then "+4" | Freelancer, drawn with the skeleton's pieces |
-| **The queue** | What waits, one card at a time, with the button that does it, "Later" and the others below. Enter does it. Undo takes it back | Skeleton: a list shown one by one |
+| **The queue** | What waits, one card at a time, with the button that does it, "Later" and the others below. Enter on that button does it, once for each press. Undo takes it back | Skeleton: a list shown one by one |
 | **The day** | Today as a line of hours. Drawing over a gap enters time; "Add time" does the same without drawing | Time |
 | **Charts:** bars, columns by month, a line against a limit, dots by age | Every mark says its value by mouse, touch and keyboard. A chart has a table or list with the same numbers on its page | Skeleton |
 | **Figure** | A number with what it means and, where it helps, its last six months | Skeleton |

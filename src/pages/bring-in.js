@@ -1,6 +1,6 @@
 // The window "Bring in another file" (src/parts/bring-in.js says what it does). One way in for every file of the family:
 // it looks at the file first, says what would come, and does nothing until a button says so. It is opened from the page
-// "Overview", where the button chooses the file at once, from the "⋯" menu, and from "Merge another file" when somebody
+// "Home", where the button chooses the file at once, from the "⋯" menu, and from "Merge another file" when somebody
 // picks another workspace there.
 import { bringIn, isEmpty, planOf, readOther, recordsFor, wordsOf } from '../parts/bring-in.js'
 import { hours } from '../parts/time-words.js'
@@ -63,7 +63,7 @@ export function openBringIn(ctx, picked) {
     try {
       const said = await run()
       sheet.close()
-      ctx.go('today')
+      ctx.go('home')
       said()
     } catch (err) {
       failed = errorWords(err, 'merge') || 'Nothing was brought in: ' + ((err && err.message) || 'something went wrong') + '.'
@@ -80,7 +80,7 @@ export function openBringIn(ctx, picked) {
       if (plan.fresh.length > what.join.length) await file.mergeFrom(recordsFor(plan, what))
       bringIn(store, plan, what)
       const words = wordsOf(plan, what)
-      return () => ctx.sayUndo('Brought in ' + (list(words) || 'what was deleted') + ' from ' + quote(from.fileName) + (plan.fresh.some((rec) => rec.type === 'board') ? '. Boards are under Projects' : ''), 'bring-in')
+      return () => ctx.sayUndo('Brought in ' + (list(words) || 'what was deleted') + ' from ' + quote(from.fileName) + (plan.fresh.some((rec) => rec.type === 'board') ? '. Boards are under Work' : ''), 'bring-in')
     })
   const merge = () =>
     go(async () => {

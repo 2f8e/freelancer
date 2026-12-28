@@ -29,13 +29,13 @@ const stories = {
       await page.evaluate((to) => window.__ctx.go(to), path)
       await settled(page)
     }
-    for (const [path, name, start, rows] of [['clients', 'clients', 'client,contact,', 2], ['projects/leads', 'leads', 'project,client,', 2], ['projects/open', 'work', 'project,client,', 2], ['finances/quotes', 'quotes', 'client,title,', 3], ['finances/invoices', 'invoices', 'number,type,', 2], ['finances/expenses', 'expenses', 'date,payee,', 2], ['projects/boards', 'boards', 'board,project,', 3]]) {
+    for (const [path, name, start, rows] of [['clients', 'clients', 'client,contact,', 2], ['sales/leads', 'leads', 'project,client,', 2], ['work/projects', 'work', 'project,client,', 2], ['sales/quotes', 'quotes', 'client,title,', 3], ['finance/invoices', 'invoices', 'number,type,', 2], ['finance/expenses', 'expenses', 'date,payee,', 2], ['work/boards', 'boards', 'board,project,', 3]]) {
       await at(path)
       const got = await file(page, () => T(name + '-csv').tap())
       t.eq([lines(got)[0].replace('\ufeff', '').startsWith(start), lines(got).length, got.name.endsWith('.csv')], [true, rows, true], path + ' has its button, which saves the list')
       t.eq(await T('toast').last().textContent().then((words) => words.includes(got.name)), true, 'and says what the file is called')
     }
-    await at('projects/done')
+    await at('work/projects')
     t.eq(await T('done-csv').isVisible(), false, 'an empty list has none')
     await at('clients')
     await T('clients-which-away').tap()
@@ -44,8 +44,8 @@ const stories = {
 
     // the way in, from the first screen
     await at('today')
-    await T('page-projects').tap()
-    await T('viewtab-projects-open').tap()
+    await T('page-work').tap()
+    await T('viewtab-work-projects').tap()
     await T('row-open').first().tap()
     await T('tab-work').tap()
     await T('end-report').tap()
@@ -169,7 +169,7 @@ const stories = {
     await page.evaluate(() => window.__ctx.hooks.openSettings('export'))
     t.ok(JSON.parse(utf8(await file(page, () => T('export-json').click()))).records.project.length > 0, 'and all the data')
     await page.keyboard.press('Escape')
-    await at('finances/quotes')
+    await at('sales/quotes')
     await page.locator('[data-id="vs_1"] [data-test="row-open"]').click()
     t.ok((await file(page, () => T('sent-pdf').click())).text.startsWith('%PDF-'), 'and a quote whose paper is gone')
     await at('document/d_3/preview')

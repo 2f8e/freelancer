@@ -39,8 +39,8 @@ const stories = {
       await settled(page)
     }
     const { web } = await seed(page)
-    await tap('page-projects')
-    await tap('viewtab-projects-boards')
+    await tap('page-work')
+    await tap('viewtab-work-boards')
     t.eq([(await T('none').textContent()).startsWith('No boards'), await T('boards-first').isVisible(), await fits(page)], [true, true, true], 'the view Boards says what a board is, and has the button')
     await tap('boards-first')
     await tap('new-board-go')
@@ -86,7 +86,7 @@ const stories = {
     t.eq([await T('board-screen').isVisible(), (await cardsIn(page))['To do']], [true, ['Opening hours']], 'and comes back from there')
     await tap('board-more')
     await tap('board-delete')
-    t.eq([await where(page), (await all(page, 'board')).length, (await all(page, 'time')).length], ['projects/boards', 0, 2], 'a deleted board leaves the time')
+    t.eq([await where(page), (await all(page, 'board')).length, (await all(page, 'time')).length], ['work/boards', 0, 2], 'a deleted board leaves the time')
     await tap('toast-action')
     t.eq((await all(page, 'card')).length, 1, 'and Undo brings all of it back')
     return page
@@ -170,12 +170,14 @@ const stories = {
     }, web)
     await settled(page)
     const ways = {
-      Today: async () => {
-        await tap('page-today')
-        await tap(T('needs').locator(q('row-title'), { hasText: 'Opening hours' }))
+      Home: async () => {
+        await tap('page-home')
+        const below = T('needs').locator(q('queue-pick'), { hasText: 'Opening hours' })
+        if (await below.count()) await tap(below)
+        await tap(T('queue-open'))
       },
       Search: async () => {
-        await tap('page-today')
+        await tap('page-home')
         await tap('search')
         await T('find-input').fill('Opening')
         await settled(page)
@@ -216,7 +218,7 @@ const stories = {
     const page = await open({ width: 1280, height: 800 })
     const T = on(page)
     await seed(page)
-    await page.evaluate(() => window.__ctx.go('projects/boards'))
+    await page.evaluate(() => window.__ctx.go('work/boards'))
     await settled(page)
     await T('boards-first').click()
     await T('new-board-name').fill('Mistake')
@@ -228,7 +230,7 @@ const stories = {
     t.eq([(await all(page, 'board')).length, await T('app-screen').isVisible(), await T('board-page').isVisible()], [0, true, false], 'Undo on its page takes the new board away, and its page with it')
     const said = await page.locator('.pf-main').textContent()
     t.ok(said.trim().length > 0, 'something sensible is shown instead', said.slice(0, 200))
-    await page.evaluate(() => window.__ctx.go('today'))
+    await page.evaluate(() => window.__ctx.go('home'))
     await settled(page)
     await page.evaluate((path) => window.__ctx.go(path), at)
     await settled(page)
@@ -300,7 +302,7 @@ const stories = {
     t.eq(await T('new-board').isVisible(), true, 'without a board, a new card begins with the board')
     await T('new-board-name').fill('Inbox')
     await click('new-board-go')
-    await page.evaluate(() => window.__ctx.go('today'))
+    await page.evaluate(() => window.__ctx.go('home'))
     await settled(page)
     await click('new')
     await click('make-card')
@@ -339,11 +341,11 @@ const stories = {
     t.eq(ws.settings, { archiveDays: 30, estimateUnit: 'hours' }, 'and what is chosen there is kept')
     await page.keyboard.press('Escape')
     await page.evaluate(() => window.planfile.store.tx('x', (t) => t.update(window.planfile.store.list('card')[0].id, { due: '2026-01-02' })))
-    await page.evaluate(() => window.__ctx.go('today'))
+    await page.evaluate(() => window.__ctx.go('home'))
     await settled(page)
-    await page.locator(q('needs') + ' ' + q('row-act')).first().click()
+    await page.locator(q('queue-act')).click()
     await settled(page)
-    t.eq((await all(page, 'card'))[0].done, true, 'a card whose day has come is done from Today')
+    t.eq((await all(page, 'card'))[0].done, true, 'a card whose day has come is done from Home')
     return page
   },
 }

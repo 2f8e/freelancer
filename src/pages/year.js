@@ -50,11 +50,11 @@ export function mountYear(ctx) {
     },
     read() {
       const year = yearOf(store, shown())
-      const expenses = 'finances/expenses'
+      const expenses = 'finance/expenses'
       return { groups: [
-        { id: 'months', title: 'By month', rows: year.months.map((one) => ({ id: one.month, title: monthWords(one.month, String(shown())), facts: [one.came !== 0 && cash(one.came) + ' came in', one.spent !== 0 && cash(one.spent) + ' spent'], amount: cash(one.came - one.spent), path: one.spent ? expenses : 'finances/invoices' })) },
+        { id: 'months', title: 'By month', rows: year.months.map((one) => ({ id: one.month, title: monthWords(one.month, String(shown())), facts: [one.came !== 0 && cash(one.came) + ' came in', one.spent !== 0 && cash(one.spent) + ' spent'], amount: cash(one.came - one.spent), path: one.spent ? expenses : 'finance/invoices' })) },
         { id: 'kinds', title: 'What you spent', sum: year.kinds.length > 1 ? cash(year.spent) : '', rows: year.kinds.map((one) => ({ id: 'kind ' + one.kind, title: one.kind || 'Without a kind', facts: [count(one.n, 'expense', 'expenses')], amount: cash(one.spent), path: expenses })) },
-        { id: 'clients', title: 'Who paid you', sum: year.clients.length > 1 ? cash(year.came) : '', rows: year.clients.map((one) => ({ id: 'from ' + (one.client || one.name), title: one.name || 'Without an invoice', facts: [count(one.n, 'payment', 'payments')], amount: cash(one.came), path: one.client && store.get(one.client) ? 'customer/' + one.client : 'finances/invoices' })) },
+        { id: 'clients', title: 'Who paid you', sum: year.clients.length > 1 ? cash(year.came) : '', rows: year.clients.map((one) => ({ id: 'from ' + (one.client || one.name), title: one.name || 'Without an invoice', facts: [count(one.n, 'payment', 'payments')], amount: cash(one.came), path: one.client && store.get(one.client) ? 'customer/' + one.client : 'finance/invoices' })) },
       ] }
     },
     empty: () => ({ title: 'Nothing moved in ' + shown(), text: 'Payments for your invoices and what you spend add up here by themselves: by month, by kind and by client.', actions: [{ label: 'Add expense', icon: 'plus', test: 'year-expense', run: () => newExpense(ctx) }] }),

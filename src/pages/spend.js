@@ -57,7 +57,7 @@ function deleteExpense(ctx, id) {
   removeExpense(ctx.store, id)
   ctx.sayUndo('Expense deleted', 'expense')
 }
-const invoicePath = (ctx, on) => (ctx.store.get(on.invoice) ? 'document/' + on.invoice : 'finances/invoices')
+const invoicePath = (ctx, on) => (ctx.store.get(on.invoice) ? 'document/' + on.invoice : 'finance/invoices')
 
 /** One expense, changed where it stands. What is on an invoice stays with its project. */
 export function openExpense(ctx, id) {

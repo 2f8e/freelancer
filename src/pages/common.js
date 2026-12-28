@@ -3,8 +3,10 @@
 import { clientOf, contactOf, contactsOf, isFollowUp, lastTouch, nameOf, nextFollowUp, projectsIn, stateOf } from '../parts/crm-read.js'
 import { owed } from '../parts/bill-read.js'
 import { readDays, readEmail } from '../parts/crm-words.js'
+import { colourOf } from '../parts/round-read.js'
 import { agoWords, dayWords, dueWords, readDue } from '../parts/time-days.js'
 import { amount } from '../parts/time-words.js'
+import { initials } from '../shell/pieces.js'
 import { count, currencyOf, todayOf } from './time-common.js'
 import { billingWords, budgetState, spentWords } from './time-work.js'
 
@@ -30,6 +32,8 @@ export function dueState(ctx, rec) {
   return { word: dueWords(due, today), tone: due < today ? 'bad' : due === today ? 'warn' : 'plain' }
 }
 export const pathOf = (rec) => rec.type + '/' + rec.id
+/** The mark of a project: two letters on its colour, the same wherever it stands. Whatever is no project has none of its own. */
+export const markOf = (ctx, rec, name = nameOf(ctx.store, rec)) => ({ text: initials(name), colour: rec && rec.type === 'project' ? colourOf(ctx.store, rec) : null })
 
 // ---- rows ----
 

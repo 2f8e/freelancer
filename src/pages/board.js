@@ -68,7 +68,7 @@ export function mountBoardStage(ctx) {
   own.lists = mountLists(own)
   own.drag = mountDrag(own, own.lists)
   const timeline = mountTimeline(own)
-  hooks.openBoards = () => ctx.go('projects/boards')
+  hooks.openBoards = () => ctx.go('work/boards')
   for (const mount of MODULES) mount(own)
   timeline.bar.insertBefore(own.slot, timeline.bar.querySelector('.pf-grow'))
   const el = h('div', { class: 'pf-stage', test: 'board-screen' }, timeline.bar, timeline.strip, own.lists.el, timeline.el)
@@ -107,7 +107,7 @@ export function mountBoardPage(ctx, at) {
   const archived = () => store.value(rec(), 'archived') === true
 
   const upWords = h('span')
-  const up = h('button', { type: 'button', class: 'pf-up', test: 'board-up', onclick: () => ctx.go(project() ? 'project/' + project().id + '/work' : 'projects/boards') }, icon('left'), upWords)
+  const up = h('button', { type: 'button', class: 'pf-up', test: 'board-up', onclick: () => ctx.go(project() ? 'project/' + project().id + '/work' : 'work/boards') }, icon('left'), upWords)
   const heading = h('h1', { class: 'pf-page-title pf-quiet-title', tabindex: '-1', test: 'board-heading' })
   const name = recordField(ctx, { id: () => id, field: 'name', label: 'Name', what: 'name', quiet: true, long: true, oneLine: true, keep: true, test: 'board-name', placeholder: 'Name' })
   name.el.classList.add('pf-name')
@@ -158,7 +158,7 @@ export function mountBoardPage(ctx, at) {
         h('hr', { class: 'pf-menu-rule' }),
         archived() ? row('Bring back from the archive', 'board-restore', 'restore', () => put('Restore board', restoreBoard, 'The board is back')) : row('Archive board', 'board-archive', 'archive', () => put('Archive board', archiveBoard, 'Board archived')),
         row('Delete board', 'board-delete', 'trash', () => {
-          ctx.go('projects/boards')
+          ctx.go('work/boards')
           put('Delete board', deleteBoard, 'Board deleted. Time spent on its cards stays')
         }, true),
       )

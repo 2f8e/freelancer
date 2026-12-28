@@ -1,4 +1,4 @@
-// Papers in lists: the quotes under Finances, and the specs or quotes of one project as a step of it.
+// Papers in lists: the quotes under Sales, and the specs or quotes of one project as a step of it.
 import { restorePaper } from '../parts/paper-actions.js'
 import { clientOf } from '../parts/paper-copy.js'
 import { orphanVersions, papersIn, standOf, worthOf } from '../parts/paper-read.js'

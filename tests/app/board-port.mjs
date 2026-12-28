@@ -81,7 +81,7 @@ const EDITS = {
 const PAGE = ['pf-stage']
 
 /** Styles that belong to Planfile's own frame: its top bar, its looks and themes. */
-const NOT_HERE = /data-look="panels"|data-palette|data-still|^\.pf-main$|\.pf-top\b|^\.pf-(?:mark|slot|file|ws|brand|crumb|switch|sidebar)\b|^textarea\.pf-input$/
+const NOT_HERE = /data-look="panels"|data-palette|data-still|^\.pf-main$|\.pf-top\b|^\.pf-(?:mark|slot|file|ws|brand|crumb|switch|sidebar)\b|^\.pf-diag-|^textarea\.pf-input$/
 
 const renamed = (text) => Object.entries(NAMES).reduce((all, [from, to]) => all.replace(new RegExp('(?<![\\w-])' + from + '(?![\\w-])', 'g'), to), text)
 
@@ -140,7 +140,10 @@ function rulesOf(css) {
   }
   return out
 }
-const flat = (rule) => rule.at + '|' + rule.select + '|' + rule.body.replace(/\/\*[^]*?\*\//g, '').replace(/\s+/g, ' ')
+/** What both have looks as the skeleton has it, which is not how Planfile looks: only the place of a rule counts, not what it says. */
+const places = (rule) => selectors(rule.select).map((one) => rule.at + '|' + one)
+/** A rule that names colours of the board stands on the page like others do, and is none of them. */
+const names = (rule) => /^\{\s*--pf-/.test(rule.body.replace(/\/\*[^]*?\*\//g, ''))
 /** The selectors of a rule: split at the commas that are not inside brackets. */
 const selectors = (select) => select.split(/,\s*(?![^(]*\))/)
 
@@ -155,7 +158,7 @@ function styled(css, have, used, mine) {
     else if (rule.close) out = /\{\s*$/.test(out) ? out.replace(/(?:\/\*[^*]*\*\/\s*)?@[^{}]*\{\s*$/, '') : out.trimEnd() + '\n}'
     else if (rule.select.startsWith('@')) out += rule.head + rule.body
     else {
-      if (have.has(flat(rule))) continue
+      if (!names(rule) && places(rule).every((one) => have.has(one))) continue
       const kept = selectors(rule.select).filter((one) => !NOT_HERE.test(one) && Array.from(one.matchAll(/\.(pf-[\w-]+)/g)).every(([, name]) => used.has(name)))
       for (const one of selectors(rule.select)) if (!kept.includes(one) && Array.from(one.matchAll(/\.(pf-[\w-]+)/g)).some(([, name]) => mine.has(name))) dropped.push((rule.at ? rule.at + ' ' : '') + one + ' ' + rule.body.replace(/\s+/g, ' '))
       if (!kept.length) continue
@@ -175,7 +178,7 @@ export function port(planfile) {
   const js = [...files.values(), ...readdirSync(join(ROOT, 'src/shell')).map((name) => readFileSync(join(ROOT, 'src/shell', name), 'utf8'))].join('\n')
   const used = new Set([...PAGE, ...Array.from(js.matchAll(/(?<![\w-])pf-[\w-]+/g), ([one]) => one)])
   const have = new Set()
-  for (const name of readdirSync(join(ROOT, 'src/css')).filter((one) => one.endsWith('.css') && one !== 'app.css')) for (const rule of rulesOf(readFileSync(join(ROOT, 'src/css', name), 'utf8'))) if (rule.select) have.add(flat(rule))
+  for (const name of readdirSync(join(ROOT, 'src/css')).filter((one) => one.endsWith('.css') && one !== 'app.css')) for (const rule of rulesOf(readFileSync(join(ROOT, 'src/css', name), 'utf8'))) if (rule.select) for (const one of places(rule)) have.add(one)
   STYLES.forEach((name, i) => files.set('src/css/parts/board-' + String(i + 1).padStart(2, '0') + '-' + name + '.css', styled(read('src/css/' + name + '.css'), have, used, mine).replaceAll('docs/BOARD.md', "Planfile's docs/BOARD.md").replaceAll('src/app/board/', 'src/pages/board/')))
   for (const name of [...TESTS.map((one) => one + '.test'), 'fixtures']) {
     const from = name === 'fixtures' ? 'tests/lib/fixtures.mjs' : 'tests/unit/' + name + '.mjs'

@@ -13,7 +13,7 @@ const OWN = [
   ['a window', /\bsheetFrame\b|\blayers\s*\.\s*(sheet|open)\b|\.sheet\s*\(/, ['bring-in.js', 'board.js']],
   ['a list', /\bcreateRows\b|\bh\(\s*'(ul|ol|table|li)'/, ['feed.js', 'bring-in.js', 'time-week.js', 'paper-edit.js']],
   ['tabs or a record page', /role:\s*'tab|'pf-step|'pf-record/, []],
-  ['a page of its own', /'pf-page[ ']/, ['today.js', 'time-week.js', 'board.js']],
+  ['a page of its own', /'pf-page[ ']/, ['home.js', 'time-week.js', 'board.js']],
 ]
 const find = (name, code) => OWN.filter(([, sign, may]) => sign.test(code) && !may.includes(name)).map(([what]) => name + ' builds ' + what)
 const files = readdirSync(dir).filter((name) => name.endsWith('.js'))

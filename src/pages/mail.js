@@ -312,6 +312,6 @@ export function mountEmails(ctx) {
         { id: 'dropped', title: 'Cancelled', rows: of('cancelled') },
       ] }
     },
-    empty: () => ({ title: 'No emails yet', text: 'Open a quote or an invoice and press \u201cSend it\u201d. The paper goes along as a PDF, and here stands whether it was sent.', actions: [{ label: 'To the quotes', test: 'emails-quotes', run: () => ctx.go('finances/quotes') }, { label: 'To the invoices', test: 'emails-invoices', run: () => ctx.go('finances/invoices') }] }),
+    empty: () => ({ title: 'No emails yet', text: 'Open a quote or an invoice and press \u201cSend it\u201d. The paper goes along as a PDF, and here stands whether it was sent.', actions: [{ label: 'To the quotes', test: 'emails-quotes', run: () => ctx.go('sales/quotes') }, { label: 'To the invoices', test: 'emails-invoices', run: () => ctx.go('finance/invoices') }] }),
   })
 }

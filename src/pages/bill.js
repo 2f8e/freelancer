@@ -19,10 +19,10 @@ import { count, currencyOf, todayOf } from './time-common.js'
 /** The projects an invoice bills: those on its lines. */
 export const projectsOn = (store, docId) => Array.from(new Set(linesOf(store, docId).map((line) => store.value(line, 'project')).filter((id) => id && store.get(id))))
 
-/** The page a paper belongs to: its project, or Finances when it bills several of them or none. As the way back at its top. */
+/** The page a paper belongs to: its project, or Finance when it bills several of them or none. As the way back at its top. */
 export function paperHome(ctx, id) {
   const doc = ctx.store.get(id)
-  return doc && numbered(ctx.store.value(doc, 'kind')) && projectsOn(ctx.store, id).length !== 1 ? 'finances' : 'projects'
+  return doc && numbered(ctx.store.value(doc, 'kind')) && projectsOn(ctx.store, id).length !== 1 ? 'finance' : 'work'
 }
 
 /** What to do now with an invoice or a credit note. `missing`: what missingInBill says of a draft. */

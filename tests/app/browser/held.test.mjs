@@ -1,4 +1,4 @@
-// The page "Today" on a file of boards and time: the time is there with its timer, and the cards whose day has come.
+// The page "Home" on a file of boards and time: the time is there with its timer, and the cards whose day has come.
 import { suite } from '../../lib/assert.mjs'
 import { launchApp, q, settled } from '../../lib/app.mjs'
 
@@ -6,7 +6,7 @@ const t = suite('held')
 const b = await launchApp()
 const page = await b.open({ width: 320, height: 640, touch: true })
 const T = (name) => page.locator(q(name))
-const cards = () => page.locator('.pf-item', { hasText: 'Start page' }).filter({ hasText: 'Relaunch' }).count()
+const cards = () => page.locator(q('queue-card') + ':visible', { hasText: 'Start page' }).filter({ hasText: 'Relaunch' }).count()
 const change = async (what) => {
   await page.evaluate(({ remove = [], start, due }) => window.planfile.store.tx('Change', (tx) => {
     for (const id of remove) tx.remove(id)

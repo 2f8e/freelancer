@@ -1,6 +1,62 @@
 /* What only Freelancer has. Pages, lists, records and forms are drawn by the skeleton (src/css/pieces.css). */
 .fl-dim { margin: 0; color: var(--pf-muted); overflow-wrap: anywhere; }
-.pf-list[data-test="needs"] .pf-none { padding: 24px 16px; }
+/* ---- Home: what waits comes first, also for the keyboard; where there is room it stands beside the round ---- */
+.fl-home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.fl-home-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+@container (min-width: 900px) {
+  .fl-home { grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr); }
+  .fl-home-figures { grid-column: 1 / -1; grid-row: 1; }
+  .fl-home-round { grid-column: 1; grid-row: 2; }
+  .fl-home-queue { grid-column: 2; grid-row: 2; }
+  .fl-home:has(> .fl-home-round[hidden]) > .fl-home-queue { grid-column: 1 / -1; }
+}
+.fl-home-round { display: flex; flex-direction: column; }
+/* ---- the round ---- */
+.fl-round { position: relative; flex: 1; min-height: 470px; }
+.pf-draw-ring, .pf-draw-ring-waits, .pf-draw-wait, .pf-draw-line { fill: none; stroke-linecap: round; }
+.pf-draw-ring, .pf-draw-ring-waits { stroke: var(--pf-press); stroke-width: 9; }
+.pf-draw-ring-waits { stroke: color-mix(in oklab, var(--pf-accent), transparent 55%); }
+.pf-draw-wait { stroke: var(--pf-ink, var(--pf-muted)); stroke-width: 4; }
+.pf-draw-line { stroke: var(--pf-ink, var(--pf-muted)); stroke-width: 1.5; opacity: 0.55; }
+.fl-hub { position: absolute; top: 50%; left: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 144px; height: 144px; border: 0; border-radius: 50%; background: var(--pf-surface); box-shadow: var(--pf-shadow-raised); color: var(--pf-text); font: 600 13px/16px var(--pf-font); transform: translate(-50%, -50%); cursor: pointer; }
+.fl-hub:disabled { cursor: default; }
+.fl-hub strong { font: 620 50px/54px var(--pf-font); letter-spacing: -0.04em; }
+.fl-hub strong > .pf-i { width: 40px; height: 40px; color: var(--pf-ok); }
+.fl-stage { position: absolute; z-index: 1; display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 11px; border: 0; border-radius: 14px; background: var(--pf-surface); box-shadow: var(--pf-shadow-card); color: var(--pf-muted); font: 550 13px/20px var(--pf-font); white-space: nowrap; transform: translate(-50%, -50%); cursor: pointer; }
+.fl-stage:hover { box-shadow: var(--pf-shadow-card-hover); color: var(--pf-text); }
+.fl-stage b { color: var(--pf-text); font-weight: 640; font-variant-numeric: tabular-nums; }
+.fl-node { position: absolute; top: -26px; left: -62px; display: flex; flex-direction: column; align-items: center; width: 124px; padding: 0 0 4px; border: 0; border-radius: 12px; background: none; color: inherit; font: 13px/17px var(--pf-font); text-align: center; cursor: pointer; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fl-node > .pf-tile { margin-bottom: 5px; transition: transform 0.18s; }
+.fl-node:hover > .pf-tile { transform: scale(1.07); }
+.fl-node > b { max-width: 100%; font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-node > span:last-child { max-width: 100%; color: var(--pf-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-node[data-waits="true"]::before { content: ""; position: absolute; z-index: 1; top: -4px; left: calc(50% + 14px); width: 13px; height: 13px; border-radius: 50%; background: var(--pf-accent); box-shadow: 0 0 0 2.5px var(--pf-surface); }
+/* how many more there are, where one stands for all of them */
+.fl-node > i { position: absolute; top: 30px; left: calc(50% + 12px); padding: 0 5px; border-radius: 9px; background: var(--pf-surface); box-shadow: var(--pf-shadow-card); font: 640 11px/17px var(--pf-font); }
+.fl-node[data-on="true"] > .pf-tile { outline: 2.5px solid var(--pf-text); outline-offset: 2.5px; }
+@media (pointer: coarse) {
+  .fl-stage { min-height: 40px; border-radius: 20px; }
+}
+@media (max-width: 760px) {
+  .fl-home[data-new="true"] .pf-queue .pf-none { padding: 4px 0; }
+}
+.fl-home[data-new="true"] .pf-queue-head { display: none; } /* nothing can wait yet: the first steps speak for themselves */
+@media (max-width: 760px) {
+  [data-test="home-page"] .pf-page-actions { display: none; } /* "New" in the bar has both, and what waits comes first */
+}
+@container (max-width: 640px) {
+  .fl-round { min-height: 430px; }
+  .fl-home-round { padding-left: 8px; padding-right: 8px; }
+  .fl-home-round > h2 { padding: 0 10px; }
+  .fl-hub { width: 88px; height: 88px; font-size: 11px; line-height: 13px; }
+  .fl-hub strong { font-size: 30px; line-height: 32px; }
+  .fl-node { left: -52px; width: 104px; font-size: 12px; line-height: 15px; }
+  .fl-node > span:last-child { font-size: 11px; }
+  .fl-stage { padding: 3px 8px; font-size: 12px; }
+}
+@container (max-width: 340px) {
+  .fl-node { left: -40px; width: 80px; }
+}
 .fl-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; align-items: start; }
 .fl-cards p { margin: 0; overflow-wrap: anywhere; }
 .fl-cards p + p { margin-top: 4px; }
@@ -39,11 +95,8 @@
 .fl-year strong { min-width: 48px; font: 600 18px/26px var(--pf-font); font-variant-numeric: tabular-nums; text-align: center; }
 .fl-line-from { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .fl-set-head { margin: 12px 0 0; font: 600 16px/24px var(--pf-font); }
-@media (max-width: 380px) {
-  [data-test="views-finances"] > button { gap: 4px; padding: 0 2px; } /* four views, and two of them may count */
-}
 /* ---- a board: its name in a row, and below it the board, which scrolls by itself ---- */
-.fl-board { --pf-focus-board: #ffffff; display: flex; flex-direction: column; overflow: hidden; }
+.fl-board { display: flex; flex-direction: column; overflow: hidden; }
 .fl-board-head { flex: none; padding: 8px 16px 10px; }
 .fl-board-top { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .fl-board-top > .pf-up { flex: 0 1 auto; margin-bottom: 0; }
@@ -58,7 +111,7 @@
 }
 .fl-board-desc { margin: 0; overflow: hidden; color: var(--pf-muted); text-overflow: ellipsis; white-space: nowrap; }
 .fl-board > .pf-notice { flex: none; margin: 0 16px 12px; }
-.fl-board > .pf-stage { background: var(--pf-board); }
+.fl-board > .pf-stage { background: none; }
 /* what only a screen reader says, as in the rows of the timeline */
 .pf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fl-board-slot { display: contents; }
@@ -82,6 +135,8 @@
   .pf-slot:not(:has(> :not([hidden]):not(.fl-mail))) .fl-mail-open { flex: 1; text-align: left; }
   /* beside a timer that runs there is room for one of the two, and that is the one that stops it */
   .pf-slot:has(> :not([hidden]):not(.fl-mail)) .fl-mail[data-now] > .fl-mail-open { display: none; }
+  .pf-slot:has(> .fl-mail[data-now]:not([hidden])) .pf-btn { padding: 0 9px; }
+  .pf-slot:has(> .fl-mail[data-now]:not([hidden])) .pf-btn > .pf-i { display: none; }
 }
 @media (pointer: coarse) {
   .fl-mail-open { height: 40px; }

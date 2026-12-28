@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.9
+
+Not released yet. The interface is being made anew, screen by screen (`docs/app/DESIGN.md`, section 15).
+
+- **A new look,** light or dark, with an accent of your own choice. The button for it is in the bar.
+- **Five areas: Home, Sales, Work, Time and Finance.** Leads, quotes, clients and emails are under Sales; projects and boards under Work; invoices, expenses and the year under Finance. Old addresses lead to the new places.
+- **Home** says how much waits for you and shows it one thing at a time, with the button that does it. Beside it stands every open project between the first call and the money, with what each stage is worth. Below: your day, what is coming up, and what came in and went out in six months.
+- **Open, finished and lost projects** are one list, with a button for each.
+- **An email could go out twice** when the same file was open in two tabs and both came online in the same moment. Now one tab takes it before it is sent, and the browser gives it to one only.
+
 ## 2026.12.8
 
 Not released yet.

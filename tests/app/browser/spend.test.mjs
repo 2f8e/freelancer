@@ -36,9 +36,9 @@ const stories = {
       await settled(page)
     }
     const { web } = await seed(page)
-    await tap('page-finances')
+    await tap('page-finance')
     t.ok(await fits(page), 'the views of Finances fit')
-    await tap('viewtab-finances-expenses')
+    await tap('viewtab-finance-expenses')
     t.eq([(await T('none').textContent()).startsWith('No expenses yet'), await T('expenses-first').isVisible(), await fits(page)], [true, true, true], 'an empty page says what an expense is, and has the button')
     await tap('expenses-first')
     await tap('new-expense-go')
@@ -72,8 +72,8 @@ const stories = {
     await tap('bill-issue')
     await tap('issue-how-none')
     await tap('issue-go')
-    await tap('page-finances')
-    await tap('viewtab-finances-expenses')
+    await tap('page-finance')
+    await tap('viewtab-finance-expenses')
     t.eq(await T('row-state').textContent(), 'Invoice ' + year + '-A001', 'then the list says on which invoice it is')
     await tap('row-open')
     t.eq([await T('expense-delete').count(), await T('expense-project').isVisible(), await fits(page)], [0, false, true], 'it is not deleted any more')
@@ -134,8 +134,8 @@ const stories = {
       await settled(page)
     }
     const { web } = await seed(page)
-    await tap('page-finances')
-    await tap('viewtab-finances-year')
+    await tap('page-finance')
+    await tap('viewtab-finance-year')
     t.eq([await T('none').locator('h2, h3, strong, p').first().textContent(), await T('year-back').isDisabled(), await T('year-on').isDisabled(), await fits(page)], ['Nothing moved in ' + year, true, true, true], 'a year with nothing in it says what will stand here')
     await page.evaluate(({ web, year }) => {
       const { store } = window.planfile
@@ -158,8 +158,15 @@ const stories = {
       })
     })
     await settled(page)
-    const tabs = page.locator('[data-test^="viewtab-finances-"]')
-    t.eq([await tabs.allTextContents(), await tabs.evaluateAll((all) => all.every((el) => Array.from(el.children).every((kid) => kid.scrollWidth <= kid.clientWidth + 1)))], [['Quotes1', 'Invoices1', 'Expenses', 'Year'], true], 'four views fit, also when two of them count')
+    const tabs = async (of) => {
+      const all = page.locator('[data-test^="viewtab-' + of + '-"]')
+      return [await all.allTextContents(), await all.evaluateAll((els) => els.every((el) => Array.from(el.children).every((kid) => kid.scrollWidth <= kid.clientWidth + 1)))]
+    }
+    t.eq(await tabs('finance'), [['Invoices1', 'Expenses', 'Year'], true], 'the views fit, also when one of them counts')
+    await tap('page-sales')
+    t.eq(await tabs('sales'), [['Leads', 'Quotes1', 'Clients', 'Emails'], true], 'and so do four of them')
+    await tap('page-finance')
+    await tap('viewtab-finance-year')
     await tap('year-back')
     t.eq([await T('year-name').textContent(), await T('year-money').locator('dd').nth(1).textContent(), await T('year-back').isDisabled()], [String(year - 1), '$70', true], 'the year before')
     t.eq(page.errors, [], 'no error in the console')

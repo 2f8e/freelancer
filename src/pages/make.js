@@ -108,7 +108,7 @@ export function newNote(ctx, about) {
 
 export function newFollowUp(ctx, about) {
   openForm(ctx, {
-    test: 'new-follow', title: 'New follow-up', submit: 'Plan it', intro: 'It stands on Today when the day has come.',
+    test: 'new-follow', title: 'New follow-up', submit: 'Plan it', intro: 'It stands on Home when the day has come.',
     fields: [
       { id: 'text', label: 'What is the next step?', placeholder: 'Call Anna about the price' },
       { id: 'due', label: 'When?', kind: 'smart', required: 'Say when, such as \u201ctomorrow\u201d or \u201cfri\u201d.', ...daySmart(ctx) },
@@ -153,7 +153,7 @@ export function deleteClient(ctx, id) {
       removeClient(store, id, { projects: also, erase })
       if (erase) erased(ctx, name, projects > 0 && !also, invoices > 0)
       else ctx.sayUndo('Client deleted', 'client')
-      return 'clients/all'
+      return 'sales/clients'
     },
   })
 }
