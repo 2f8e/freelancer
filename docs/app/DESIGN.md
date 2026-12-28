@@ -294,7 +294,7 @@ Gmail and Outlook need a sign-in, which has to be looked into first. All of them
 | `version` | `vs` | – | document, kind, number, when, title, customer, project, layout, the complete copy. (Built) |
 | `payment` | `y` | – | document, day, amount, way, note, id at the payment service |
 | `message` | `ms` | – | customer, project, version, to, copy, subject, text, state, device, when, service, its answer |
-| `expense` | `ex` | – | project, day, amount, text, billable, the invoice line it is billed on |
+| `expense` | `ex` | – | project, day, payee, amount, text, how it was paid, where the receipt is, billable, the invoice line it is billed on |
 | workspace | – | – | **Added:** business name, address, email, phone, website, tax number, tax rate and name, days a quote is valid, its terms, paper size. **To be added:** how to pay, days to pay, texts of emails, the counters for numbers |
 
 - Money is in whole cents, a quantity in hundredths, time in minutes. Rounding is per line.
@@ -444,7 +444,16 @@ const answer = await ctx.services.run('Email', 'send', message) // { ok } | { re
 
 - Time lists leads among its projects, since it does not know `state`. It loses nothing.
 - Anyone who gets the file can read every rate, note and invoice. What goes to others is an export (section 14), never the file itself, and the app says so where the file is saved or shared.
-- IRS Publication 583 is read before the first invoice is built. This is no accounting and no tax advice.
+- **This is no accounting and no tax advice.** IRS Publication 583 (Rev. December 2024) was read on 2026-12-28, before the first invoice. What it means here:
+
+| It says | So |
+| --- | --- |
+| Documents show the amounts and sources of what came in; invoices are among them | A payment has its day, amount and way, and belongs to an invoice that names the client |
+| For an expense, the amount paid and that it was for the business; an account statement as proof shows payee, amount and date | An expense has payee, day, amount, what it was for, and where the receipt is. The receipt itself is kept by the person |
+| With the cash method, income counts in the year it is received, expenses usually in the year they are paid | Totals of a year go by the day money moved. What was billed is shown beside it, under its own name |
+| Records on a computer must be legible, identify the documents behind them, and have controls against unauthorized change or deletion | Versions and payments last, a correction is a credit note, and all of it can be exported to read without the app |
+| Records are kept as long as they matter for tax: usually 3 years, 6 or 7 in some cases, without limit in others | Nothing about money is ever removed by itself. Erasing a client says that invoices are records somebody may have to keep |
+| Nothing about the numbers of invoices, or sales tax | Numbers are as decided in section 6. The person enters the tax; the app knows no rates |
 
 ## 14. Answered on 2026-12-28
 

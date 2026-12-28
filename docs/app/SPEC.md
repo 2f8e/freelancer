@@ -78,11 +78,14 @@ Each leaves something that works.
 | 3 | **The frame, clients and projects:** the five places, addresses and Back, + New, Search, Today, leads, clients, activity and follow-ups. The skeleton gets numbers 1 to 8. **Done** | A lead is entered, followed up, and becomes an open project or is lost, on a phone and by keyboard. Back works everywhere. Somebody who asks to be removed can be removed, and the app says where older copies may still hold them |
 | 4 | **Time:** the timer, Week, Entries, Report, and the step Work with tasks. **Done** | Time started on a project shows against its budget. Time can take the same screens over unchanged |
 | 5 | **Papers,** beginning with the trial of the PDF (DESIGN.md, section 8): spec and quote, preview, PDF, print, versions, accepting. **Done** | A spec becomes a quote and the quote a project with tasks and budget, with nothing typed twice. What was sent stays as it was, whatever is changed or undone |
-| 6 | **Sending:** the first mail service, the Send window, the outbox | A quote arrives with its PDF. Without a connection it waits and then goes out once. A connection cut in the middle never sends twice by itself |
-| 7 | **Invoices:** what to bill, numbers, payments, credit notes, reminders, expenses | IRS Publication 583 has been read first. No number is ever changed silently, and no hour is billed twice without a notice |
+| 6 | **Invoices and payments:** what to bill, numbers, payments, credit notes, reminders to give out, what is owed | No number is ever changed silently, and no hour is billed twice without a notice |
+| 7 | **Expenses:** what was spent, on which project, and billed on when wanted | An expense comes onto an invoice once, and the year's income and expenses can be read off by the day money moved |
 | 8 | **Boards,** as in Planfile, as a view under Projects | A file of Planfile looks and works here as it does there. A board belongs to a project, and time can be started on a card |
-| 9 | **Export, and release:** papers as PDF, lists and hours as CSV, a project as a document, the data as JSON | What goes to somebody else holds what was chosen and nothing more |
-| 10 | **Afterwards:** payment links, Gmail and Outlook, bringing in contacts from CSV | Each fits into a place that is there already |
+| 9 | **Sending:** the first mail service, the Send window, the outbox | A quote or an invoice arrives with its PDF. Without a connection it waits and then goes out once. A connection cut in the middle never sends twice by itself |
+| 10 | **Export, and release:** papers as PDF, lists and hours as CSV, a project as a document, the data as JSON | What goes to somebody else holds what was chosen and nothing more |
+| 11 | **Afterwards:** payment links, Gmail and Outlook, bringing in contacts from CSV | Each fits into a place that is there already |
+
+**What the app has to do comes before what it connects to.** (Decided 2026-12-28) A PDF can be mailed by hand, so sending waits until invoices, expenses and boards are there.
 
 No milestone replaces a screen of an earlier one. A place whose screens are not there yet is not shown.
 
