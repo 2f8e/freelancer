@@ -69,7 +69,7 @@ export function mountHome(ctx) {
   const next = h('section', { class: 'fl-home-coming' }, h('header', { class: 'pf-group-head' }, h('h2', null, 'Coming up')), coming.el)
   queue.el.classList.add('fl-home-queue')
   figures.el.classList.add('fl-home-figures')
-  const places = h('div', { class: 'fl-home' }, queue.el, figures.el, way, h('div', { class: 'fl-home-side' }, time.el, bring), h('div', { class: 'fl-home-side' }, next, money))
+  const places = h('div', { class: 'fl-home' }, queue.el, figures.el, way, h('div', { class: 'fl-home-side' }, time.el), h('div', { class: 'fl-home-side' }, next, money, bring))
   const el = h('div', { class: 'pf-page', test: 'home-page' }, h('div', { class: 'pf-page-in' }, head.el, places))
 
   function paintFile() {

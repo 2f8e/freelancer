@@ -3,7 +3,7 @@
 import { clientOf, contactOf, contactsOf, isFollowUp, lastTouch, nameOf, nextFollowUp, projectsIn, stateOf } from '../parts/crm-read.js'
 import { owed } from '../parts/bill-read.js'
 import { readDays, readEmail } from '../parts/crm-words.js'
-import { colourOf } from '../parts/round-read.js'
+import { colourOf } from '../parts/time-colour.js'
 import { agoWords, dayWords, dueWords, readDue } from '../parts/time-days.js'
 import { amount } from '../parts/time-words.js'
 import { initials } from '../shell/pieces.js'

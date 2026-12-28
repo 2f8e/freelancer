@@ -9,7 +9,8 @@ import { addInvoice, addPayment, issue } from '../../../src/parts/bill-actions.j
 import { unbilled } from '../../../src/parts/bill-read.js'
 import { addClient, addLead, addWork, removeWork } from '../../../src/parts/crm-actions.js'
 import { giveOut } from '../../../src/parts/paper-actions.js'
-import { colourOf, lastMonths, projectsBilled, STAGES, stagesOf } from '../../../src/parts/round-read.js'
+import { lastMonths, projectsBilled, STAGES, stagesOf } from '../../../src/parts/round-read.js'
+import { colourOf } from '../../../src/parts/time-colour.js'
 
 const t = suite('round')
 const TODAY = '2027-01-20'

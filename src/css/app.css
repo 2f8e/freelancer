@@ -60,7 +60,7 @@
 .fl-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; align-items: start; }
 .fl-cards p { margin: 0; overflow-wrap: anywhere; }
 .fl-cards p + p { margin-top: 4px; }
-.fl-cards .pf-fs-actions { margin-top: 12px; }
+.fl-cards .pf-fs-actions, .fl-home .pf-fs-actions { margin-top: 12px; }
 .fl-adds { display: flex; flex-wrap: wrap; gap: 8px; }
 .fl-end { display: flex; flex-wrap: wrap; gap: 8px; }
 .pf-stack > .fl-end { margin: 0 -8px -8px; }

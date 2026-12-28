@@ -1,25 +1,11 @@
 // Where every piece of work stands between the first call and the money (docs/app/DESIGN.md, section 15), and what is needed
 // to draw it. Pure, and nothing here is stored: a stage is worked out from the records each time.
-import { PALETTE } from '../core/kinds.js'
 import { billState, bookOf, owed, unbilled, worthBilling } from './bill-read.js'
 import { nameOf, projectsIn, stateOf } from './crm-read.js'
 import { linesOf, standOf, worthOf } from './paper-read.js'
 import { yearOf } from './spend-read.js'
 
 export const STAGES = Object.freeze(['lead', 'quote', 'work', 'bill', 'owed'])
-const COLOURS = 7 // so many are told apart (src/css/tokens.css, --pf-draw-0 to -6)
-
-const known = new WeakMap() // store → { version, order }: the place of each project in the order they were made
-/** The colour a project is drawn in: its own, else one by the order the projects were made in. Deleted ones keep their place, so that no other changes its colour. */
-export function colourOf(store, project) {
-  if (PALETTE.includes(project.color)) return project.color // as it is in the record: a project without one would be given grey
-  let now = known.get(store)
-  if (!now || now.version !== store.version) {
-    const all = store.list('project', { deleted: true, orphans: true }).sort((a, b) => (a.c < b.c ? -1 : a.c > b.c ? 1 : a.id < b.id ? -1 : 1))
-    known.set(store, (now = { version: store.version, order: new Map(all.map((rec, i) => [rec.id, i % COLOURS])) }))
-  }
-  return now.order.get(project.id) || 0
-}
 
 /** The projects an invoice bills: of what somebody has, and of its draft. */
 export const projectsBilled = (store, one) => Array.from(new Set([...one.versions.flatMap((version) => store.value(version, 'copy').items.map((item) => item.project)), ...(one.doc ? linesOf(store, one.doc.id).map((line) => store.value(line, 'project')) : [])].filter((id) => id && store.get(id))))
