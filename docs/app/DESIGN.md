@@ -1,0 +1,428 @@
+# Freelancer: design
+
+Begun on 2026-12-28. How the whole app is laid out, how one piece of work goes through it, what it is built from, and what belongs in the skeleton so that other apps can use it. [SPEC.md](SPEC.md) says in which order it is built.
+
+**Decided** marks what the maintainer said. **Tested** marks what was tried on 2026-12-28 (section 13). Everything else is a proposal.
+
+## 1. What must hold
+
+1. **It is the whole business:** clients and leads, project specs, quotes, time, invoices and payments. (Decided)
+2. **Every area has screens made for it.** Nothing is squeezed into a board. (Decided)
+3. **It flows.** What was typed once is never typed again: the spec becomes the quote, the quote the project, its tasks and budget, and the time the invoice. (Decided)
+4. **What nobody finds does not exist.** (Decided, `AGENTS.md`)
+5. **The app sends email itself.** Without a connection nothing can be sent, and that needs no explaining. (Decided)
+6. **The interface is built once.** A new feature is put together from the pieces in section 5. If it does not fit them, this document changes before the code does. (Decided; how is a proposal)
+
+One word for one thing. The piece of work is a **project** everywhere, from the first call to the last payment, because Time and its files call it that. A **lead** is a project that is not won yet.
+
+## 2. The way through
+
+```
+ Lead ──► Spec ──► Quote ──► Work ──► Invoices ──► paid
+            deliverables │  accepted     │ tasks, time,   
+            become lines ┘  becomes tasks┘ expenses become lines
+                            and a budget
+```
+
+- **A project has five steps: Lead, Spec, Quote, Work, Invoices.** They are its navigation and show its progress. "Paid" is how Invoices ends.
+- **Steps are not a queue.** Each one shows its own state, so work can go on while a deposit is unpaid. Any step can be skipped: a small job goes straight to Work, a regular client never sees a quote.
+- **Only one thing about the stage is stored:** whether the project is a lead, open, done or lost. The state of each step is worked out from what is in it. So it can never contradict the records, and two devices cannot disagree about it.
+- **There is always a next step,** as a button with words at the top of the project:
+
+| Where it stands | The button |
+| --- | --- |
+| A lead, nothing written | Write the spec. Beside it: Make a quote, Start work, Lost |
+| Spec sent | Agreed. After that: Make the quote |
+| Quote sent, no answer | Accepted. Beside it: Declined, Remind |
+| Open | Start the timer |
+| Open, with time or prices not billed | Make an invoice ($1,240.00) |
+| Invoice overdue | Send a reminder. Beside it: Enter a payment |
+| Everything billed and paid | Finish the project |
+
+If several apply, the one about money comes first.
+
+## 3. Where everything is
+
+Five places. The same names in the same order on every screen size.
+
+| Place | Views inside it | What it is for |
+| --- | --- | --- |
+| **Today** | – | What needs you now, today's time, what is owed |
+| **Projects** | Leads · Open · Done | All work, by where it stands |
+| **Clients** | – | Everyone you work for, or might |
+| **Time** | Week · Entries · Report | Hours: enter, correct, add up |
+| **Money** | Quotes · Invoices · Expenses | Every paper with an amount on it |
+
+**Why five:** at 320 px each label of the bottom bar has 58 px. The five fit. Seven would have 41 px, and "Clients", "Quotes", "Projects" and "Invoices" would be cut off. (Tested)
+
+**A later area becomes a view inside a place.** The bar never gets a sixth button.
+
+### On a computer
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Smith Studio      [ Search  / ]   ● Shop · Design 1:12 [Stop]  [+ New] ↶ ↷ file ⋯ │
+├─────────────┬────────────────────────────────────────────────────────────┤
+│ Today     4 │  Smith Bakery ›                                            │
+│ Projects    │  Online shop                          Open · fixed $4,800  │
+│   Leads   2 │  ┌──────┬────────┬──────────────┬────────────┬───────────┐ │
+│   Open    5 │  │ Lead │ Spec   │ Quote        │ Work       │ Invoices  │ │
+│   Done      │  │      │ agreed │ accepted v2  │ 12 of 40 h │ 1 overdue │ │
+│ Clients     │  └──────┴────────┴──────────────┴────────────┴───────────┘ │
+│ Time        │  Invoice 2027-014 is 5 days late.  [Send a reminder] [Enter a payment] │
+│   Week      │                                                            │
+│   Entries   │  … the step that is open …              │ Activity         │
+│   Report    │                                         │ today  Quote sent│
+│ Money       │                                         │ Mon    Call      │
+│   Quotes  1 │                                         │                  │
+│   Invoices 3│                                         │                  │
+│   Expenses  │                                         │                  │
+└─────────────┴────────────────────────────────────────────────────────────┘
+```
+
+Every view is in sight without opening anything. The numbers count what needs attention, not what exists.
+
+### On a phone
+
+```
+┌────────────────────────┐   ┌────────────────────────┐
+│ Smith St…  🔍 +New ▣ ⋯ │   │ ‹ Smith Bakery         │
+├────────────────────────┤   │ Online shop            │
+│ Quotes│Invoices│Expens.│   │ Open · fixed $4,800    │
+│ ┌────────────────────┐ │   │ 5 days late            │
+│ │2027-014    $1,240  │ │   │ [ Send a reminder    ] │
+│ │Smith · 5 days late │ │   │ Lead                 › │
+│ └────────────────────┘ │   │ Spec      agreed     › │
+│ …                      │   │ Quote     accepted   › │
+├────────────────────────┤   │ Work      12 of 40 h › │
+│ ● Shop 1:12     [Stop] │   │ Invoices  1 overdue  › │
+├────────────────────────┤   │ Activity             › │
+│Today Projects Clients… │   │ …                      │
+└────────────────────────┘   └────────────────────────┘
+```
+
+- The views of a place are a row of buttons above the list, always in sight.
+- Five steps do not fit side by side, and nothing may scroll sideways. So the project opens with its steps as rows. A step opens as a page of its own, with the way back at the top.
+- The running timer has a strip of its own above the bottom bar, only while it runs. The top bar has 140 px free at 320 px, enough for Search and New. (Tested)
+
+### In sight everywhere
+
+| What | How it works |
+| --- | --- |
+| **+ New** | Lead or project, client, quote, invoice, time, expense, note or follow-up. On a page about a client or project, that one is filled in already |
+| **Search** (`/`) | One field for clients, contacts, projects, papers by number, notes and time entries, grouped by kind. It also finds the app's own places: "expenses", "tax", "email" |
+| **Timer** | Runs on every page. Pressing its name opens the project. Without one, Start stands on Today, in Time and on every open project |
+| **"1 waiting to send"** | Only when something waits: beside the file, and on a phone in a strip above the bottom bar, as the timer. It opens the outbox |
+| **Undo, Redo, file, ⋯** | As they are now |
+
+### Addresses and Back
+
+Everything that can be opened has an address: `#/projects/leads`, `#/project/p_…/quote`, `#/client/r_…`, `#/paper/d_…`, `#/time/week/2027-01-04`.
+
+- The browser's Back, the back gesture of a phone and Alt+Left work. The place after a reload is the same. Tested in Chromium with a file opened from disk.
+- An address holds ids, never a name, because browsers keep a history.
+- Back first closes an open window or menu.
+- An address of something deleted says so and offers to bring it back.
+
+## 4. The screens
+
+| Screen | Shows | Main action | When empty |
+| --- | --- | --- | --- |
+| **Today** | Needs you: follow-ups due, leads without a next step, quotes without an answer, invoices overdue, work not billed, messages not sent. Below it: today's time, this week, owed to you | The button on each row does the thing itself | The first three steps: your business, a client, a project |
+| **Leads** | Who, what they want, a guess at the amount, last contact, next follow-up. The longest quiet first | New lead | "Somebody asked about work? Write down who and what." |
+| **Open** | Client, name, next step, time against budget, what is not billed | New project | Leads that could start, or New project |
+| **Done** | Finished and lost, with the total. "Lost" is a filter with the reason | – | A sentence |
+| **Project: Lead** | What they asked for, where they came from, contact, follow-up | Next step | – |
+| **Project: Spec** | The paper, or "No spec. Write one, or go on without" | Write the spec | Both buttons |
+| **Project: Quote** | The quotes of the project. More than one is normal: extra work gets its own | Make a quote | From the spec, from an earlier quote, or empty |
+| **Project: Work** | Tasks with estimate and time used, entries, expenses, notes | Start the timer | Add a task |
+| **Project: Invoices** | Quoted, billed, left to bill, paid. The invoices | Make an invoice | What could be billed, with the amount |
+| **Clients** | Name, contact, open projects, owed. Filter: owes, quiet for long | New client | Add one, or bring in a file |
+| **Client** | Contacts, projects, papers, time not billed, messages, notes, what to bill them by | New project for them | – |
+| **Week** | Days by projects, totals on both edges. On a phone one day at a time | Add time | Start the timer |
+| **Entries** | Every entry. What is billed carries the number of the invoice | Add time | Start the timer |
+| **Report** | From, to, client, project, billable; by project, task or day. Time and worth | Print, CSV | A sentence |
+| **Quotes, Invoices** | Number, client, state, day, amount, with totals. Filters by state | New quote, New invoice | What could be quoted or billed |
+| **Expenses** | Day, project, amount, billed or not | Add expense | A sentence |
+| **Paper** | One spec, quote or invoice: written on the left, as the client will see it on the right | Send | – |
+| **Outbox** | Waiting, possibly sent, failed | Send now | "Nothing is waiting." |
+| **Settings** | As now, and **Business** (name, address, tax number, numbering, days to pay, texts of emails). **Connections** gets Email and Payments | – | What is missing for a paper is asked for there, not only here |
+
+## 5. What the screens are made of
+
+This is what keeps the interface from being built three times. **Five kinds of screen and twelve pieces.** Each is written once. Settings and the file window are the skeleton's and stay as they are.
+
+### Kinds of screen
+
+| Kind | Fixed by it | Used by |
+| --- | --- | --- |
+| **List** | Title and main action, views, filters in words, groups, rows, totals, empty state, "Show more" for long ones. Table when wide, rows of two lines when narrow | Today, Leads, Open, Done, Clients, Quotes, Invoices, Expenses, Entries, Report, Outbox, the papers and tasks inside a project |
+| **Record** | Way back, name, facts, next step, steps or tabs, content, activity | Project, Client |
+| **Paper** | Editor and preview side by side, Edit and Preview as buttons when narrow; state, versions, Send | Spec, quote, invoice, credit note |
+| **Form** | A window with few fields, one of them required, and "More" for the rest | New anything, payment, expense, time entry, follow-up, Accept, What to bill, Send |
+| **Week** | The grid of days | Time only |
+
+### Pieces
+
+| Piece | What it does | Today | Lists | Record | Paper | Form |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Row** | Name, second line, amount, state, one button, "⋯" | ● | ● | ● | | |
+| **State** | A word on a colour, never a colour alone | ● | ● | ● | ● | |
+| **Next step** | The table in section 2 | ● | ● | ● | | |
+| **Steps** | Five across, or five rows | | | ● | | |
+| **Picker** | Search, recent ones first, "Create 'Smith Bakery'" when it is not there | | ● | ● | ● | ● |
+| **Smart field** | Takes `1:30`, `9-10:30`, `$1,200`, `fri`, and shows what it understood before it is saved | | ● | ● | ● | ● |
+| **Text** | Markdown, saved while typing | | | ● | ● | ● |
+| **Blocks** | The content of a paper: headings, text, items; moved by hand or by key | | | | ● | |
+| **Totals** | Sum, tax, paid, left | ● | ● | ● | ● | ● |
+| **Activity** | Notes and calls together with what happened: sent, accepted, paid | | | ● | | |
+| **Notice** | Something is not right, in words, with the button that puts it right | ● | ● | ● | ● | ● |
+| **Empty** | One sentence and the action | ● | ● | ● | ● | |
+
+### Rules for all of them
+
+- **What exists is changed in place and saved at once.** There is no Save button. Undo takes it back.
+- **What is new needs one field.** Everything else can wait.
+- **What goes out to somebody has its own window** with exactly what they will get, and a button that says what it does: "Send to anna@smith.example".
+- **A refusal says what to do.** "Smith Bakery has no email address" comes with the field for it.
+- **An amount has its currency, a day its weekday, a number its unit.**
+- **Everything by keyboard,** and every shortcut stands beside its button. Focus goes to the title of a page that opens, and back to the row on return.
+- **Widths:** up to 760 px the phone's layout, above it the side bar. From 1,100 px there is room for a second column: activity, or the preview of a paper.
+
+## 6. Spec, quote and invoice are one thing
+
+All three are a **paper**: a list of blocks with a head, sent to somebody, answered or paid. One editor, one preview, one way of sending. The engine leads here as well: a line can belong to only one kind of record.
+
+| | Spec | Quote | Invoice | Credit note |
+| --- | --- | --- | --- | --- |
+| Blocks | Mostly headings and text; items are deliverables | Items with prices; text for terms | Items | Items of the invoice it corrects |
+| Starts from | A template: Goal, What you get, Not included, What I need from you, When | The spec, an earlier quote, or empty | Unbilled time, fixed price, a share of it, expenses | An invoice |
+| Head | Project, contact | The same, valid until, fixed price or by the hour | Client, day, due, number. Can cover several projects | Number, which invoice |
+| Main button | Send | Send | Send | Send |
+| Answer | Agreed | Accepted, Declined | Payments | – |
+
+### Sent means fixed
+
+- **Sending makes a version:** a complete copy with every name, address, line and total. So does "I will deliver it myself", which gives the final PDF. It is never changed again. Later changes to the client, rate or project do not touch it.
+- **Looking does not send.** A preview, download or print of a draft can be made as often as wanted. It says "Draft" and has no number.
+- **A sent spec or quote can go on being written.** The page says "Version 2, not sent yet". An answer belongs to one version, so it stays clear what was agreed.
+- **An invoice has one version that counts.** What is wrong with it is put right by a credit note and a new invoice, made together with one button. If it demonstrably never left (cancelled in the outbox), "Take it back" makes it a draft again. The list goes on showing its number as "taken back, never sent", and the number is not used again.
+- **A paper is sent when it has a version,** whatever the draft beside it says. If another device changed the draft meanwhile, a notice shows the difference: put it into a correction, or drop it.
+- **Undo stops there.** Changes made to a paper before it was sent can no longer be undone afterwards; all other work can. **Restoring an older state stops there too:** versions, messages and payments made since stay. Today a second Undo removes an issued invoice, and so does restoring a snapshot (both tested), so the engine needs the additions in section 11.
+
+### Accepting a quote
+
+One window says what will happen, and one press does it: the project opens, each item becomes a task with its estimate, price or rate and budget are set, and, if wanted, the invoice for the deposit is prepared. It can be undone, since nothing has left the house.
+
+### What to bill
+
+"Make an invoice" shows everything that could be on it, already ticked: time not billed (as one line, by task or by entry), the rest of the fixed price or a share of it, items of the quote, expenses. The sum is at the bottom. A time entry that is on an invoice carries its number and is not offered again. On a draft it can be taken off. Once sent, it cannot be changed or deleted here. Time does not know this and could still change it; the version keeps what was billed, and a notice shows the difference.
+
+### Numbers
+
+`2027-014`, given when the version is made. A counter that only grows keeps one device from giving a number twice, also after Undo (`docs/API.md`) or restoring an older state (tested). If two devices were offline and both gave out the same number, both stay, and a notice asks which one to put right. **A number is never changed silently.** A device that issues without the others can have a mark of its own, such as `B2027-003` (Settings, Business).
+
+## 7. Sending
+
+1. **Send** opens a window: to, copy, subject, text, the paper as it will look. The text comes from Settings with name, number and amount filled in.
+2. For ten seconds: "Sending to Anna. [Cancel]". That takes the place of asking twice. Nothing is fixed yet: Cancel, or closing the page, leaves the draft as it was, without a number.
+3. The version is made, and version and message are saved. Only then does anything go out.
+4. **Sent** is shown only when the mail service has accepted it. It then stands on the paper, the project and the client.
+
+| State | Means | Offers |
+| --- | --- | --- |
+| Waiting | No connection. The version is made | Send now, Cancel (then "Take it back", section 6) |
+| Sent | Accepted by the service | – |
+| Failed | Refused, with the reason in words | Put it right, Try again |
+| **Possibly sent** | The page was closed or the connection broke before an answer came | It arrived, Send again |
+
+- **Never twice by itself.** Only what is "waiting" goes out without a press. "Possibly sent" is for a person to decide.
+- **One device sends.** A message belongs to the device it was written on, since the key is there. The engine knows no devices, so each browser gets a name when email is connected ("Chrome on Windows", to be changed as wanted), kept in that browser. The others show "Waits on: laptop" and offer "Send from here instead", with the warning that the laptop might still send it.
+- **The app must be open.** What waits goes out when the app is open and connected.
+- **Also without a mail service:** "I will deliver it myself", in the same window. It gives the final paper as PDF or print.
+- Answers go to the freelancer's own mailbox. The app does not read mail.
+
+**Services.** From a page opened from disk these accept requests (tested without sending any mail): Brevo, Mailgun, Fastmail, EmailJS, Gmail, Outlook. Resend, SendGrid, Postmark, Mailjet and MailerSend do not. First those that need only a key: **Brevo, Mailgun, Fastmail**. Gmail and Outlook need a sign-in, which has to be looked into first.
+
+**Keys** are kept in the browser only, never in the file. Every page opened from disk in the same browser could read them, so the form asks for the narrowest key the service has, and says so. It also says that address and paper pass through that service.
+
+**Payment link.** With Stripe connected, an invoice can carry "Pay now", and the app can ask whether it was paid. Later, in the same frame.
+
+## 8. The PDF
+
+- **One layout, drawn several ways.** A function turns a version into pages: this text here, that line there. The preview, the print and the PDF draw exactly that. Two layouts would drift apart and be repaired forever.
+- **To be proven first,** before any screen for papers: a real quote over several pages, with wrapped lines and right-aligned amounts, the same in preview, print and PDF. If that fails, the fallback is the browser's own "Save as PDF", which cannot attach itself to a mail.
+- **The app writes the PDF itself.** A page with a built-in font took 603 bytes and was read back correctly, "Café Müller" included. (Tested)
+- **Other scripts.** The built-in fonts cover Western European letters only. For a paper with others, such as Polish or Greek, the page goes in as a picture: about 500 KB each, and its text cannot be selected. (The size was tested.)
+- A version remembers which layout it was made with, so an old invoice looks the same after an update.
+
+## 9. The records
+
+**What exists stays as it is.** Freelancer adds fields to shared types and types of its own. Apps that do not know them keep them, also when they change the record or merge. (Tested with Time) So an added field does not have to be released in Time first. Changing or removing a field that Time declares does.
+
+| Type | Id | Belongs to | Holds |
+| --- | --- | --- | --- |
+| `customer` (shared) | `r` | – | name, archived. **Added:** address, billing email, phone, website, notes, source, days to pay, usual rate |
+| `project` (shared) | `p` | – | name, customer, billing, rate, price, budget, color, archived. **Added:** state (lead, open, done, lost; open when it says nothing), contact, what was asked, source, expected amount, why lost |
+| `task` (shared) | `a` | project | name, billable, archived. **Added:** estimate, done, due, the line it came from |
+| `time` (shared) | `h` | – | As in Time. **Added:** the invoice line it is billed on |
+| `contact` | `o` | customer | name, role, email, phone. The first one is the main one |
+| `activity` | `g` | – | customer, project, kind (note, call, meeting, follow-up), when, text, due, done |
+| `document` | `d` | – | kind (spec, quote, invoice, credit), customer, project, contact, title, day, due or valid until, billing, tax rate, answer, day of the answer, the version answered, what it came from, what it corrects |
+| `line` | `q` | document | role (heading, text, item), text, detail, quantity, unit, price, estimate, taxed, optional, project, the line it came from |
+| `version` | `vs` | – | document, number, which one it is, when, layout, the complete copy |
+| `payment` | `y` | – | document, day, amount, way, note, id at the payment service |
+| `message` | `ms` | – | customer, project, version, to, copy, subject, text, state, device, when, service, its answer |
+| `expense` | `ex` | – | project, day, amount, text, billable, the invoice line it is billed on |
+| workspace | – | – | **Added:** business name, address, email, phone, tax number, how to pay, days to pay, days a quote is valid, tax rate and name, texts of emails, the counters for numbers |
+
+- Money is in whole cents, a quantity in hundredths, time in minutes. Rounding is per line.
+- **Never stored, always worked out:** the state of a step, sent, expired, open, part paid, overdue, paid, unbilled.
+- `version`, `payment` and `message` belong to nothing, so deleting something else never takes them along.
+- Ids of more than one letter work. (Tested)
+- A project that is done or lost is also `archived`, in the same step, so that Time stops offering it.
+- Boards and cards that came in from a Planfile file are kept, and the app says that they are there. Whether they get a screen is question 1. If so, it is a way to look at the tasks in a project's step Work, beside the list, and the five places stay as they are.
+
+### When two devices did something at once
+
+| Case | What happens |
+| --- | --- |
+| Both accept the same quote | Each task gets its id from the line, so there is one of each. (Tested) |
+| One accepts version 1, one goes on writing | Accepted stays with version 1; the rest is a draft of version 2 |
+| One accepts, one declines | The later one counts, and the activity shows both |
+| The same time on two invoices | Drafts: the later one has it, the other shows a notice. Already sent: both show it, and which hours |
+| The same draft was sent from both | Two versions, two messages. A notice: the client got it twice, which number counts? |
+| The same number twice | Section 6 |
+| One deletes a client, one invoices them | The version holds everything, so the invoice is whole. A notice offers to bring the client back |
+| A Stripe payment noticed by both | Its id comes from Stripe, so there is one |
+
+## 10. Followed from end to end
+
+Each story uses only screens, buttons and records that sections 2 to 9 describe.
+
+1. **From a call to the money.** + New, Lead: "Smith Bakery" (created on the spot), "wants an online shop". *Write the spec* from the template, two deliverables. *Send*. She agrees: *Agreed*. *Make the quote*: both deliverables are items with their estimates, only prices are typed. *Send*. *Accepted*: project open, two tasks, 40 h, $4,800, deposit prepared. *Start the timer* on a task. *Make an invoice*: the rest of the price is ticked. *Send*. *Enter a payment*: paid. *Finish the project*. **Typed twice: nothing.**
+2. **She wants it cheaper.** The quote goes on as version 2, version 1 stays readable. She takes version 2, and that is the one marked accepted.
+3. **More work on the way.** A second quote in the same project. Accepted, it adds its tasks and price.
+4. **An hour's help, no quote.** + New, Time: `1h`, client, project created on the spot. *Make an invoice*.
+5. **A regular client, monthly.** The client's page: "Not billed: 14.5 h, 3 projects". One invoice for all.
+6. **A wrong invoice.** *Correct*: a credit note and a new draft with the same lines, whose time is free to be billed again.
+7. **On a train.** *Send*: "Waiting, goes out when you are connected". The chip stays in the bar until it has.
+8. **Nobody answers.** Today shows the quote after seven days: *Remind*, with the text ready.
+9. **From Time or Planfile.** *Bring in another file*: customers are under Clients, projects under Open, entries under Time.
+10. **Somebody new opens the app.** Today shows three steps. What an invoice needs is asked for in the Send window at the latest.
+
+## 11. Skeleton or app
+
+**A piece goes into the skeleton when both are true:**
+
+1. It names no record type and no app.
+2. A second app that exists has a use for it, **or** no app can add it from outside, because it changes the engine or the frame.
+
+Everything else stays in the app until a second one asks. That keeps the skeleton's rule, "add only what an app needs that exists". The form of each piece is settled here, and it is built together with the first screen that needs it.
+
+Planfile does not stand on the skeleton yet, so it gets nothing of this until it does. That is why each piece that is there for a second app also has Time or Canvas as a user.
+
+### Into the skeleton
+
+| # | What | Who else uses it | First needed by | Size |
+| --- | --- | --- | --- | --- |
+| 1 | **Places with views:** side bar when wide, bottom bar on a phone. Apps with plain pages look as they do now | Time (four views), Planfile (its list of boards) | Clients | Medium |
+| 2 | **Addresses, Back,** pages for single records | Time (project), Planfile (board, card), Canvas (sheet, bookmark) | Clients | Medium |
+| 3 | **+ New and Search in the bar.** The app says what can be made and which fields are searched | Time (`/`), Planfile (cards), Canvas (what is on a sheet) | Clients | Medium |
+| 4 | **List** with filters, groups, totals, empty state | Time (entries, report), Planfile (archive), Canvas (everything on the sheet) | Clients | Medium |
+| 5 | **Record page** with head, next step, tabs | Time (project) | Clients | Small |
+| 6 | **Picker.** Taken from Planfile's `labels.js`, not written anew | Planfile, Time (choosing a project) | Clients | Small |
+| 7 | **Form window, smart field, state, notice, view buttons.** The app hands the smart field its reader | Time ("the understood value is shown before it is saved"), Planfile (due dates, estimates) | Clients | Medium |
+| 8 | **`adds`: a part adds fields to a type of another part.** Today the app refuses to start if two parts declare one type | Every combined app: a board gets its project | Clients | Small |
+| 9 | **CSV** out and in, taken from Time's report | Time | Report | Small |
+| 10 | **Print:** a page or a list on paper, without the bars. There is none anywhere yet | Time (report), Canvas (sheets) | Paper | Small |
+| 11 | **`final` and `lasting`:** a step Undo cannot cross for the records named, and types that restoring an older state leaves alone | Only the engine can do it | Paper | Small, with much testing |
+| 12 | **Services:** the one door to the network for apps, with forms under Connections and keys kept in the browser | The storages in the skeleton do this already, for themselves only. Pages may not use the network, and that stays. The new folder is read by the same test as the pages | Sending | Medium |
+| 13 | **Taking over a part of another app** unchanged, with checksums, as the skeleton itself is taken over | Time and Freelancer, today copied by hand | Time's screens | Medium |
+
+### Shared between Time and Freelancer, but not skeleton
+
+They know what a customer, project or hour is.
+
+- The records `customer`, `project`, `task`, `time` and their rules.
+- Reading and writing money, lengths and days (`time-words.js`). Planfile and Canvas have no use for them. If one does, they move.
+- **Time's screens: timer, Week, Entries, Report.** Time has none yet. They are written once, know only Time's records, and both apps use them unchanged through number 13. Otherwise there will be two.
+
+### Only in Freelancer
+
+- The five steps and the next step; Today; clients, leads, activity.
+- Papers: blocks, versions, numbers, accepting, what to bill, tax, payments.
+- Messages and outbox, the mail services, the texts of emails.
+- **The PDF writer and page layout.** They are written without knowing a record, so they can move as soon as Canvas or Time wants a PDF. Today neither does: both print.
+
+### The form of what is hard to change later
+
+```js
+// src/pages/index.js: 1 to 3. A page without views is what `pages` has now, and stays valid.
+export const SCREEN = {
+  places: [
+    { id: 'projects', label: 'Projects', icon: 'folder', views: [
+      { id: 'leads', label: 'Leads', count: (ctx) => 2, mount: mountLeads },
+    ] },
+  ],
+  records: { project: { mount: mountProject, place: 'projects' } }, // #/project/<id>/<tab>
+  make: [{ id: 'client', label: 'Client', run: (ctx, about) => {} }], // "+ New"; about: the record on show
+  find: { customer: { fields: ['name'], line: (ctx, record) => '' } }, // Search
+}
+ctx.go('project', id, 'quote') // ctx.open(id) keeps working
+ctx.back()
+
+// 8. src/parts/crm.js
+adds: { project: { state: oneOf(['lead', 'open', 'done', 'lost'], 'open') } }
+
+// 11. Not a step of Undo, and what earlier steps did to these records can no longer be undone
+store.tx('Send invoice', (t) => { … }, { final: [documentId, ...lineIds, ...timeIds] })
+lasting: ['version', 'message', 'payment'] // in a part: restoring an older state neither removes nor changes these
+
+// 12. src/services/brevo.js, a new folder that belongs to the app. It never calls fetch itself
+export const BREVO = { id: 'brevo', group: 'Email', name: 'Brevo', hosts: ['api.brevo.com'], fields: […],
+  check: (request) => {}, actions: { send: (request, message) => {} } }
+const answer = await ctx.services.run('Email', 'send', message) // { ok } | { refused, why } | { unknown }
+```
+
+`request` allows the hosts named and nothing else, has a time limit, and keeps keys out of every error. `unknown` is what "possibly sent" comes from.
+
+## 12. What is settled and what is not
+
+**Expensive to change later, so settled before the first screen:** the five places, the five kinds of screen, addresses, the project as the thread, one record for all papers, versions, and the forms in section 11.
+
+**Cheap to change at any time:** words, colours, order of columns, what Today shows first, side bar width, shortcuts, texts, the order of the views, a new view.
+
+**How it stays that way**
+
+- A screen is one of the five kinds. A test reads `src/pages` and refuses one that builds its own list, tabs or window.
+- Each screen has its test from the first page on, at 320 px by touch and on a computer by keyboard, and somebody looks at the picture.
+- The stories in section 10 become tests that run from end to end, each as soon as its last screen exists.
+
+## 13. Tested, and still to be tested
+
+| Question | Result on 2026-12-28 |
+| --- | --- |
+| Back and addresses in a file opened from disk | Works in Chromium, also after a reload. **Open:** Firefox, Safari, Android |
+| Room at 320 px | Five labels fit, seven do not. 140 px free in the top bar. **Open:** "Projects" has 3 px to spare here, so the fonts of Android, iPhone and Windows have to be measured |
+| Undo after an invoice was issued | The second Undo removed it, even when issuing itself was no step of Undo. Hence `final` |
+| Restoring a snapshot from before an invoice was issued | Removed its version. Hence `lasting`. A counter kept its value |
+| Ids of two letters | Work |
+| The same quote accepted twice | One task, and a later change to it is kept |
+| Fields and types Time does not know | Kept through reading, a change, writing and a merge |
+| PDF written by hand | Read back correctly by `pdftotext`. **Open:** everything else in section 8 |
+| Mail services from a page | Section 7; only whether they accept the request. **Open:** a real mail with an attachment, which keys can be narrowed, signing in to Gmail and Outlook |
+
+**Other risks**
+
+- Time lists leads among its projects, since it does not know `state`. It loses nothing.
+- Anyone who gets the file can read every rate, note and invoice. "Save a copy with only …" has to come before the app is released to others.
+- IRS Publication 583 is read before the first invoice is built. This is no accounting and no tax advice.
+
+## 14. Questions
+
+1. **Do you still want the boards in here,** as one way to look at a project's tasks, or not at all? The first plan began with them. What you said was that nothing should be squeezed into them, not that they should go. The design holds either way, so this can wait.
+2. **"Money" for quotes, invoices and expenses?** On a computer all three are in sight below it. On a phone they are one press away. "Invoices" would just fit as well, but would hide the quotes.
+3. **Is the app for you only, or for others as well later?** For others, the copy without business data moves forward.
+4. **Which mail service do you use, or would you?** It would be the first one built.
+5. **How many devices will issue invoices?** With one, numbers need no mark.
