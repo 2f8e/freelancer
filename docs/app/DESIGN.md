@@ -214,6 +214,7 @@ All three are a **paper**: a list of blocks with a head, sent to somebody, answe
 ### As built for specs and quotes
 
 - **"Give it to Anna Smith…"** makes the version, and hands over the PDF, prints it, or only notes that they have it already. The Send window (section 7) takes its place, with these as ways beside the mail.
+- Undo stops at the paper, at its client, contact and project: none of them goes from under a paper somebody holds.
 - What is missing is asked for on the page of the paper, one thing at a time: the name of the business, something in it, a price.
 - The state is worked out: Draft, With the client, Expired, Agreed or Accepted, Declined. "What you changed since is not given out" is said as long as it is so.
 - **A price is never taken for a rate.** From fixed to by the hour, an item gets the rate of the project, or else what its price and hours come to; the message says so and offers Undo.

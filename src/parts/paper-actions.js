@@ -1,7 +1,7 @@
 // What changes papers. Each function is one step of undo, but for giving one out: that is final (docs/app/DESIGN.md,
 // section 6). A mistake is refused with a PlanfileError before anything is changed. `now` and `today` are handed in.
 import { PlanfileError } from '../core/errors.js'
-import { clientOf, copyOf, itemOf, titleOfPaper } from './paper-copy.js'
+import { clientOf, contactFor, copyOf, itemOf, titleOfPaper } from './paper-copy.js'
 import { LAYOUT } from './paper-layout.js'
 import { linesOf, missingIn, papersIn, standOf, versionsOf } from './paper-read.js'
 
@@ -105,24 +105,25 @@ export function moveLine(store, id, by) {
 /**
  * Whether a quote has a price for each item or is counted by the hour. A price is never taken for a rate: by the hour an
  * item gets the rate of the project, or without one what its price and its hours come to; and back, what its hours cost.
- * → whether an item has another price now
+ * An item without hours has neither: it is left without a price, and the page asks for one.
+ * → { changed, open }: how many items have another price now, and how many had one and have none
  */
 export function setWay(store, docId, billing) {
   const doc = live(store, docId, 'document')
-  if (store.value(doc, 'billing') === billing) return false
+  if (store.value(doc, 'billing') === billing) return { changed: 0, open: 0 }
   const rate = rateFor(store, store.get(store.value(doc, 'project') || '-'))
-  let other = false
+  let [changed, open] = [0, 0]
   store.tx('Change way of billing', (t) => {
     t.update(docId, { billing })
     for (const line of linesOf(store, docId)) {
       if (store.value(line, 'role') !== 'item') continue
       const now = itemOf(store, line, billing !== 'hourly')
       const price = billing !== 'hourly' ? now.sum : rate !== null ? rate : now.sum !== null && now.minutes ? Math.round((now.sum * 60) / now.minutes) : null
-      if (now.price !== null) other = true
+      if (now.price !== null) price === null ? open++ : changed++
       t.update(line.id, { price, quantity: null, unit: null })
     }
   })
-  return other
+  return { changed, open }
 }
 export function removePaper(store, id) {
   live(store, id, 'document')
@@ -141,11 +142,14 @@ export function giveOut(store, docId, { today, now }) {
   const number = all.reduce((most, one) => Math.max(most, store.value(one, 'number') || 0), 0) + 1
   const copy = copyOf(store, doc, { today, number })
   const kind = store.value(doc, 'kind')
+  const project = store.get(store.value(doc, 'project') || '-')
+  // Whom and what it is about stays as well: Undo of "New quote" would otherwise take the client from under it
+  const about = [project, clientOf(store, doc), contactFor(store, doc)].filter(Boolean).map((one) => one.id)
   return store.tx('Give out ' + kind, (t) => {
     // A new version asks anew: what was said about an older one stands in the activity
     if (store.value(doc, 'answer') === 'declined') t.update(docId, { answer: 'none', answerDay: null, answered: null })
     return t.create('version', { document: docId, kind, number, at: new Date(now).toISOString(), title: titleOfPaper(store, doc), customer: (clientOf(store, doc) || {}).id || null, project: store.value(doc, 'project'), layout: LAYOUT, copy })
-  }, { final: [docId, ...linesOf(store, docId).map((line) => line.id)] })
+  }, { final: [docId, ...linesOf(store, docId).map((line) => line.id), ...about] })
 }
 
 /** Somebody said yes to a spec. Nothing else follows from it. */

@@ -11,7 +11,7 @@ import { createRows, keepPlace } from '../shell/rows.js'
 import { daySmart } from './common.js'
 import { mountPeople } from './people.js'
 import { rateSmart } from './paper-make.js'
-import { budgetSmart, currencyOf, moneySmart, todayOf } from './time-common.js'
+import { budgetSmart, count, currencyOf, moneySmart, todayOf } from './time-common.js'
 
 /** What to write below the headings a spec begins with. */
 const HINTS = {
@@ -91,7 +91,10 @@ export function mountPaperEdit(ctx, docId) {
 
   // ---- how it is priced ----
   const way = (key, label) => button(label, { class: 'pf-seg-btn', test: 'paper-' + key, onclick: () => ctx.act('Change way of billing', () => {
-    if (setWay(store, docId, key)) ctx.sayUndo(key === 'hourly' ? 'Each item has a rate per hour now. Check them.' : 'Each item has a price now: what its hours cost', 'paper')
+    const { changed, open } = setWay(store, docId, key)
+    const hourly = key === 'hourly'
+    const said = [changed && (hourly ? 'Prices are rates per hour now. Check them.' : 'An item costs what its hours cost now.'), open && count(open, 'item', 'items') + (hourly ? ' had a price but no hours, and ' : ' had a rate but no hours, and ') + (open === 1 ? 'needs' : 'need') + ' a new ' + (hourly ? 'rate.' : 'price.')].filter(Boolean)
+    if (said.length) ctx.sayUndo(said.join(' '), 'paper')
   }) })
   const ways = [['fixed', way('fixed', 'Fixed price')], ['hourly', way('hourly', 'By the hour')]]
   const seg = h('div', { class: 'pf-field' }, h('span', { class: 'pf-field-label', 'aria-hidden': 'true' }, 'Price'), h('div', { class: 'pf-seg', role: 'group', 'aria-label': 'Price' }, ways.map(([, el]) => el)))

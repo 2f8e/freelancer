@@ -11,6 +11,8 @@ import { needsYou, stateOf, tracesOf } from '../../../src/parts/crm-read.js'
 import { acceptPlan, acceptQuote, addLine, addQuote, addSpec, agreeSpec, declinePaper, giveOut, moveLine, removePaper, setWay, takeAnswerBack, taskIdOf } from '../../../src/parts/paper-actions.js'
 import { copyOf } from '../../../src/parts/paper-copy.js'
 import { itemsOf, linesOf, missingIn, orphanVersions, standOf, unanswered, versionsOf, worthOf } from '../../../src/parts/paper-read.js'
+import { readDays } from '../../../src/parts/crm-words.js'
+import { SAMPLE } from '../sample.mjs'
 import { paperHours, quantityWords, rateWords, readQuantity, readRate } from '../../../src/parts/paper-words.js'
 
 const t = suite('paper')
@@ -91,6 +93,7 @@ function begun() {
 {
   const { store, customer, project, spec } = begun()
   const snapshot = store.data()
+  const someone = addClient(store, { name: 'Somebody else' })
   const quote = addQuote(store, { from: spec })
   const early = store.data()
   for (const item of itemsOf(store, store.get(quote))) set(store, item.id, { price: 100000 })
@@ -102,7 +105,7 @@ function begun() {
   t.eq([kept(), standOf(store, store.get(quote), TODAY).changed, worthOf(store, store.get(quote), standOf(store, store.get(quote), TODAY)).total], [true, true, 200000], 'a client with a new name and another price change the draft, and not what was sent')
   for (let i = 0; i < 40; i++) store.undo()
   t.eq([kept(), !!store.get(quote), itemsOf(store, store.get(quote)).map((i) => i.price)], [true, true, [100000, 100000]], 'however often somebody presses Undo, paper and version stay as they went out')
-  t.eq(store.get(customer), undefined, 'while all other work is taken back')
+  t.eq([store.get(someone), v(store, customer, 'name')], [undefined, 'Smith Bakery'], 'and so does the client it went to, while all other work is taken back')
   for (let i = 0; i < 40; i++) store.redo()
   t.eq([kept(), v(store, customer, 'name')], [true, 'Smith & Daughter'], 'and can be done again')
   store.replaceLive(early, 'Restore')
@@ -160,14 +163,18 @@ function begun() {
   // a price is never taken for a rate
   const priced = itemsOf(store, store.get(other))[0].id
   const way = (store2, id, to) => [setWay(store2, id, to), itemsOf(store2, store2.get(id)).map((i) => [i.price, i.minutes, i.sum])]
-  t.eq([setWay(store, other, 'fixed'), way(store, other, 'hourly')], [false, [true, [[9500, null, null]]]], 'by the hour an item gets the rate of the project, and has no sum without its hours')
+  t.eq([setWay(store, other, 'fixed'), way(store, other, 'hourly')], [{ changed: 0, open: 0 }, [{ changed: 1, open: 0 }, [[9500, null, null]]]], 'by the hour an item gets the rate of the project, and has no sum without its hours')
   set(store, priced, { minutes: 90 })
-  t.eq(way(store, other, 'fixed'), [true, [[14250, 90, 14250]]], 'and back, it costs what its hours cost')
+  t.eq(way(store, other, 'fixed'), [{ changed: 1, open: 0 }, [[14250, 90, 14250]]], 'and back, it costs what its hours cost')
   {
     const lone = world()
     const free = addQuote(lone, { project: { create: 'No rate anywhere' }, billing: 'fixed' })
     set(lone, itemsOf(lone, lone.get(free))[0].id, { text: 'Design', price: 60000, quantity: 200, minutes: 960 })
-    t.eq([way(lone, free, 'hourly'), way(lone, free, 'fixed')], [[true, [[7500, 960, 120000]]], [true, [[120000, 960, 120000]]]], 'without a rate it is what price and hours come to, and the total stays')
+    t.eq([way(lone, free, 'hourly'), way(lone, free, 'fixed')], [[{ changed: 1, open: 0 }, [[7500, 960, 120000]]], [{ changed: 1, open: 0 }, [[120000, 960, 120000]]]], 'without a rate it is what price and hours come to, and the total stays')
+    set(lone, itemsOf(lone, lone.get(free))[0].id, { minutes: null })
+    t.eq(way(lone, free, 'hourly'), [{ changed: 0, open: 1 }, [[null, null, null]]], 'a price without hours says no rate: the item is counted, so that the page can say so')
+    lone.undo()
+    t.eq(itemsOf(lone, lone.get(free))[0].price, 120000, 'and Undo brings the price back')
   }
   moveLine(store, text.id, -1)
   t.eq([linesOf(store, other).map((l) => store.value(l, 'role')), moveLine(store, linesOf(store, other)[0].id, -1)], [['item', 'text', 'heading'], false], 'blocks can be moved, but not past the end')
@@ -214,5 +221,29 @@ t.eq([readRate('8.875 %'), readRate('0').value, readRate('abc').problem !== unde
 // ---- a field understands the words it shows ----
 t.eq([125, 5500, 8875, 19000].map((rate) => readRate(rateWords(rate)).value), [125, 5500, 8875, 19000], 'a tax rate')
 t.eq([[100, null], [25, null], [350, 'pages'], [100000, 'h']].filter(([quantity, unit]) => { const got = readQuantity(quantityWords(quantity, unit)).value; return !got || got.quantity !== quantity || got.unit !== unit }), [], 'and a quantity')
+
+t.eq(['1 day', '30 days', '365 days'].map((text) => readDays(text).value), [1, 30, 365], 'and how long a quote is valid')
+
+// ---- what an update of the app must not do ----
+{
+  // The sample holds a copy that an earlier version made. When this fails, every quote that is out says "changed since".
+  const store = world()
+  store.tx('Sample', (x) => {
+    for (const { type, id, fields } of SAMPLE) if (['customer', 'project', 'document', 'line', 'version'].includes(type)) x.create(type, fields, { id })
+  })
+  const { now, changed } = standOf(store, store.get('d_2'), TODAY)
+  t.eq([now, changed], ['out', false], 'a quote that was given out with an earlier version is not taken for changed')
+}
+
+// ---- Undo after giving out ----
+{
+  const store = world()
+  store.tx('Me', (x) => x.update('ws', { name: 'Swift Studio' }))
+  const quote = addQuote(store, { project: { create: 'Shop' }, client: { create: 'Smith' }, billing: 'fixed' })
+  set(store, itemsOf(store, store.get(quote))[0].id, { text: 'Design', price: 100 })
+  giveOut(store, quote, GIVE)
+  while (store.canUndo) store.undo()
+  t.eq([store.list('document').length, store.list('project').length, store.list('customer').length, store.list('version').length], [1, 1, 1, 1], 'whom and what it is about is not undone from under it, although it was made in the same step')
+}
 
 t.done()

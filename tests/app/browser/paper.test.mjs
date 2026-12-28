@@ -195,6 +195,27 @@ const stories = {
     t.eq(page.errors, [], 'no error in the console')
   },
 
+  'the pages of a printer are those of the PDF': async () => {
+    const page = await open({ text: b.html })
+    const T = on(page)
+    const id = await seed(page)
+    await page.evaluate((to) => {
+      window.planfile.store.tx('Long', (t) => { for (let i = 1; i <= 40; i++) t.create('line', { document: to, role: 'item', text: 'Item ' + i, detail: 'What is in it', price: 1000 * i }) })
+      window.__ctx.go('document/' + to)
+    }, id)
+    for (const [size, box] of [['letter', [612, 792]], ['a4', [595.28, 841.89]]]) {
+      await page.evaluate((to) => window.planfile.store.tx('Size', (t) => t.update('ws', { paperSize: to })), size)
+      await settled(page)
+      const sheets = await T('preview').locator('svg').count()
+      const printed = (await page.pdf({ preferCSSPageSize: true })).toString('latin1') // the browser says "beforeprint" itself
+      const boxes = Array.from(printed.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g), (m) => [Number(m[1]), Number(m[2])])
+      const [, own] = await download(page, () => T('paper-pdf').click())
+      t.eq([sheets > 1, (own.match(/\/Type \/Page\b(?!s)/g) || []).length, boxes.length], [true, sheets, sheets], size + ': as many pages on the screen, in the PDF and from the printer')
+      t.eq(boxes.filter(([w, height]) => Math.abs(w - box[0]) > 1 || Math.abs(height - box[1]) > 1), [], size + ': and of the same size')
+    }
+    t.eq(page.errors, [], 'no error in the console')
+  },
+
   'a paper that is deleted': async () => {
     const page = await open({ text: b.html })
     const T = on(page)
