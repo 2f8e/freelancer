@@ -1,11 +1,12 @@
 // Clients, leads, projects, notes and follow-ups: what is read (crm-read.js), what changes them (crm-actions.js) and how
-// days and amounts are written and read (crm-words.js).
+// addresses are read (crm-words.js).
 import { at, storeAt } from '../lib.mjs'
 import { suite } from '../../lib/assert.mjs'
 import { serializeData } from '../../../src/core/format.js'
-import { addClient, addContact, addFollowUp, addLead, addNote, addWork, backToLead, finishProject, loseLead, removeClient, removeWork, reopenProject, setBilling, setDone, startWork } from '../../../src/parts/crm-actions.js'
+import { addClient, addContact, addFollowUp, addLead, addNote, addWork, backToLead, finishProject, loseLead, removeClient, removeWork, reopenProject, setDone, startWork } from '../../../src/parts/crm-actions.js'
 import { clientOf, clientsByUse, contactOf, contactsOf, feedOf, lastTouch, needsCount, needsYou, projectsIn, stateOf, tracesOf } from '../../../src/parts/crm-read.js'
-import { addDays, agoWords, amount, dayWords, daysBetween, dueWords, pastWords, readAmount, readDays, readDue, readEmail } from '../../../src/parts/crm-words.js'
+import { readDays, readEmail } from '../../../src/parts/crm-words.js'
+import { setBilling } from '../../../src/parts/time-actions.js'
 
 const t = suite('crm')
 const refused = (run) => {
@@ -17,25 +18,8 @@ const refused = (run) => {
   }
 }
 
-// ---- days, as they are typed and shown. 2027-01-15 is a Friday ----
-const TODAY = '2027-01-15'
-const due = (text) => readDue(text, TODAY).value || null
-t.eq(['today', 'Tomorrow', 'next week', 'in 3 days', '+2w', '+10d'].map(due), ['2027-01-15', '2027-01-16', '2027-01-22', '2027-01-18', '2027-01-29', '2027-01-25'], 'days are said as people say them')
-t.eq(['mon', 'Thursday', 'fri', 'friday'].map(due), ['2027-01-18', '2027-01-21', '2027-01-22', '2027-01-22'], 'a weekday is the next one, and never today')
-t.eq(['jan 20', '20 jan', 'January 20', 'jan 8', 'jan 8 2027', 'feb 29 2028', '2027-02-03', '2027-2-3'].map(due), ['2027-01-20', '2027-01-20', '2027-01-20', '2028-01-08', '2027-01-08', '2028-02-29', '2027-02-03', '2027-02-03'], 'a day without a year is the next one there is')
-t.eq(['', 'soon', '3', 'm', 'ma', '1/8', 'feb 30', 'feb 30 2027', '2027-02-30', 'jan', 'jan 8 27', 'mon tue'].map(due), Array(12).fill(null), 'what is no day, or could be two, is refused')
-const days = Array.from({ length: 800 }, (_, i) => addDays('2026-06-01', i))
-t.eq(days.filter((day) => due(dayWords(day, TODAY)) !== day), [], 'every day can be read back as it is shown')
-t.eq([dayWords('2027-01-20', TODAY), dayWords('2027-01-08', TODAY), dayWords('2028-01-08', TODAY)], ['Wed, Jan 20', 'Fri, Jan 8, 2027', 'Sat, Jan 8, 2028'], 'with its weekday, and the year where it could be mistaken')
-t.eq(['2027-01-15', '2027-01-16', '2027-01-14', '2027-01-03', '2027-01-20'].map((day) => dueWords(day, TODAY)), ['today', 'tomorrow', '1 day late', '12 days late', 'Wed, Jan 20'], 'how far off it is')
-t.eq([agoWords(TODAY, TODAY), agoWords('2027-01-14', TODAY), agoWords('2027-01-01', TODAY)], ['today', 'yesterday', '14 days ago'], 'and how long ago')
-t.eq([pastWords('2027-01-08', TODAY), pastWords('2026-12-24', TODAY)], ['Fri, Jan 8', 'Thu, Dec 24, 2026'], 'a day that is over needs its year only when it was another one')
-t.eq([daysBetween('2027-03-13', '2027-03-15'), addDays('2027-12-31', 1)], [2, '2028-01-01'], 'a change of the clocks is no day more or less')
-
-// ---- amounts, addresses, numbers of days ----
-t.eq([amount(480000), amount(9050), amount(480000, 'EUR'), amount(1200, 'CAD')], ['$4,800', '$90.50', '\u20ac4,800', 'CA$12'], 'amounts are short')
-t.eq([0, 9050, 480000, 123456789].flatMap((cents) => ['USD', 'EUR', 'CAD', 'AUD', 'CHF'].filter((code) => readAmount(amount(cents, code)).value !== cents)), [], 'and can be read back in every currency')
-t.eq([readAmount('about 5').value, readEmail('anna@smith.example').value, readEmail('anna').value, readEmail('a b@c.d').value, readDays('14 days').value, readDays('x').value], [undefined, 'anna@smith.example', undefined, undefined, 14, undefined], 'what cannot be understood is refused')
+// ---- addresses, numbers of days ----
+t.eq([readEmail('anna@smith.example').value, readEmail('anna').value, readEmail('a b@c.d').value, readDays('14 days').value, readDays('x').value], ['anna@smith.example', undefined, undefined, 14, undefined], 'what cannot be understood is refused')
 
 // ---- a lead, from the first call to the end ----
 const time = { now: at('2027-01-15 09:00') }

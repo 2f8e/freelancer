@@ -112,7 +112,7 @@ Every view is in sight without opening anything. The numbers count what needs at
 | --- | --- |
 | **+ New** | Lead or project, client, quote, invoice, time, expense, note or follow-up. On a page about a client or project, that one is filled in already |
 | **Search** (`/`) | One field for clients, contacts, projects, papers by number, notes and time entries, grouped by kind. It also finds the app's own places: "expenses", "tax", "email" |
-| **Timer** | Runs on every page. Pressing its name opens the project. Without one, Start stands on Today, in Time and on every open project |
+| **Timer** | Runs on every page. Pressing its name opens the entry, where note, project and start can be put right while it runs, with the way to the project. If two run, joined from two devices, "+1" leads to both. Without one, Start stands on Today, in Time and on every open project |
 | **"1 waiting to send"** | Only when something waits: beside the file, and on a phone in a strip above the bottom bar, as the timer. It opens the outbox |
 | **Undo, Redo, file, ⋯** | As they are now |
 
@@ -136,7 +136,7 @@ Everything that can be opened has an address: `#/projects/leads`, `#/project/p_�
 | **Project: Lead** | What they asked for, where they came from, contact, follow-up | Next step | – |
 | **Project: Spec** | The paper, or "No spec. Write one, or go on without" | Write the spec | Both buttons |
 | **Project: Quote** | The quotes of the project. More than one is normal: extra work gets its own | Make a quote | From the spec, from an earlier quote, or empty |
-| **Project: Work** | Tasks with estimate and time used, entries, expenses, notes | Start the timer | Add a task |
+| **Project: Work** | Tasks with estimate and time used, client and billing, entries; later expenses | Start the timer | Add a task |
 | **Project: Invoices** | Quoted, billed, left to bill, paid. The invoices | Make an invoice | What could be billed, with the amount |
 | **Clients** | Name, contact, open projects, owed. Filter: owes, quiet for long | New client | Add one, or bring in a file |
 | **Client** | Contacts, projects, papers, time not billed, messages, notes, what to bill them by | New project for them | – |
@@ -275,7 +275,7 @@ Gmail and Outlook need a sign-in, which has to be looked into first. All of them
 | --- | --- | --- | --- |
 | `customer` (shared) | `r` | – | name, archived. **Added:** address, billing email, phone, website, notes, source, days to pay, usual rate |
 | `project` (shared) | `p` | – | name, customer, billing, rate, price, budget, color, archived. **Added:** state (lead, open, done, lost; open when it says nothing), contact, what was asked, source, expected amount, why lost |
-| `task` (shared) | `a` | project | name, billable, archived. **Added:** estimate, done, due, the line it came from |
+| `task` (shared) | `a` | project | name, billable, archived, estimate (declared in Time as well). A task that is done is archived, so Time stops offering it. **To be added:** due, the line it came from |
 | `time` (shared) | `h` | – | As in Time. **Added:** the invoice line it is billed on |
 | `contact` | `o` | customer | name, role, email, phone. The first one is the main one |
 | `activity` | `g` | – | customer, project, kind (note, call, meeting, follow-up), when, text, due, done |
@@ -352,7 +352,7 @@ Planfile does not stand on the skeleton yet, so it gets nothing of this until it
 | 10 | **Print:** a page or a list on paper, without the bars. There is none anywhere yet | Time (report), Canvas (sheets) | Paper | Small |
 | 11 | **`final` and `lasting`:** a step Undo cannot cross for the records named, and types that restoring an older state leaves alone | Only the engine can do it | Paper | Small, with much testing |
 | 12 | **Services:** the one door to the network for apps, with forms under Connections and keys kept in the browser | The storages in the skeleton do this already, for themselves only. Pages may not use the network, and that stays. The new folder is read by the same test as the pages | Sending | Medium |
-| 13 | **Taking over a part of another app** unchanged, with checksums, as the skeleton itself is taken over | Time and Freelancer, today copied by hand | Time's screens | Medium |
+| 13 | **Taking over a part of another app** unchanged, with checksums, as the skeleton itself is taken over. **Built** (2026.12.10) | Time and Freelancer | Time's screens | Medium |
 
 ### Shared between Time and Freelancer, but not skeleton
 
@@ -360,7 +360,7 @@ They know what a customer, project or hour is.
 
 - The records `customer`, `project`, `task`, `time` and their rules.
 - Reading and writing money, lengths and days (`time-words.js`). Planfile and Canvas have no use for them. If one does, they move.
-- **Time's screens: timer, Week, Entries, Report.** Time has none yet. They are written once, know only Time's records, and both apps use them unchanged through number 13. Otherwise there will be two.
+- **Time's screens: timer, Week, Entries, Report, and the work on a project.** They are written once, in Time, know only Time's records, and both apps use them unchanged through number 13. (Built)
 
 ### Only in Freelancer
 

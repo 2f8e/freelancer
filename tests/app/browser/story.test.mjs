@@ -34,7 +34,7 @@ const stories = {
       for (const key of keys) await page.keyboard.press(key)
       await settled(page)
     }
-    t.eq([await where(page), await T('none').isVisible()], ['today', true], 'it opens with the first steps')
+    t.eq([await where(page), await T('needs').locator(q('none')).isVisible()], ['today', true], 'it opens with the first steps')
     await T('today-new-lead').focus()
     await press('Enter')
     await page.keyboard.type('Online shop')
@@ -191,6 +191,58 @@ const stories = {
     t.eq(['Lee', 'Kim', 'Paul', 'Brochure', '555 0199'].filter((word) => left.includes(word)), [], 'and nothing of them is in the file')
     await tap('erased-history')
     t.eq(await T('settings').isVisible(), true, 'the way to the older states is a button')
+    t.eq(page.errors, [], 'no error in the console')
+  },
+
+  'the work, on a phone': async () => {
+    const page = await open({ text: b.html, width: 320, height: 640, touch: true })
+    const T = on(page)
+    const tap = async (name) => {
+      await page.locator(q(name) + ':visible').first().tap()
+      await settled(page)
+    }
+    const pick = async (field, words) => {
+      await T(field).fill(words)
+      await page.locator('[role="option"]:visible').first().tap()
+    }
+    await page.evaluate(() => window.planfile.store.tx('Seed', (tx) => {
+      const client = tx.create('customer', { name: 'Smith Bakery', rate: 8000 })
+      tx.create('project', { name: 'Menu', customer: client, state: 'lead' })
+      tx.create('project', { name: 'Old site', customer: client, state: 'done', archived: true })
+      tx.create('project', { name: 'Online shop', customer: client, rate: 9000, budget: 120 })
+    }, { origin: 'external' }))
+    await settled(page)
+    await tap('new')
+    await tap('make-timer')
+    await T('start-timer-project').tap()
+    t.eq((await page.locator('[role="option"]:not([data-quiet])').allTextContents()), ['Online shopSmith Bakery', 'MenuLead \u00b7 Smith Bakery'], 'time is for open projects, then for leads, and not for what is done')
+    await pick('start-timer-project', 'Logo')
+    await pick('start-timer-customer', 'Smith')
+    await tap('start-timer-go')
+    t.eq(await page.evaluate(() => { const { store } = window.planfile; const logo = store.list('project').find((rec) => rec.name === 'Logo'); const [entry] = store.list('time'); return [store.value(logo, 'rate'), store.value(entry, 'rate'), store.value(entry, 'customerName')] }), [8000, 8000, 'Smith Bakery'], 'a project made on the spot has the usual rate of its client')
+    t.eq([await T('new-client').count(), await T('timer').isVisible(), await fits(page)], [0, true, true], 'and the timer runs in its strip')
+    await tap('page-projects')
+    await tap('viewtab-projects-open')
+    await page.locator(q('row'), { hasText: 'Online shop' }).locator(q('row-open')).tap()
+    await settled(page)
+    await tap('next-timer')
+    t.eq(await T('start-timer-project').inputValue(), 'Online shop', 'on an open project the next step is the timer, and it knows the project')
+    await tap('start-timer-go')
+    t.eq([await T('next-stop').isVisible(), await page.evaluate(() => window.planfile.store.list('time').filter((rec) => !rec.end).length)], [true, 1], 'the one that ran before has ended')
+    await page.evaluate(() => { const { store } = window.planfile; store.tx('Earlier', (tx) => store.list('time').filter((rec) => !rec.end).forEach((rec) => tx.update(rec.id, { start: new Date(Date.now() - 15e6).toISOString() })), { origin: 'external' }) })
+    await settled(page)
+    await tap('next-stop')
+    t.eq([(await T('record-facts').textContent()).includes('of 2:00 h, 2:'), await T('tab-state-work').getAttribute('data-tone')], [true, 'bad'], 'and what was spent shows against the budget')
+    await tap('tab-work')
+    t.eq([await T('project-time').locator(q('row')).count(), await T('project-rate').inputValue(), await fits(page)], [1, '$90', true], 'the step Work has the entries, the tasks and the rate')
+    await tap('page-time')
+    t.eq([await where(page), await T('page-time').getAttribute('aria-current'), await fits(page)], ['time/week', 'page', true], 'and all time is one tap away')
+    await tap('page-clients')
+    await page.evaluate(() => window.__ctx.go('project/' + window.planfile.store.list('project').find((rec) => rec.name === 'Menu').id))
+    await settled(page)
+    await tap('new')
+    await tap('make-time')
+    t.eq(await T('new-time-project').inputValue(), 'Menu', 'an hour on a lead can be written down as well')
     t.eq(page.errors, [], 'no error in the console')
   },
 

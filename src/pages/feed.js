@@ -3,13 +3,14 @@
 import { stampTime } from '../core/clock.js'
 import { removeNote, setDone } from '../parts/crm-actions.js'
 import { aboutOf, feedOf, isFollowUp, isOpenFollowUp, nameOf, stateOf, timeOf } from '../parts/crm-read.js'
-import { pastWords } from '../parts/crm-words.js'
+import { pastWords } from '../parts/time-days.js'
 import { dayOf } from '../parts/time-count.js'
 import { button, h } from '../shell/dom.js'
 import { openFields } from '../shell/forms.js'
 import { stateMark } from '../shell/pieces.js'
 import { createRows, keepPlace } from '../shell/rows.js'
-import { daySmart, dueState, emailSmart, followWords, kindWords, pathOf, todayOf } from './common.js'
+import { daySmart, dueState, emailSmart, followWords, kindWords, pathOf } from './common.js'
+import { todayOf } from './time-common.js'
 import { newFollowUp, newNote } from './make.js'
 
 export function openNote(ctx, id) {

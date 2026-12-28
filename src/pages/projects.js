@@ -2,7 +2,9 @@
 import { reopenProject, startWork } from '../parts/crm-actions.js'
 import { clientOf, lastTouch, nameOf, nextFollowUp, projectsIn, stateOf } from '../parts/crm-read.js'
 import { listPage } from '../shell/listpage.js'
-import { billingWords, leadRow, pathOf, spentWords, stateMarkOf, workRow } from './common.js'
+import { leadRow, pathOf, stateMarkOf, workRow } from './common.js'
+import { newTimer } from './time-make.js'
+import { billingWords, spentWords } from './time-work.js'
 import { loseIt, newFollowUp, newLead, newProject } from './make.js'
 
 const byName = (store) => (a, b) => nameOf(store, a).toLowerCase().localeCompare(nameOf(store, b).toLowerCase())
@@ -32,7 +34,7 @@ export function mountOpenWork(ctx) {
   return listPage(ctx, {
     test: 'work', title: 'Open projects',
     action: { label: 'New project', icon: 'plus', test: 'work-new', run: () => newProject(ctx) },
-    read: () => ({ groups: [{ id: 'all', rows: projectsIn(store, 'open').sort(byName(store)).map((rec) => workRow(ctx, rec)) }] }),
+    read: () => ({ groups: [{ id: 'all', rows: projectsIn(store, 'open').sort(byName(store)).map((rec) => ({ ...workRow(ctx, rec), act: { label: 'Start timer', run: () => newTimer(ctx, { type: 'project', id: rec.id }) } })) }] }),
     empty() {
       const waiting = projectsIn(store, 'lead').length
       return {

@@ -1,6 +1,9 @@
-// The screen of Freelancer (docs/app/DESIGN.md, section 3): its places, what "New" makes and what Search finds. Time and
-// Finances come with their screens (docs/app/SPEC.md, section 5): a place without screens is not shown.
-import { aboutOf, clientOf, contactsOf, nameOf, needsCount, needsYou, projectsIn } from '../parts/crm-read.js'
+// The screen of Freelancer (docs/app/DESIGN.md, section 3): its places, what "New" makes and what Search finds. Finances
+// comes with its screens (docs/app/SPEC.md, section 5): a place without screens is not shown. The screens of Time are
+// those of that app (time-*.js, unchanged: docs/app/SHARED.md).
+import { aboutOf, clientOf, contactsOf, nameOf, needsCount, needsYou, projectsIn, stateOf } from '../parts/crm-read.js'
+import { entryView } from '../parts/time-report.js'
+import { hours } from '../parts/time-words.js'
 import { mountDiagnostics } from '../shell/diagnostics.js'
 import { FIRST_TABS, HISTORY_TAB, LAST_TABS, workspaceTab } from '../shell/settingspages.js'
 import { mountBringIn } from './bring-in.js'
@@ -9,7 +12,23 @@ import { aboutLine, kindWords, pathOf } from './common.js'
 import { newClient, newFollowUp, newLead, newNote, newProject } from './make.js'
 import { mountProject } from './project.js'
 import { mountDoneWork, mountLeads, mountOpenWork } from './projects.js'
+import { placeWords } from './time-common.js'
+import { mountEntries, mountReport } from './time-lists.js'
+import { newTime, newTimer, openTime } from './time-make.js'
+import { timeSettings } from './time-settings.js'
+import { mountTimer } from './time-timer.js'
+import { mountWeek } from './time-week.js'
 import { mountToday } from './today.js'
+
+/** What the screens of Time ask of this app (time-common.js): leads can be worked for as well, and stand last. */
+function forTime(ctx) {
+  const { store, hooks } = ctx
+  hooks.timeProjects = () => [...projectsIn(store, 'open'), ...projectsIn(store, 'lead')]
+  hooks.timeProjectLine = (rec) => (stateOf(store, rec) === 'lead' ? aboutLine(ctx, rec) : clientOf(store, rec) ? nameOf(store, clientOf(store, rec)) : '')
+  hooks.timeNewProject = (client) => (client && store.value(store.get(client), 'rate') !== null ? { rate: store.value(store.get(client), 'rate') } : {})
+}
+/** An entry as Search shows it. */
+const entry = (ctx, rec) => entryView(ctx.store, rec, ctx.now())
 
 export const SCREEN = {
   start: 'today',
@@ -21,12 +40,19 @@ export const SCREEN = {
       { id: 'done', label: 'Done', words: 'finished lost archive', mount: mountDoneWork },
     ] },
     { id: 'clients', label: 'Clients', icon: 'user', words: 'customers contacts people companies delete erase remove', mount: mountClients },
+    { id: 'time', label: 'Time', icon: 'clock', words: 'hours', views: [
+      { id: 'week', label: 'Week', words: 'timesheet table', mount: mountWeek },
+      { id: 'entries', label: 'Entries', words: 'log list', mount: mountEntries },
+      { id: 'report', label: 'Report', words: 'sums export csv spreadsheet print', mount: mountReport },
+    ] },
   ],
   records: { project: { page: 'projects', mount: mountProject }, customer: { page: 'clients', mount: mountClient } },
   make: [
     { id: 'lead', label: 'Lead', icon: 'bolt', run: newLead },
     { id: 'project', label: 'Project', icon: 'folder', run: newProject },
     { id: 'client', label: 'Client', icon: 'user', run: newClient },
+    { id: 'time', label: 'Time', icon: 'clock', run: newTime },
+    { id: 'timer', label: 'Start timer', icon: 'play', run: newTimer },
     { id: 'follow', label: 'Follow-up', icon: 'calendar', run: newFollowUp },
     { id: 'note', label: 'Note or call', icon: 'comment', run: newNote },
   ],
@@ -35,8 +61,10 @@ export const SCREEN = {
     project: { icon: 'folder', fields: ['name', 'asked', 'source'], line: aboutLine, more: (ctx, rec) => nameOf(ctx.store, clientOf(ctx.store, rec)), all: (ctx) => projectsIn(ctx.store, 'open', 'lead', 'done', 'lost') },
     contact: { icon: 'user', fields: ['name', 'role', 'email', 'phone'], line: (ctx, rec) => nameOf(ctx.store, ctx.store.get(rec.customer)), path: (ctx, rec) => 'customer/' + rec.customer + '/contacts' },
     activity: { icon: 'comment', fields: ['text'], title: (ctx, rec) => ctx.store.value(rec, 'text') || kindWords(ctx.store, rec), line: (ctx, rec) => nameOf(ctx.store, aboutOf(ctx.store, rec)), path: (ctx, rec) => (aboutOf(ctx.store, rec) ? pathOf(aboutOf(ctx.store, rec)) + '/activity' : 'today') },
+    task: { icon: 'check', fields: ['name'], line: (ctx, rec) => nameOf(ctx.store, ctx.store.get(rec.project)), path: (ctx, rec) => 'project/' + rec.project + '/work' },
+    time: { icon: 'clock', fields: ['note', 'projectName', 'taskName'], title: (ctx, rec) => ctx.store.value(rec, 'note') || placeWords(entry(ctx, rec)), line: (ctx, rec) => [entry(ctx, rec).day, hours(entry(ctx, rec).seconds) + ' h', placeWords(entry(ctx, rec))].filter(Boolean).join(' \u00b7 '), path: () => 'time/entries', open: (ctx, rec) => openTime(ctx, rec.id) },
   },
-  features: [mountBringIn],
-  tabs: [...FIRST_TABS, workspaceTab(), HISTORY_TAB, ...LAST_TABS],
+  features: [forTime, mountTimer, mountBringIn],
+  tabs: [...FIRST_TABS, workspaceTab(timeSettings), HISTORY_TAB, ...LAST_TABS],
   diagnostics: mountDiagnostics,
 }

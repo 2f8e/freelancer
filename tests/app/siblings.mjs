@@ -2,7 +2,7 @@
 //
 //   node tests/app/siblings.mjs [folder that holds skeleton, time and planfile]
 //
-// 1. The files that are copies are still what they are copies of.
+// 1. The parts taken from other apps (parts.json), and the one file that is a copy, are still what they are there.
 // 2. The real tools of Time and Planfile change a file of Freelancer, and lose nothing in it.
 // 3. A file made by the real Planfile and one made by the real Time come into one, with nothing missing.
 // It only reads the other repositories; what it writes is in a temporary folder.
@@ -20,15 +20,14 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const beside = resolve(process.argv[2] || join(ROOT, '..'))
 const t = suite('siblings')
 
-/** here → where it comes from. docs/app/SHARED.md has the same list in words. */
-const COPIES = {
-  'src/parts/board.js': 'skeleton/src/parts/board.js',
-  'src/commands/board.js': 'skeleton/src/commands/index.js',
-  'src/commands/time.js': 'time/src/commands/index.js',
-  ...Object.fromEntries(['time', 'time-actions', 'time-count', 'time-report', 'time-words', 'migrations'].map((name) => ['src/parts/' + name + '.js', 'time/src/parts/' + name + '.js'])),
-  ...Object.fromEntries(['lib.mjs', 'unit/actions.test.mjs', 'unit/commands.test.mjs', 'unit/count.test.mjs', 'unit/merge.test.mjs'].map((name) => ['tests/app/' + name, 'time/tests/app/' + name])),
+const same = (here, there) => readFileSync(join(ROOT, here), 'utf8') === readFileSync(join(beside, there), 'utf8')
+const json = (path) => JSON.parse(readFileSync(path, 'utf8'))
+for (const [part, { files }] of Object.entries(json(join(ROOT, 'parts.json')).takes)) {
+  const from = { board: 'skeleton', time: 'time' }[part]
+  t.eq(Object.keys(files).sort(), json(join(beside, from, 'parts.json')).gives[part].slice().sort(), 'the part "' + part + '" has the files that ' + from + ' gives')
+  t.eq(Object.keys(files).filter((path) => !same(path, join(from, path))), [], 'and each of them is as it is there')
 }
-for (const [here, there] of Object.entries(COPIES)) t.ok(readFileSync(join(ROOT, here), 'utf8') === readFileSync(join(beside, there), 'utf8'), here + ' is ' + there)
+t.ok(same('src/commands/board.js', 'skeleton/src/commands/index.js'), 'src/commands/board.js is that of the skeleton')
 
 const dir = mkdtempSync(join(tmpdir(), 'freelancer-'))
 try {

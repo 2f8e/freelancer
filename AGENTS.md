@@ -11,5 +11,5 @@ It is one HTML file that saves into itself, built on the skeleton. Read `docs/PA
 - **What it is to become, and in which order:** `docs/app/SPEC.md`. What blocks a milestone stands there too.
 - **How it looks and flows, and what it is built from:** `docs/app/DESIGN.md`. A screen is one of its five kinds. What does not fit is changed there first, and what a second app can use goes into the skeleton (its section 11).
 - **Freelancer belongs to Planfile's family** (`src/parts/app.js`). A change of a shared type, or of the format, is released in all its apps before one of them writes it. A field that is only added here is no such change (DESIGN.md, section 9).
-- **Some files are unchanged copies from Time and the skeleton:** `docs/app/SHARED.md`. Never edit them here. Change the original, copy it again, and run `node tests/app/siblings.mjs`.
+- **Some files are Time's and the skeleton's, unchanged** (`parts.json`, `docs/app/SHARED.md`), among them every `src/pages/time-*.js`. Never edit them here. Change the original with its test, take it over with `node tools/skeleton.mjs take time --from ../time`, and run `node tests/app/siblings.mjs`.
 - **Links between the parts are never required.** Time mentions a card or a project and keeps its name. It has to make sense when that is gone.

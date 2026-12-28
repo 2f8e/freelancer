@@ -2,9 +2,10 @@
 // bar, by the buttons of the pages and of empty lists: always the same window, with what is known already filled in.
 import { addClient, addContact, addFollowUp, addLead, addNote, addWork, loseLead, removeClient } from '../parts/crm-actions.js'
 import { clientOf, clientsByUse, contactsOf, nameOf, projectsIn, tracesOf } from '../parts/crm-read.js'
-import { dayWords } from '../parts/crm-words.js'
+import { dayWords } from '../parts/time-days.js'
 import { openForm, openMessage } from '../shell/forms.js'
-import { aboutLine, count, daySmart, emailSmart, lengthSmart, moneySmart, todayOf } from './common.js'
+import { aboutLine, daySmart, emailSmart } from './common.js'
+import { budgetSmart, count, moneySmart, todayOf } from './time-common.js'
 
 /** The client a new thing is for: the one on show, or that of the project on show. */
 function clientAbout(ctx, about) {
@@ -43,7 +44,7 @@ export function newProject(ctx, about) {
       { id: 'billing', label: 'Billed', kind: 'choice', value: 'hourly', options: [{ id: 'hourly', label: 'By the hour' }, { id: 'fixed', label: 'Fixed price' }] },
       { id: 'rate', label: 'Rate per hour', kind: 'smart', when: (now) => now.billing === 'hourly', ...moneySmart(ctx) },
       { id: 'price', label: 'Price', kind: 'smart', when: (now) => now.billing === 'fixed', ...moneySmart(ctx) },
-      { id: 'budget', label: 'Time it may take', kind: 'smart', more: true, ...lengthSmart(ctx) },
+      { id: 'budget', label: 'Time it may take', kind: 'smart', more: true, ...budgetSmart(ctx) },
     ],
     run: (values) => 'project/' + addWork(ctx.store, values),
   })

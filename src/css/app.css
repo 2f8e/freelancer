@@ -1,6 +1,6 @@
 /* What only Freelancer has. Pages, lists, records and forms are drawn by the skeleton (src/css/pieces.css). */
 .fl-dim { margin: 0; color: var(--pf-muted); overflow-wrap: anywhere; }
-.fl-running { font-weight: 600; }
+.pf-list[data-test="needs"] .pf-none { padding: 24px 16px; }
 .fl-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; align-items: start; }
 .fl-cards p { margin: 0; overflow-wrap: anywhere; }
 .fl-cards p + p { margin-top: 4px; }

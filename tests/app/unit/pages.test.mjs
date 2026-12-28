@@ -8,12 +8,12 @@ import { suite } from '../../lib/assert.mjs'
 
 const t = suite('pages')
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'src', 'pages')
-/** What a page would build its own of, and who may: bring-in.js is a window that leads through steps, feed.js is the piece "Activity". */
+/** What a page would build its own of, and who may: bring-in.js is a window that leads through steps, feed.js is the piece "Activity", time-week.js the screen "Week". */
 const OWN = [
   ['a window', /\bsheetFrame\b|\blayers\s*\.\s*(sheet|open)\b|\.sheet\s*\(/, ['bring-in.js']],
-  ['a list', /\bcreateRows\b|\bh\(\s*'(ul|ol|table|li)'/, ['feed.js', 'bring-in.js']],
+  ['a list', /\bcreateRows\b|\bh\(\s*'(ul|ol|table|li)'/, ['feed.js', 'bring-in.js', 'time-week.js']],
   ['tabs or a record page', /role:\s*'tab|'pf-step|'pf-record/, []],
-  ['a page of its own', /'pf-page'/, ['today.js']],
+  ['a page of its own', /'pf-page'/, ['today.js', 'time-week.js']],
 ]
 const find = (name, code) => OWN.filter(([, sign, may]) => sign.test(code) && !may.includes(name)).map(([what]) => name + ' builds ' + what)
 const files = readdirSync(dir).filter((name) => name.endsWith('.js'))

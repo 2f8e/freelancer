@@ -1,15 +1,19 @@
 // The page of a project, from the first call to the end. Its steps are its parts; those that are not built yet are not
 // shown (docs/app/SPEC.md, section 5).
-import { backToLead, finishProject, removeWork, reopenProject, setBilling, startWork } from '../parts/crm-actions.js'
+import { backToLead, finishProject, removeWork, reopenProject, startWork } from '../parts/crm-actions.js'
 import { clientOf, contactOf, contactsOf, nameOf, nextFollowUp, stateOf } from '../parts/crm-read.js'
-import { amount } from '../parts/crm-words.js'
+import { running } from '../parts/time-actions.js'
+import { amount } from '../parts/time-words.js'
 import { button, h } from '../shell/dom.js'
 import { recordField } from '../shell/pieces.js'
 import { pickButton } from '../shell/picker.js'
 import { recordPage } from '../shell/recordpage.js'
-import { billingWords, currencyOf, dueState, followWords, lengthSmart, moneySmart, reachWords, spentWords, stateMarkOf } from './common.js'
+import { dueState, followWords, reachWords, stateMarkOf } from './common.js'
 import { finishFollowUp, mountFeed } from './feed.js'
 import { clientOptions, loseIt, newContact, newFollowUp } from './make.js'
+import { currencyOf, moneySmart } from './time-common.js'
+import { newTime, newTimer, stopIt } from './time-make.js'
+import { billingFields, billingWords, budgetState, mountProjectTime, mountTasks, spentWords } from './time-work.js'
 
 const HOME = { lead: { label: 'Leads', path: 'projects/leads' }, open: { label: 'Open projects', path: 'projects/open' }, done: { label: 'Done', path: 'projects/done' }, lost: { label: 'Done', path: 'projects/done' } }
 
@@ -78,31 +82,10 @@ export function mountProject(ctx, at) {
     )
   }
 
+  /** The tasks and the time are the skeleton of the work; whom it is for and what it costs stand between them. */
   function mountWork() {
-    const options = [['hourly', 'By the hour'], ['fixed', 'Fixed price']]
-    const buttons = options.map(([one, label]) => h('button', { type: 'button', class: 'pf-seg-btn', test: 'project-' + one, onclick: () => ctx.act('Edit project', () => setBilling(store, at.id, one)) }, label))
-    const billing = { el: h('div', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'Billed'), h('div', { class: 'pf-seg', role: 'group', 'aria-label': 'Billed' }, buttons)), paint() {
-      const now = store.value(store.get(at.id), 'billing')
-      buttons.forEach((el, i) => {
-        el.setAttribute('aria-pressed', String(options[i][0] === now))
-        el.disabled = ctx.frozen()
-      })
-    } }
-    const rate = recordField(ctx, { id, field: 'rate', label: 'Rate per hour', test: 'project-rate', ...moneySmart(ctx) })
-    const price = recordField(ctx, { id, field: 'price', label: 'Price', test: 'project-price', ...moneySmart(ctx) })
-    const budget = recordField(ctx, { id, field: 'budget', label: 'Time it may take', test: 'project-budget', ...lengthSmart(ctx) })
-    const spent = h('p', { class: 'fl-dim', test: 'project-spent' })
-    const amounts = pair(rate, price, budget)
-    return card(people(), billing, { el: amounts.el, paint() {
-      amounts.paint()
-      const fixed = store.value(store.get(at.id), 'billing') === 'fixed'
-      rate.el.hidden = fixed
-      price.el.hidden = !fixed
-    } }, { el: spent, paint() {
-      const words = spentWords(ctx, store.get(at.id))
-      spent.hidden = !words
-      spent.textContent = 'Time spent: ' + words
-    } }, seldom())
+    const parts = [mountTasks(ctx, at.id), card(people(), billingFields(ctx, at.id)), mountProjectTime(ctx, at.id), seldom()]
+    return { el: h('div', { class: 'pf-stack' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) }
   }
 
   /** What to do now: the follow-up that is planned, and what the state of the project leads to. */
@@ -118,8 +101,10 @@ export function mountProject(ctx, at) {
       return follow ? { text: 'Next: ' + planned, tone: due ? due.tone : 'info', actions: [done, ...others] } : { text: 'Nothing is planned. When do you get back to them?', tone: 'warn', actions: [plan, ...others] }
     }
     if (now === 'open') {
+      const [run] = running(store).filter((entry) => entry.project === at.id)
+      const timer = run ? { label: 'Stop the timer', test: 'next-stop', icon: 'stop', run: () => stopIt(ctx, run.id) } : { label: 'Start the timer', test: 'next-timer', icon: 'play', run: () => newTimer(ctx, about) }
       const finish = { label: 'Finish project', test: 'next-finish', quiet: true, run: () => step('Finish project', () => finishProject(store, at.id), 'Finished') }
-      return follow ? { text: 'Next: ' + planned, tone: due ? due.tone : 'info', actions: [done, finish] } : { text: 'Work is under way.', actions: [finish] }
+      return follow ? { text: 'Next: ' + planned, tone: due ? due.tone : 'info', actions: [done, { ...timer, quiet: true }, finish] } : { text: run ? 'The timer runs.' : 'Work is under way.', actions: [timer, finish] }
     }
     const again = { label: 'Open again', test: 'next-again', quiet: true, run: () => step('Open project again', () => reopenProject(store, at.id), 'It is open again') }
     if (now === 'done') return { text: 'This project is finished.', tone: 'good', actions: [again] }
@@ -138,12 +123,12 @@ export function mountProject(ctx, at) {
     facts(rec) {
       const expected = store.value(rec, 'expected')
       const lead = stateOf(store, rec) === 'lead'
-      return [{ icon: 'user', text: reachWords(ctx, rec) }, { icon: 'tag', text: lead && expected !== null ? 'about ' + amount(expected, currencyOf(ctx)) : billingWords(ctx, rec) }, { icon: 'clock', text: spentWords(ctx, rec) }]
+      return [{ icon: 'user', text: reachWords(ctx, rec) }, { icon: 'tag', text: lead && expected !== null ? 'about ' + amount(expected, currencyOf(ctx)) : billingWords(ctx, rec) }, { icon: 'clock', text: spentWords(ctx, rec) + (budgetState(ctx, rec) ? ', ' + budgetState(ctx, rec).word : '') }]
     },
     next,
     tabs: [
       { id: 'lead', label: 'Lead', mount: mountLead },
-      { id: 'work', label: 'Work', state: (rec) => (spentWords(ctx, rec) || billingWords(ctx, rec) ? { word: spentWords(ctx, rec) || billingWords(ctx, rec) } : null), mount: mountWork },
+      { id: 'work', label: 'Work', state: (rec) => (spentWords(ctx, rec) || billingWords(ctx, rec) ? { word: spentWords(ctx, rec) || billingWords(ctx, rec), tone: (budgetState(ctx, rec) || {}).tone } : null), mount: mountWork },
       { id: 'activity', label: 'Activity', aside: true, mount: () => mountFeed(ctx, about) },
     ],
     first: (rec) => (['lead', 'lost'].includes(stateOf(store, rec)) ? 'lead' : 'work'),
@@ -151,6 +136,7 @@ export function mountProject(ctx, at) {
       const now = stateOf(store, rec)
       const client = clientOf(store, rec)
       return [
+        ['lead', 'open'].includes(now) && { label: 'Add time', icon: 'clock', test: 'project-menu-time', run: () => newTime(ctx, about) },
         { label: 'Plan a follow-up', icon: 'calendar', test: 'project-follow', run: () => newFollowUp(ctx, about) },
         client && { label: 'New contact at ' + nameOf(store, client), icon: 'user', test: 'project-new-contact', run: () => newContact(ctx, client.id) },
         now === 'open' && { label: 'Make it a lead again', icon: 'back', test: 'project-lead', run: () => step('Back to the leads', () => backToLead(store, at.id), 'It is a lead again') },

@@ -1,14 +1,15 @@
-// The page "Today": what needs somebody now, with the button that does it. Below it, what is in the file besides, and the
-// way to bring in another one: nobody looks in a menu for what they have not heard of.
+// The page "Today": what needs somebody now, with the button that does it, and the time of today with its timer. Below
+// them, the boards that are in the file, and the way to bring in another one: nobody looks in a menu for what they have not heard of.
 import { aboutOf, clientOf, lastTouch, nameOf, needsYou } from '../parts/crm-read.js'
-import { agoWords, dayWords } from '../parts/crm-words.js'
-import { isRunning } from '../parts/time-count.js'
+import { agoWords, dayWords } from '../parts/time-days.js'
 import { h } from '../shell/dom.js'
 import { createList, pageHead } from '../shell/listpage.js'
 import { chooser, openBringIn } from './bring-in.js'
-import { count, dueState, followWords, pathOf, todayOf } from './common.js'
+import { dueState, followWords, pathOf } from './common.js'
 import { finishFollowUp, openNote } from './feed.js'
 import { newClient, newFollowUp, newLead, newProject } from './make.js'
+import { count, todayOf } from './time-common.js'
+import { mountTimeToday } from './time-today.js'
 
 export function mountToday(ctx) {
   const { store } = ctx
@@ -40,7 +41,7 @@ export function mountToday(ctx) {
   }
   /** Nothing is in the file yet: the first steps are all there is to show. */
   const isNew = () => ['customer', 'project', 'activity', 'board', 'card', 'time'].every((type) => store.list(type).length === 0)
-  const list = createList(ctx, {
+  const list = createList(ctx, { // what is needed first; when that is nothing, it is said in few words, and the time follows
     test: 'needs',
     read() {
       const { due, quiet, coming } = needsYou(store, ctx.now())
@@ -54,32 +55,25 @@ export function mountToday(ctx) {
       const began = !isNew()
       const [lead, client, project] = [{ label: 'New lead', test: 'today-new-lead', icon: 'plus', run: () => newLead(ctx) }, { label: 'New client', test: 'today-client', run: () => newClient(ctx) }, { label: 'New project', test: 'today-project', run: () => newProject(ctx) }]
       return began
-        ? { title: 'Nothing needs you today', text: 'Follow-ups stand here when their day has come, and leads that nothing is planned for.', actions: [{ label: 'Plan a follow-up', test: 'today-follow', icon: 'plus', run: () => newFollowUp(ctx) }, lead] }
+        ? { title: 'Nothing needs you today', text: 'Follow-ups stand here when their day has come, and leads that nothing is planned for.', actions: [{ label: 'Plan a follow-up', test: 'today-follow', icon: 'plus', run: () => newFollowUp(ctx) }] }
         : { title: 'Begin with the work you have', text: 'A lead is work somebody asked about, a project is agreed. Or bring in a file of Planfile or Time.', actions: [lead, project, client, { label: 'Bring in a file\u2026', test: 'today-bring', icon: 'folder', run: () => openBringIn(ctx) }] }
     },
   })
 
   const boards = h('p', { test: 'held-boards' })
-  const time = h('p', { test: 'held-time' })
-  const running = h('p', { class: 'fl-running', test: 'held-running' })
-  const held = h('section', { class: 'pf-card', test: 'held' }, h('h2', null, 'Also in this file'), boards, time, running, h('p', { class: 'fl-dim' }, 'Kept safe here. The pages for boards and hours are still being built: until then Planfile and Time open this file as well.'))
+  const time = mountTimeToday(ctx)
+  const held = h('section', { class: 'pf-card', test: 'held' }, h('h2', null, 'Also in this file'), boards, h('p', { class: 'fl-dim' }, 'Kept safe here. Their pages are still being built: until then Planfile opens this file as well.'))
   const title = h('h2', { test: 'bring-card-title' })
   const words = h('p', { test: 'bring-card-words' })
   const bring = h('section', { class: 'pf-card', test: 'bring-card' }, title, words, h('div', { class: 'pf-fs-actions' }, chooser('Choose a file\u2026', 'bring-card-file', (file) => openBringIn(ctx, file), true)))
-  const el = h('div', { class: 'pf-page', test: 'today-page' }, h('div', { class: 'pf-page-in' }, head.el, list.el, h('div', { class: 'fl-cards' }, bring, held)))
+  const el = h('div', { class: 'pf-page', test: 'today-page' }, h('div', { class: 'pf-page-in' }, head.el, list.el, time.el, h('div', { class: 'fl-cards' }, bring, held)))
 
   function paintFile() {
     const [nBoards, nCards] = [store.list('board').length, store.list('card').length]
-    const entries = store.list('time')
-    const [hasBoards, hasTime] = [nBoards + nCards > 0, entries.length > 0]
+    const [hasBoards, hasTime] = [nBoards + nCards > 0, store.list('time').length > 0]
     boards.textContent = count(nBoards, 'board', 'boards') + ' with ' + count(nCards, 'card', 'cards') + '.'
     boards.hidden = !hasBoards
-    time.textContent = count(entries.length, 'time entry', 'time entries') + '.'
-    time.hidden = !hasTime
-    const open = entries.filter(isRunning).length
-    running.hidden = open === 0
-    running.textContent = count(open, 'timer is', 'timers are') + ' running.'
-    held.hidden = !hasBoards && !hasTime
+    held.hidden = !hasBoards
     bring.hidden = ctx.frozen() || isNew()
     const [heading, text] = !hasBoards && !hasTime
       ? ['Do you use Planfile or Time?', 'Bring in your boards or your hours, with their customers and projects.']
@@ -96,6 +90,7 @@ export function mountToday(ctx) {
     paint() {
       head.paint(dayWords(todayOf(ctx), todayOf(ctx)))
       list.paint()
+      time.paint()
       paintFile()
     },
   }

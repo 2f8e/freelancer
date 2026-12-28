@@ -1,0 +1,42 @@
+{
+ "takes": {
+  "board": {
+   "from": "skeleton",
+   "version": "2026.12.12",
+   "files": {
+    "src/parts/board.js": "079bc173206b84c0a18ab85d5c2bc23685cb80f80d7f3820543378b402e9c4fd"
+   }
+  },
+  "time": {
+   "from": "time",
+   "version": "0.1.0",
+   "files": {
+    "src/commands/time.js": "d195dd6d277249c921db04bc05071e3d8ed3ce53c09141c51282207aa1c50b05",
+    "src/css/parts/time.css": "713d23303ae8cbea9ec68a4a6def9e07c8007f42d41b1d164c36442bcc45f0d4",
+    "src/pages/time-common.js": "06552c31cd36ee408ba0b800624fe99c055aca55eec90801bb1be0b54a0f7b18",
+    "src/pages/time-lists.js": "80c0ec8804e879a25766507b2ab5d40cccbca0afaf5a048c98561e75cfb46b9d",
+    "src/pages/time-make.js": "6b8a05c9d7c8956247a5c31a9e5869ebcd4559952acfaab83cce35be08d95963",
+    "src/pages/time-settings.js": "76a55524ff311b779c6ed331a17d6135d77d220a20d0aee946b0fc10877368a5",
+    "src/pages/time-timer.js": "abff9d30db471ad9c92d50520de5211283ef11af927b7158ee062e971cb0a3cd",
+    "src/pages/time-today.js": "d9fe7344858f7b9b8e4750d934f48e5dd461a7226cb27ce480c7f999f14250f0",
+    "src/pages/time-week.js": "684f9a90d9658cbcdcbe93615de5f2804bb1138b28d33b01e5d6e6a47fec6b08",
+    "src/pages/time-work.js": "75bdc35daf65f2c97b810fabdf67739096494db763140e97a06fbd4910e966c6",
+    "src/parts/migrations.js": "313949f1df03ccbc7651ded003140fabdc4997108146d916512f13a66b06a261",
+    "src/parts/time-actions.js": "1e707900d31cc30b0b24bc27490b16f0c2458e246eff47ba4593b8d8212135d2",
+    "src/parts/time-count.js": "cc900d955c328d624b2c6a09c0128c3861810e4fcb4571d556b42ccd2bd02ad5",
+    "src/parts/time-days.js": "8a2d540c5679c9521e399f5cc5e4d282d3da93fba4d2318358dcfcce16a6449b",
+    "src/parts/time-report.js": "903e2dd606a0fe9b9d0550f946e6144643b94de0e9867f858e029413cc75abb2",
+    "src/parts/time-words.js": "00faa65fd7de1b19c38c9d465b995a8c7f9dd8dddeaf24c474007384bed0ad93",
+    "src/parts/time.js": "13d4cb9738750dc6ef33f7058602f3dfe7165768cc859c8375e6785d4144b611",
+    "tests/app/browser/time.test.mjs": "da6d3b21d324f4f76044c22744ecc7cff8ed6ced55cfdb62d04a4fa169f55ac5",
+    "tests/app/lib.mjs": "1c88ef69b0e31d04ecfdceab77970e3359bac2efd00120319765e7db437262c2",
+    "tests/app/unit/actions.test.mjs": "e751ce9fde30eca986b3b4607816904c3ff4507a89000dba2556ade147e7727d",
+    "tests/app/unit/commands.test.mjs": "f9a840bc20f67c7099bd6d29cf9dfa8ec65c5487edf15124054d1d4116126eaf",
+    "tests/app/unit/count.test.mjs": "0998260439f7c6637deee3a83f0f03fdd3a1d5ae1e2ae958ef79d793ebd938c3",
+    "tests/app/unit/days.test.mjs": "9b35d4cee3928915cbd363b479ff315c48eabf13996fec74a0bc252757a3e010",
+    "tests/app/unit/merge.test.mjs": "2b30ac2c4183d21edf03c2efec63dbe6cd9aec8974e0f9130dd91e2e276b7a2c",
+    "tests/app/unit/shared.test.mjs": "c1f8010da75c5ade9a9cd62eab0a6e85b573a170a95a9faf2bd8a68123aa1f4c"
+   }
+  }
+ }
+}

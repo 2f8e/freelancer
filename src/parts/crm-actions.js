@@ -47,12 +47,6 @@ export function addWork(store, { name, client = null, billing = 'hourly', rate =
   return store.tx('Add project', (t) => t.create('project', { name, customer: clientId(t, client), budget, ...bill }))
 }
 
-/** What a project is billed by. The other amount goes: it would come back unseen when it is switched again. */
-export function setBilling(store, id, billing) {
-  live(store, id, 'project')
-  store.tx('Edit project', (t) => t.update(id, billing === 'fixed' ? { billing, rate: null } : { billing: 'hourly', price: null }))
-}
-
 /** A lead is won: work begins. The usual rate of the client comes along when nothing else was agreed. */
 export function startWork(store, id) {
   const project = live(store, id, 'project')

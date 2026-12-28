@@ -1,28 +1,16 @@
 // What the pages about clients and projects share: how a row says what it is about, and fields that take a day, an
 // amount or an address and show what they understood.
 import { clientOf, contactOf, contactsOf, isFollowUp, lastTouch, nameOf, nextFollowUp, projectsIn, stateOf } from '../parts/crm-read.js'
-import { agoWords, amount, dayWords, dueWords, readAmount, readDays, readDue, readEmail } from '../parts/crm-words.js'
-import { standing } from '../parts/time-report.js'
-import { dayOf } from '../parts/time-count.js'
-import { hours, readLength } from '../parts/time-words.js'
-
-export const todayOf = (ctx) => dayOf(ctx.now())
-export const currencyOf = (ctx) => (ctx.store.get('ws') && ctx.store.value(ctx.store.get('ws'), 'currency')) || 'USD'
-export const count = (n, one, many) => n + ' ' + (n === 1 ? one : many)
+import { readDays, readEmail } from '../parts/crm-words.js'
+import { agoWords, dayWords, dueWords, readDue } from '../parts/time-days.js'
+import { amount } from '../parts/time-words.js'
+import { count, currencyOf, todayOf } from './time-common.js'
+import { billingWords, budgetState, spentWords } from './time-work.js'
 
 // ---- fields ----
 
 /** For openForm and recordField alike: read(text) and show(value). */
 export const daySmart = (ctx) => ({ placeholder: 'tomorrow, fri, jan 8\u2026', read: (text) => readDue(text, todayOf(ctx)), show: (day) => dayWords(day, todayOf(ctx)) })
-export const moneySmart = (ctx) => ({ mode: 'decimal', read: readAmount, show: (cents) => amount(cents, currencyOf(ctx)) })
-export const lengthSmart = (ctx) => ({
-  placeholder: '40h, 12:30',
-  read(text) {
-    const got = readLength(text, todayOf(ctx), 'h')
-    return got.ok && got.minutes ? { value: got.minutes } : { problem: 'Not a length. Try \u201c40h\u201d or \u201c12:30\u201d.' }
-  },
-  show: (minutes) => hours(minutes * 60) + ' h',
-})
 export const emailSmart = { type: 'text', mode: 'email', read: readEmail, show: (text) => text }
 export const daysSmart = { mode: 'numeric', read: readDays, show: (n) => count(n, 'day', 'days') }
 
@@ -31,18 +19,6 @@ export const daysSmart = { mode: 'numeric', read: readDays, show: (n) => count(n
 const STATES = { lead: { word: 'Lead', tone: 'info' }, open: { word: 'Open', tone: 'good' }, done: { word: 'Finished', tone: 'plain' }, lost: { word: 'Lost', tone: 'plain' } }
 export const stateMarkOf = (store, project) => STATES[stateOf(store, project)]
 
-/** How a project is billed: "$90 an hour", "$2,500 fixed", or nothing when no amount was agreed. */
-export function billingWords(ctx, project) {
-  const { store } = ctx
-  const fixed = store.value(project, 'billing') === 'fixed'
-  const cents = store.value(project, fixed ? 'price' : 'rate')
-  return cents === null ? '' : amount(cents, currencyOf(ctx)) + (fixed ? ' fixed' : ' an hour')
-}
-/** The time spent, against the budget when there is one: "12:30 of 40:00 h". Nothing before any time. */
-export function spentWords(ctx, project) {
-  const { seconds, budget } = standing(ctx.store, project, ctx.now())
-  return seconds === 0 && budget === null ? '' : hours(seconds) + (budget === null ? ' h' : ' of ' + hours(budget) + ' h')
-}
 /** What a follow-up is about, in its own words, else plainly. */
 export const followWords = (store, rec) => store.value(rec, 'text') || 'Follow up'
 /** The day of a follow-up as a state: a colour once it is due. */
@@ -81,7 +57,7 @@ export function workRow(ctx, rec) {
     title: nameOf(store, rec),
     line: client ? nameOf(store, client) : '',
     facts: [next && followWords(store, next), spentWords(ctx, rec), billingWords(ctx, rec)],
-    state: next ? dueState(ctx, next) : null,
+    state: (next && dueState(ctx, next)) || budgetState(ctx, rec),
     path: pathOf(rec),
   }
 }
