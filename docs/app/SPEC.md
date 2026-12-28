@@ -21,6 +21,7 @@ Begun on 2026-12-28. A freelancer's whole business in one file: clients and lead
 | 11 | It sends email itself, through a mail service. This replaces "no sending of mail" of the investigation | Decided 2026-12-28 |
 | 12 | The interface is designed as a whole before it is built | Decided 2026-12-28 |
 | 13 | What other apps can use belongs in the skeleton. Which pieces those are: DESIGN.md, section 11 | The wish: decided 2026-12-28. The list: proposal |
+| 14 | **The interface is rebuilt before the release:** not blue and white, dark is neutral, everybody chooses the colours (DESIGN.md, section 15) | Decided 2026-12-28 |
 
 ## 2. What stands
 
@@ -87,12 +88,13 @@ Each leaves something that works.
 | 7 | **Expenses:** what was spent, on which project, and billed on when wanted; the year. **Done** | An expense comes onto an invoice once, and the year's income and expenses can be read off by the day money moved |
 | 8 | **Boards,** as in Planfile, as a view under Projects. **Done** | A file of Planfile looks and works here as it does there. A board belongs to a project, and time can be started on a card |
 | 9 | **Sending:** the first mail service, the Send window, all emails under Clients. **Done** | A quote or an invoice arrives with its PDF. Without a connection it waits and then goes out once. A connection cut in the middle never sends twice by itself |
-| 10 | **Export:** papers as PDF, lists and hours as CSV, a project as a document, the data as JSON. **Done.** Then the release, which the maintainer decides: it fixes the format and the layout of papers for good | What goes to somebody else holds what was chosen and nothing more |
-| 11 | **Afterwards:** Brevo and Mailgun, payment links, Gmail and Outlook, bringing in contacts from CSV, taking back an invoice that never left | Each fits into a place that is there already |
+| 10 | **Export:** papers as PDF, lists and hours as CSV, a project as a document, the data as JSON. **Done** | What goes to somebody else holds what was chosen and nothing more |
+| 11 | **The interface of 2027:** areas with their own dashboards, drawn data, colour themes (DESIGN.md, section 15). Then the release, which the maintainer decides: it fixes the format and the layout of papers for good | Every screen has moved, on a phone, by keyboard, in light and dark, and the tests of what the app does still pass |
+| 12 | **Afterwards:** Brevo and Mailgun, payment links, Gmail and Outlook, bringing in contacts from CSV, taking back an invoice that never left | Each fits into a place that is there already |
 
 **What the app has to do comes before what it connects to.** (Decided 2026-12-28) A PDF can be mailed by hand, so sending waits until invoices, expenses and boards are there.
 
-No milestone replaces a screen of an earlier one. A place whose screens are not there yet is not shown.
+No milestone but 11 replaces a screen of an earlier one. A place whose screens are not there yet is not shown.
 
 ## 6. Questions
 

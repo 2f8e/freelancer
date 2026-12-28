@@ -4,6 +4,8 @@ Begun on 2026-12-28. How the whole app is laid out, how one piece of work goes t
 
 **Decided** marks what the maintainer said. **Tested** marks what was tried on 2026-12-28 (section 13). Everything else is a proposal.
 
+> **The interface is being rebuilt** (decided 2026-12-28). Section 15 says how it will look and where everything will stand. Where it differs from sections 3 to 5, section 15 holds. Those sections describe what is in the app until each screen has moved. What the app does, its records and its papers (sections 2 and 6 to 10) stay as they are.
+
 ## 1. What must hold
 
 1. **It is the whole business:** clients and leads, project specs, quotes, time, invoices and payments. (Decided)
@@ -471,6 +473,8 @@ const answer = await ctx.services.run('Email', 'send', message) // { ok } | { re
 
 ## 12. What is settled and what is not
 
+*Reopened on 2026-12-28 for the interface only: section 15.*
+
 **Expensive to change later, so settled before the first screen:** the five places, the kinds of screen, addresses, the project as the thread, one record for all papers, versions, and the forms in section 11.
 
 **Cheap to change at any time:** words, colours, order of columns, what Today shows first, side bar width, shortcuts, texts, the order of the views, a new view.
@@ -517,3 +521,64 @@ const answer = await ctx.services.run('Email', 'send', message) // { ok } | { re
 3. **The mail service** is still to be chosen among those with a free tier that lasts (section 7).
 4. **For others there are export formats,** not a second kind of workspace: PDF for papers, CSV for lists and hours, a whole project as a document, and the data as JSON.
 5. **Three computers or more** use one workspace, so numbers say who gave them (section 6).
+
+## 15. The interface of 2027
+
+The first interface worked, and felt "like it's from when Trello was born": every page the same list, everything of the same weight, numbers only as text, blue and white. New colours alone would not have changed that. What follows was drawn as a working draft with made-up data and tried at 320, 390, 768, 1024 and 1440 px. The maintainer liked it.
+
+### Decided
+
+- **No blue-and-white look.** (Decided)
+- **Dark is dark:** neutral black and grey, without a tint. Colour is for what can be pressed, for projects, for charts and for states. (Decided)
+- **Everybody chooses the colours.** The maintainer's own are black and orange. (Decided)
+- The feel follows the Faivra demo, the structure the Dreams ERP demo: areas in a labelled menu, a dashboard for each, tables that can be searched, filtered and sorted. (Decided) Nothing of their code, texts or pictures is used.
+
+### Where everything stands
+
+| Area | Views | Its first page shows |
+| --- | --- | --- |
+| **Home** | – | What waits, one thing at a time; the round; the day; money in and out |
+| **Sales** | Overview (leads) · Quotes · Clients · Emails | Leads and quotes by how long nobody has spoken; where work comes from |
+| **Work** | Projects · Time · Boards | Projects with their budgets. Time has Week, Entries and Report as its tabs |
+| **Finance** | Overview · Invoices · Expenses · Year | What came in and went out; when money is due; where costs go |
+
+- **On a computer** every view stands in the side bar, below its area. **On a phone** the bar has five buttons: Home, Sales, Work, Time, Finance. The views of an area are a row of buttons above the page.
+- **Old addresses go on working.** `#/projects/leads` leads to Sales, `#/today` to Home.
+- **The top bar** has Search, whether the file is saved, Undo, Redo, Colours and New. **The running timer** has a bar of its own at the bottom, on a phone joined with the five buttons. "1 not sent" stands there too.
+- What a phone shows first is what waits, then the picture of it.
+
+### New kinds of drawing
+
+| Piece | What it is | Where it belongs |
+| --- | --- | --- |
+| **The round** | Every open project on a ring of five stages: Lead, Quote, Work, To bill, Owed, each with its amount. A line leads to the middle from what waits. More than three in one stage: those that wait first, then "+4" | Freelancer, drawn with the skeleton's pieces |
+| **The queue** | What waits, one card at a time, with the button that does it, "Later" and the others below. Enter does it. Undo takes it back | Skeleton: a list shown one by one |
+| **The day** | Today as a line of hours. Drawing over a gap enters time; "Add time" does the same without drawing | Time |
+| **Charts:** bars, columns by month, a line against a limit, dots by age | Every mark says its value by mouse, touch and keyboard. A chart has a table or list with the same numbers on its page | Skeleton |
+| **Figure** | A number with what it means and, where it helps, its last six months | Skeleton |
+| **Table** | Search, states as buttons with their counts, headings that sort. On a phone each row has two lines | Skeleton: the list of today, extended |
+| **Mark** | Two letters on the colour of the project, the same everywhere | Skeleton; the colour is the project's |
+
+A number that is drawn is worked out from the records, by the code that is there (`needsYou`, `moneyNeeds`, `cardsDue`, `unsentMails`). None is guessed. What is not known is left out.
+
+### Colours
+
+- **Two choices:** light, dark or like the device; and an accent: orange, olive, teal, blue, violet, rose, plain, or one's own. The button stands in the top bar, and the same choice in Settings. It counts for this browser, as the theme does now, and is not written into the file.
+- **One's own colour gives only its hue.** How light it is comes from the app, so that text can be read: tried with yellow, blue and near-black, never less than 6.5 to 1.
+- **Without a choice** it is orange, light or dark like the device.
+- **What has a meaning keeps its colour:** projects, charts, and late, soon and paid. A state is also a word.
+- **The font is Geist** (SIL Open Font License), one file of 30 KB for Latin, kept in the page. Other scripts use the font of the device. Papers keep their own fonts: layout 1 is not touched.
+- **The boards follow by the same values.** Tried on the real board in light and dark: readable without a change to Planfile's code. Still to be looked at: its windows, labels, the timeline, and its own board colours.
+
+### Movement
+
+It shows where something went: a project moves to its next stage, a card leaves the queue, the mark of a project becomes the head of its page. Nothing waits for it, and with "reduce motion" there is none.
+
+### How it is built
+
+Each step leaves an app that works, and the tests of what the app does stay as they are.
+
+1. **Skeleton:** colour values, accents, font, frame (side bar, top bar, bottom bar), figure, mark, charts, table, queue. Each with a test. An app that asks for nothing new keeps working.
+2. **Time** takes it over, with the line of the day.
+3. **Freelancer:** areas and addresses; Home; Sales and Finance; the project; then the rest, one by one.
+4. The live file gets it when no screen of the old kind is left.
