@@ -20,7 +20,7 @@ export const SCREEN = {
       { id: 'open', label: 'Open', words: 'active current', mount: mountOpenWork },
       { id: 'done', label: 'Done', words: 'finished lost archive', mount: mountDoneWork },
     ] },
-    { id: 'clients', label: 'Clients', icon: 'user', words: 'customers contacts people companies', mount: mountClients },
+    { id: 'clients', label: 'Clients', icon: 'user', words: 'customers contacts people companies delete erase remove', mount: mountClients },
   ],
   records: { project: { page: 'projects', mount: mountProject }, customer: { page: 'clients', mount: mountClient } },
   make: [

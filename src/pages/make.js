@@ -3,9 +3,7 @@
 import { addClient, addContact, addFollowUp, addLead, addNote, addWork, loseLead, removeClient } from '../parts/crm-actions.js'
 import { clientOf, clientsByUse, contactsOf, nameOf, projectsIn, tracesOf } from '../parts/crm-read.js'
 import { dayWords } from '../parts/crm-words.js'
-import { button, h } from '../shell/dom.js'
-import { sheetFrame } from '../shell/filesheets.js'
-import { openForm } from '../shell/forms.js'
+import { openForm, openMessage } from '../shell/forms.js'
 import { aboutLine, count, daySmart, emailSmart, lengthSmart, moneySmart, todayOf } from './common.js'
 
 /** The client a new thing is for: the one on show, or that of the project on show. */
@@ -160,26 +158,16 @@ export function deleteClient(ctx, id) {
 }
 
 /** After erasing: what this page cannot reach, and where that is. */
-function erased(ctx, name, projectsStay) {
-  ctx.layers.sheet(
-    (body, close) => {
-      const main = sheetFrame(body, close, name + ' is erased here')
-      main.append(
-        h('p', { class: 'pf-fs-text' }, 'Undo brings them back until this page is closed. After that, this file does not know them any more. Older copies may:'),
-        h('ul', { class: 'pf-fs-lines', test: 'erased-where' },
-          h('li', null, 'Earlier states in Settings, History, in this browser and on your other computers'),
-          h('li', null, 'Other computers and online storages, until they have taken over this change'),
-          h('li', null, 'Backups, and files you copied or sent to somebody'),
-          projectsStay && h('li', null, 'Their projects, which you kept: names and notes in them may mention somebody'),
-          h('li', null, 'Cards on boards, where a name may have been written')),
-        h('div', { class: 'pf-fs-actions' },
-          button('Open History', { class: 'pf-btn pf-primary', test: 'erased-history', icon: 'history', onclick: () => {
-            close()
-            ctx.hooks.openSettings('history')
-          } }),
-          button('Close', { class: 'pf-btn', test: 'erased-close', onclick: () => close() })),
-      )
-    },
-    { test: 'erased', label: name + ' is erased here', size: 'small' },
-  )
-}
+const erased = (ctx, name, projectsStay) => openMessage(ctx, {
+  test: 'erased',
+  title: name + ' is erased here',
+  text: 'Undo brings them back until this page is closed. After that, this file does not know them any more. Older copies may:',
+  points: [
+    'Earlier states in Settings, History, in this browser and on your other computers',
+    'Other computers and online storages, until they have taken over this change',
+    'Backups, and files you copied or sent to somebody',
+    ...(projectsStay ? ['Their projects, which you kept: names and notes in them may mention somebody'] : []),
+    'Cards on boards, where a name may have been written',
+  ],
+  action: { label: 'Open History', icon: 'history', test: 'erased-history', run: () => ctx.hooks.openSettings('history') },
+})

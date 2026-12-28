@@ -6,36 +6,11 @@ import { aboutOf, feedOf, isFollowUp, isOpenFollowUp, nameOf, stateOf, timeOf } 
 import { pastWords } from '../parts/crm-words.js'
 import { dayOf } from '../parts/time-count.js'
 import { button, h } from '../shell/dom.js'
-import { sheetFrame } from '../shell/filesheets.js'
-import { recordField, stateMark } from '../shell/pieces.js'
+import { openFields } from '../shell/forms.js'
+import { stateMark } from '../shell/pieces.js'
 import { createRows, keepPlace } from '../shell/rows.js'
 import { daySmart, dueState, emailSmart, followWords, kindWords, pathOf, todayOf } from './common.js'
 import { newFollowUp, newNote } from './make.js'
-
-/** A window with the fields of one record, changed where they stand. It closes when the record goes. */
-function openFields(ctx, id, { test, title, fields, gone }) {
-  const { store, layers } = ctx
-  const made = fields.map((field) => recordField(ctx, { id: () => id, ...field }))
-  let off = () => {}
-  const sheet = layers.sheet(
-    (body, close) => {
-      const main = sheetFrame(body, close, title)
-      main.append(
-        h('div', { class: 'pf-stack' }, made.map((one) => one.el)),
-        h('div', { class: 'pf-form-foot fl-foot' },
-          button('Close', { class: 'pf-btn pf-primary', test: test + '-close', onclick: () => close() }),
-          !ctx.frozen() && button('Delete', { class: 'pf-btn pf-quiet', test: test + '-delete', icon: 'trash', onclick: () => {
-            close()
-            ctx.act('Delete', gone)
-          } })),
-      )
-    },
-    { test, label: title, size: 'small', focus: 'textarea, input', onClose: () => off() },
-  )
-  const paint = () => (store.get(id) ? made.forEach((one) => one.paint()) : sheet.close())
-  off = ctx.planfile.on('change', paint)
-  paint()
-}
 
 export function openNote(ctx, id) {
   const { store } = ctx
@@ -48,7 +23,7 @@ export function openNote(ctx, id) {
       { field: 'text', label: follow ? 'Next step' : 'What was said or done', what: follow ? 'follow-up' : 'note', long: true, test: 'edit-note-text' },
       ...(follow ? [{ field: 'due', label: 'When', what: 'follow-up', test: 'edit-note-due', keep: true, ...daySmart(ctx) }] : []),
     ],
-    gone() {
+    remove() {
       removeNote(store, id)
       ctx.sayUndo(follow ? 'Follow-up deleted' : 'Note deleted', 'note')
     },
@@ -63,7 +38,7 @@ export function openContact(ctx, id) {
       { field: 'email', label: 'Email', what: 'contact', test: 'edit-contact-email', ...emailSmart },
       { field: 'phone', label: 'Phone', what: 'contact', type: 'tel', test: 'edit-contact-phone' },
     ],
-    gone() {
+    remove() {
       ctx.store.tx('Delete contact', (t) => t.remove(id))
       ctx.sayUndo('Contact deleted', 'contact')
     },

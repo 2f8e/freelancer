@@ -144,9 +144,16 @@ export function removeClient(store, id, { projects = false, erase = false } = {}
       for (const rec of old) t.update(rec.id, blank(rec))
       for (const rec of old.reverse()) t.remove(rec.id)
       for (const rec of [store.get(id), ...gone]) t.update(rec.id, blank(rec))
-      for (const rec of store.list('time')) {
-        if (!ids.has(store.value(rec, 'project'))) continue
-        t.update(rec.id, { customerName: null, ...(projects ? { projectName: null, taskName: null, note: null } : {}) })
+      // The hours stay, without the name. An entry is theirs when its project is, or was before it was deleted. One whose
+      // project nobody knows any more is told by the name it kept.
+      const name = store.value(store.get(id), 'name')
+      const known = (project) => !!store.get(project, { deleted: true })
+      const times = [...store.list('time'), ...was('time', () => true)].filter((rec) => ids.has(rec.project) || work.has(rec.project) || (rec.customerName === name && !known(rec.project)))
+      for (const rec of times) {
+        const dead = rec.deleted === true
+        if (dead) t.restore(rec.id)
+        t.update(rec.id, { customerName: null, ...(dead || work.has(rec.project) ? { projectName: null, taskName: null, note: null } : {}) })
+        if (dead) t.remove(rec.id)
       }
     }
     if (projects) for (const rec of theirs) t.remove(rec.id)

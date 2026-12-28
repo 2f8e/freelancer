@@ -3,7 +3,7 @@
 import { backToLead, finishProject, removeWork, reopenProject, setBilling, startWork } from '../parts/crm-actions.js'
 import { clientOf, contactOf, contactsOf, nameOf, nextFollowUp, stateOf } from '../parts/crm-read.js'
 import { amount } from '../parts/crm-words.js'
-import { h } from '../shell/dom.js'
+import { button, h } from '../shell/dom.js'
 import { recordField } from '../shell/pieces.js'
 import { pickButton } from '../shell/picker.js'
 import { recordPage } from '../shell/recordpage.js'
@@ -50,6 +50,22 @@ export function mountProject(ctx, at) {
   const card = (...parts) => ({ el: h('div', { class: 'pf-card pf-stack' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) })
   const pair = (...parts) => ({ el: h('div', { class: 'pf-pair' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) })
 
+  function remove() {
+    const { path } = HOME[stateOf(store, store.get(at.id))]
+    removeWork(store, at.id)
+    ctx.go(path)
+    ctx.sayUndo('Project deleted. The time spent stays', 'project')
+  }
+  /** What is seldom done stands below everything else, but in sight. */
+  function seldom() {
+    const lead = button('Make it a lead again', { class: 'pf-btn pf-quiet', test: 'end-lead', icon: 'back', onclick: () => step('Back to the leads', () => backToLead(store, at.id), 'It is a lead again') })
+    const el = h('div', { class: 'fl-end' }, lead, button('Delete project', { class: 'pf-btn pf-quiet', test: 'end-delete', icon: 'trash', onclick: () => ctx.act('Delete project', remove) }))
+    return { el, paint() {
+      el.hidden = ctx.frozen()
+      lead.hidden = stateOf(store, store.get(at.id)) !== 'open'
+    } }
+  }
+
   function mountLead() {
     return card(
       people(),
@@ -58,6 +74,7 @@ export function mountProject(ctx, at) {
         recordField(ctx, { id, field: 'expected', label: 'What it could be worth', test: 'project-expected', ...moneySmart(ctx) }),
         recordField(ctx, { id, field: 'source', label: 'Where they came from', test: 'project-source', placeholder: 'Referral, website\u2026' }),
       ),
+      seldom(),
     )
   }
 
@@ -85,7 +102,7 @@ export function mountProject(ctx, at) {
       const words = spentWords(ctx, store.get(at.id))
       spent.hidden = !words
       spent.textContent = 'Time spent: ' + words
-    } })
+    } }, seldom())
   }
 
   /** What to do now: the follow-up that is planned, and what the state of the project leads to. */
@@ -137,12 +154,7 @@ export function mountProject(ctx, at) {
         { label: 'Plan a follow-up', icon: 'calendar', test: 'project-follow', run: () => newFollowUp(ctx, about) },
         client && { label: 'New contact at ' + nameOf(store, client), icon: 'user', test: 'project-new-contact', run: () => newContact(ctx, client.id) },
         now === 'open' && { label: 'Make it a lead again', icon: 'back', test: 'project-lead', run: () => step('Back to the leads', () => backToLead(store, at.id), 'It is a lead again') },
-        { label: 'Delete project', icon: 'trash', danger: true, test: 'project-delete', run: () => ctx.act('Delete project', () => {
-          const { path } = HOME[now]
-          removeWork(store, at.id)
-          ctx.go(path)
-          ctx.sayUndo('Project deleted. The time spent stays', 'project')
-        }) },
+        { label: 'Delete project', icon: 'trash', danger: true, test: 'project-delete', run: () => ctx.act('Delete project', remove) },
       ]
     },
   })

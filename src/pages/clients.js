@@ -67,7 +67,7 @@ export function mountClient(ctx, at) {
     read: () => ({ groups: [{ id: 'all', rows: contactsOf(store, at.id).map((rec, i) => ({
       id: rec.id, title: nameOf(store, rec), line: store.value(rec, 'role') || '', facts: [store.value(rec, 'email'), store.value(rec, 'phone')], open: () => openContact(ctx, rec.id),
       state: i === 0 && contactsOf(store, at.id).length > 1 ? { word: 'Main contact' } : null,
-      menu: i === 0 ? null : () => [{ label: 'Make main contact', icon: 'up', test: 'contact-main', run: () => ctx.act('Make main contact', () => store.tx('Make main contact', (t) => t.move(rec.id, { before: contactsOf(store, at.id)[0].id }))) }],
+      act: i === 0 ? null : { label: 'Make main contact', run: () => ctx.act('Make main contact', () => store.tx('Make main contact', (t) => t.move(rec.id, { before: contactsOf(store, at.id)[0].id }))) },
     })) }] }),
   })
   function mountDetails() {
@@ -80,7 +80,17 @@ export function mountClient(ctx, at) {
     const [address, notes] = [field('address', 'Address', { long: true }), field('notes', 'Notes', { long: true })]
     const all = [address, ...pairs.flat(), notes]
     const card = h('div', { class: 'pf-card pf-stack' }, address.el, pairs.map((two) => h('div', { class: 'pf-pair' }, two.map((one) => one.el))), notes.el)
-    return { el: card, paint: () => all.forEach((one) => one.paint()) }
+    const isAway = () => store.value(store.get(at.id), 'archived') === true
+    const awayWords = h('span')
+    const away = button('', { class: 'pf-btn', test: 'details-away', icon: 'archive', onclick: () => putAway(ctx, at.id, !isAway()) })
+    away.append(awayWords)
+    const end = h('div', { class: 'pf-card', test: 'details-end' }, h('h2', null, 'No longer a client?'), h('p', { class: 'fl-dim' }, 'Put away, they are out of the lists, and all of it stays. Delete them, or erase them for good when they asked to be removed.'), h('div', { class: 'pf-fs-actions fl-end' }, away, button('Delete or erase\u2026', { class: 'pf-btn', test: 'details-delete', icon: 'trash', onclick: () => deleteClient(ctx, at.id) })))
+    return { el: h('div', { class: 'pf-stack' }, card, end), paint() {
+      all.forEach((one) => one.paint())
+      end.hidden = ctx.frozen()
+      const words = isAway() ? 'Bring back' : 'Put away'
+      if (awayWords.textContent !== words) awayWords.textContent = words
+    } }
   }
   return recordPage(ctx, at, {
     test: 'client-page',
@@ -101,7 +111,7 @@ export function mountClient(ctx, at) {
     tabs: [
       { id: 'projects', label: 'Projects', state: () => ({ word: mine('open').length ? mine('open').length + ' open' : mine('lead').length ? count(mine('lead').length, 'lead', 'leads') : 'none open' }), mount: mountProjects },
       { id: 'contacts', label: 'Contacts', state: () => ({ word: contactsOf(store, at.id).length ? count(contactsOf(store, at.id).length, 'person', 'people') : 'nobody yet' }), mount: mountContacts },
-      { id: 'details', label: 'Details', mount: mountDetails },
+      { id: 'details', label: 'Details', state: () => ({ word: 'address, rate' }), mount: mountDetails },
       { id: 'activity', label: 'Activity', aside: true, mount: () => mountFeed(ctx, about) },
     ],
     first: () => 'projects',

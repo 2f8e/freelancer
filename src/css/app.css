@@ -6,7 +6,9 @@
 .fl-cards p + p { margin-top: 4px; }
 .fl-cards .pf-fs-actions { margin-top: 12px; }
 .fl-adds { display: flex; flex-wrap: wrap; gap: 8px; }
-.fl-foot { justify-content: space-between; margin-top: 16px; }
+.fl-end { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-stack > .fl-end { margin: 0 -8px -8px; }
+.pf-card > .fl-dim + .fl-end { margin-top: 12px; }
 /* ---- activity ---- */
 .fl-feed-box { display: flex; flex-direction: column; gap: 12px; }
 .pf-card > .fl-feed-title { margin: 0; }
