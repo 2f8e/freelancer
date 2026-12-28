@@ -9,7 +9,7 @@
   },
   "time": {
    "from": "time",
-   "version": "0.1.0",
+   "version": "2026.12.1",
    "files": {
     "src/commands/time.js": "d195dd6d277249c921db04bc05071e3d8ed3ce53c09141c51282207aa1c50b05",
     "src/css/parts/time.css": "713d23303ae8cbea9ec68a4a6def9e07c8007f42d41b1d164c36442bcc45f0d4",
