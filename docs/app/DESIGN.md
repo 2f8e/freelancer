@@ -245,7 +245,15 @@ Given when the version is made. A counter that only grows keeps one device from 
 - **Also without a mail service:** "I will deliver it myself", in the same window. It gives the final paper as PDF or print.
 - Answers go to the freelancer's own mailbox. The app does not read mail.
 
-**Services.** From a page opened from disk these accept requests (tested without sending any mail): Brevo, Mailgun, Fastmail, EmailJS, Gmail, Outlook. Resend, SendGrid, Postmark, Mailjet and MailerSend do not. First those that need only a key: **Brevo, Mailgun, Fastmail**. Gmail and Outlook need a sign-in, which has to be looked into first.
+**Services.** From a page opened from disk these accept requests (tested without sending any mail): Brevo, Mailgun, Fastmail, EmailJS, Gmail, Outlook. Resend, SendGrid, Postmark, Mailjet and MailerSend do not. Also accepted: SMTP2GO, Elastic Email, Plunk. Not: Mailtrap, Maileroo, SparkPost, ZeptoMail.
+
+| Built | Service | Free, as its own pages said on 2026-12-28 | Why here |
+| --- | --- | --- | --- |
+| 1st | **SMTP2GO** | 1,000 a month, 200 a day, without an end | The key can be limited to sending. It goes into the body: the header for it is not allowed from a page |
+| 2nd | **Brevo** | 300 a day | A line "Sent with Brevo" under each mail |
+| 3rd | **Mailgun** | 100 a day, one domain | |
+
+Gmail and Outlook need a sign-in, which has to be looked into first. All of them want the sender's address or domain confirmed once.
 
 **Keys** are kept in the browser only, never in the file. Every page opened from disk in the same browser could read them, so the form asks for the narrowest key the service has, and says so. It also says that address and paper pass through that service.
 
