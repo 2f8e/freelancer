@@ -1,0 +1,154 @@
+// The page of a paper: written on one side, and beside it as the client will see it. Above them, where it stands and what
+// comes next. On a narrow screen the two are parts of the page like the steps of a project.
+import { agreeSpec, removePaper, takeAnswerBack } from '../parts/paper-actions.js'
+import { clientOf, copyOf, KIND, toWhom } from '../parts/paper-copy.js'
+import { missingIn, papersIn, standOf, worthOf } from '../parts/paper-read.js'
+import { nameOf } from '../parts/crm-read.js'
+import { beenWords, dayWords } from '../parts/time-days.js'
+import { button, fill, h } from '../shell/dom.js'
+import { recordPage } from '../shell/recordpage.js'
+import { loseIt, newFollowUp } from './make.js'
+import { mountPaperEdit } from './paper-edit.js'
+import { paperState, worthWords } from './paper-list.js'
+import { acceptIt, declineIt, giveItOut, openBusiness, quoteFor } from './paper-make.js'
+import { drawSheets, printer, savePdf } from './paper-out.js'
+import { todayOf } from './time-common.js'
+
+export function mountPaper(ctx, at) {
+  const { store } = ctx
+  const doc = () => store.get(at.id)
+  const kindOf = (rec) => store.value(rec, 'kind')
+  const stand = () => standOf(store, doc(), todayOf(ctx))
+  const project = (rec) => store.get(store.value(rec, 'project') || '-') || null
+  let looking = null // the id of the version on show, or null for the paper as it is now
+
+  /** What is on show: a version, or the paper as it is now. Once nothing is new, that is the last version. */
+  function shownNow() {
+    const rec = doc()
+    if (!rec) return null
+    const { versions, last, changed } = standOf(store, rec, todayOf(ctx))
+    const picked = versions.find((one) => one.id === looking) || (changed ? null : last)
+    return { version: picked, versions, changed, copy: picked ? store.value(picked, 'copy') : copyOf(store, rec, { today: todayOf(ctx) }) }
+  }
+  const paper = printer(ctx, () => (doc() ? shownNow().copy : null))
+  const save = () => ctx.act('Save as PDF', () => {
+    const { copy, version } = shownNow()
+    const name = savePdf(ctx, copy, version ? store.value(version, 'at') : new Date(ctx.now()).toISOString())
+    ctx.layers.toast('\u201c' + name + '\u201d is among your downloads.' + (version ? '' : ' It says \u201cDraft\u201d.'), { key: 'paper' })
+  })
+
+  function mountPreview() {
+    const seg = h('div', { class: 'pf-seg', role: 'group', 'aria-label': 'Version', test: 'paper-versions' })
+    const words = h('p', { class: 'fl-dim', test: 'preview-words' })
+    const sheets = h('div', { class: 'fl-sheets', test: 'preview' })
+    const size = button('Larger', { class: 'pf-btn fl-size', test: 'preview-size', icon: 'search', 'aria-pressed': 'false', onclick: () => {
+      const large = !sheets.classList.contains('fl-large')
+      sheets.classList.toggle('fl-large', large)
+      size.setAttribute('aria-pressed', String(large))
+    } })
+    let drawn = ''
+    let drawnSeg = ''
+    const el = h('div', { class: 'pf-stack fl-preview' }, h('div', { class: 'fl-adds' }, button('Save as PDF', { class: 'pf-btn', test: 'paper-pdf', icon: 'download', onclick: () => save() }), button('Print', { class: 'pf-btn', test: 'paper-print', icon: 'print', onclick: () => paper.print() }), size), seg, words, sheets)
+    return { el, paint() {
+      if (!doc()) return
+      const { version, versions, changed, copy } = shownNow()
+      const choices = [...(changed || versions.length === 0 ? [[null, versions.length ? 'Now' : 'Draft']] : []), ...versions.slice().reverse().map((one) => [one.id, 'Version ' + store.value(one, 'number')])]
+      const key = JSON.stringify([choices, version && version.id])
+      seg.hidden = choices.length < 2
+      if (key !== drawnSeg) {
+        drawnSeg = key
+        const had = seg.contains(document.activeElement)
+        fill(seg, choices.map(([id, label]) => h('button', { type: 'button', class: 'pf-seg-btn', test: 'version-' + (id ? label.slice(8) : 'now'), 'aria-pressed': String((version ? version.id : null) === id), onclick: () => {
+          looking = id
+          ctx.schedule()
+        } }, label)))
+        if (had) seg.querySelector('[aria-pressed="true"]').focus()
+      }
+      words.textContent = version ? 'Given out on ' + beenWords(store.value(version, 'copy').day, todayOf(ctx)) + '. It stays like this.' : 'This is how they will see it.'
+      const text = JSON.stringify([copy.size, copy.paper])
+      if (text === drawn) return
+      drawn = text
+      fill(sheets, drawSheets(copy))
+    } }
+  }
+
+  const accepted = { label: 'Accepted\u2026', test: 'paper-accept', icon: 'check', run: () => acceptIt(ctx, at.id) }
+  const declined = { label: 'Declined', test: 'paper-decline', quiet: true, run: () => declineIt(ctx, at.id) }
+  const quote = (rec) => ({ label: papersIn(store, store.value(rec, 'project'), 'quote').length ? 'Make another quote' : 'Make the quote', test: 'paper-quote', icon: 'plus', run: () => quoteFor(ctx, store.value(rec, 'project'), at.id) })
+  const agreed = { label: 'Agreed', test: 'paper-agree', icon: 'check', run: () => ctx.act('Spec agreed', () => {
+    agreeSpec(store, at.id, todayOf(ctx))
+    ctx.sayUndo('Marked as agreed', 'paper')
+  }) }
+
+  function next(rec) {
+    const now = stand()
+    const spec = kindOf(rec) === 'spec'
+    const to = toWhom(store, rec)
+    const give = (n) => ({ label: (n > 1 ? 'Give out version ' + n : 'Give it ' + (to ? 'to ' + to : 'out')) + '\u2026', test: 'paper-give', run: () => {
+      looking = null // the page shows what is given out
+      giveItOut(ctx, at.id)
+    } })
+    const [missing] = missingIn(store, rec)
+    const n = now.versions.length
+    if (now.now === 'draft') {
+      if (!missing) return { text: 'A draft. Nobody has it yet.', actions: [give(1), ...(spec && project(rec) ? [{ ...quote(rec), quiet: true }] : [])] }
+      if (missing.what === 'business') return { text: missing.words, tone: 'warn', actions: [{ label: 'Add your details', test: 'paper-business', run: () => openBusiness(ctx) }] }
+      return { text: 'A draft. ' + missing.words, tone: 'info', actions: [] }
+    }
+    const newer = now.changed && !missing ? [give(n + 1)] : []
+    const quieter = (list) => list.map((one) => ({ ...one, quiet: true }))
+    const changed = now.changed ? ' What you changed since is not given out.' : ''
+    if (now.now === 'accepted') {
+      const which = n > 1 && now.answered ? 'Version ' + store.value(now.answered, 'number') : spec ? 'The spec' : 'The quote'
+      const when = store.value(rec, 'answerDay') ? ' on ' + beenWords(store.value(rec, 'answerDay'), todayOf(ctx)) : ''
+      const go = project(rec) && { label: 'To the project', test: 'paper-project', icon: 'folder', run: () => ctx.go('project/' + project(rec).id + '/work') }
+      return { text: which + ' was ' + (spec ? 'agreed' : 'accepted') + when + '.' + changed, tone: 'good', actions: [...(spec ? project(rec) ? [quote(rec)] : [] : go ? [go] : []), ...quieter(newer)] }
+    }
+    if (now.now === 'declined') return { text: 'They said no.' + (now.changed ? changed : ' Change it, and give out the next version.'), tone: 'plain', actions: [...newer, ...(project(rec) ? [{ label: 'Lost\u2026', test: 'paper-lost', quiet: true, run: () => loseIt(ctx, project(rec).id) }] : [])] }
+    const has = (to || 'Your client') + ' has ' + (n > 1 ? 'version ' + n : 'it') + ' since ' + beenWords(store.value(now.last, 'copy').day, todayOf(ctx)) + '.'
+    const about = project(rec) && { label: 'Plan a follow-up', test: 'paper-follow', quiet: true, run: () => newFollowUp(ctx, { type: 'project', id: project(rec).id }) }
+    if (spec) return { text: has + changed, tone: 'info', actions: [...newer, ...(newer.length ? quieter([agreed]) : [agreed]), { ...quote(rec), quiet: true }].filter((one) => project(rec) || one.test !== 'paper-quote') }
+    return { text: has + (now.now === 'late' ? ' It was valid until ' + beenWords(now.until, todayOf(ctx)) + '.' : ' Valid until ' + dayWords(now.until, todayOf(ctx)) + '.') + changed, tone: now.now === 'late' ? 'warn' : 'info', actions: [...(newer.length ? [...newer, ...quieter([accepted])] : [accepted]), declined, about].filter(Boolean) }
+  }
+
+  const page = recordPage(ctx, at, {
+    test: 'paper-page',
+    what: 'paper',
+    name: 'title',
+    up: (rec) => (project(rec) ? { label: nameOf(store, project(rec)), path: 'project/' + project(rec).id + '/' + kindOf(rec) } : { label: 'Quotes', path: 'finances/quotes' }),
+    state: (rec) => paperState(kindOf(rec), stand()),
+    facts(rec) {
+      const client = clientOf(store, rec)
+      return [{ icon: 'comment', text: KIND[kindOf(rec)] }, { icon: 'user', text: client ? nameOf(store, client) : '' }, { icon: 'tag', text: kindOf(rec) === 'quote' ? worthWords(ctx, worthOf(store, rec, stand())) : '' }]
+    },
+    next,
+    tabs: [
+      { id: 'write', label: 'Write', mount: () => mountPaperEdit(ctx, at.id) },
+      { id: 'preview', label: 'Preview', aside: true, mount: mountPreview },
+    ],
+    first: () => 'write',
+    menu(rec) {
+      const now = stand()
+      return [
+        { label: 'Save as PDF', icon: 'download', test: 'paper-menu-pdf', run: save },
+        { label: 'Print', icon: 'print', test: 'paper-menu-print', run: () => paper.print() },
+        project(rec) && { label: 'Copy into a new quote', icon: 'plus', test: 'paper-copy', run: () => quoteFor(ctx, project(rec).id, at.id) },
+        ['accepted', 'declined'].includes(now.now) && { label: 'Take the answer back', icon: 'undo', test: 'paper-unanswer', run: () => ctx.act('Take the answer back', () => {
+          takeAnswerBack(store, at.id)
+          ctx.sayUndo('There is no answer any more', 'paper')
+        }) },
+        { label: 'Delete ' + KIND[kindOf(rec)].toLowerCase(), icon: 'trash', danger: true, test: 'paper-delete', run: () => ctx.act('Delete', () => {
+          const path = project(rec) ? 'project/' + project(rec).id + '/' + kindOf(rec) : 'finances/quotes'
+          const kept = now.versions.length > 0
+          removePaper(store, at.id)
+          ctx.go(path)
+          ctx.sayUndo(KIND[kindOf(rec)] + ' deleted' + (kept ? '. What was given out is kept' : ''), 'paper')
+        }) },
+      ]
+    },
+  })
+  return { ...page, leave() {
+    paper.leave()
+    page.leave()
+  } }
+}

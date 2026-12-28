@@ -1,8 +1,8 @@
 # Freelancer
 
-The work of a freelancer in one HTML file that saves into itself: clients and leads, projects, boards and the time spent, and later quotes and invoices. It works offline, needs no server and no account, and shares its file format with [Planfile](https://github.com/2f8e/planfile) and Time.
+The work of a freelancer in one HTML file that saves into itself: clients and leads, projects, specs and quotes, boards and the time spent, and later invoices. It works offline, needs no server and no account, and shares its file format with [Planfile](https://github.com/2f8e/planfile) and Time.
 
-**It is being built.** It keeps your clients, leads and projects, with notes and follow-ups, and Today says who is waiting for you. A timer runs in sight on every page, and your hours stand against the budget of each project, in a table by week, and in a report to print or to save as a spreadsheet. Your boards from Planfile and your hours from Time can be brought in; the pages for boards are still to come.
+**It is being built.** It keeps your clients, leads and projects, with notes and follow-ups, and Today says who is waiting for you. A spec becomes a quote and an accepted quote becomes the project, with its tasks and its budget; both go out as PDF or on paper, and what somebody was given stays as it was. A timer runs in sight on every page, and your hours stand against the budget of each project, in a table by week, and in a report to print or to save as a spreadsheet. Your boards from Planfile and your hours from Time can be brought in; the pages for boards are still to come.
 
 Time can be tracked from the command line as well:
 

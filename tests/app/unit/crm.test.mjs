@@ -87,7 +87,7 @@ const spent = store.tx('Time', (tx) => tx.create('time', { project: site, projec
 addNote(store, { type: 'customer', id: smith }, { text: 'Anna is moving house' }, time.now)
 const old = addContact(store, { id: smith }, { name: 'Bertha Former', phone: '555 77' })
 store.tx('Delete contact', (tx) => tx.remove(old))
-t.eq(tracesOf(store, smith), { projects: 2, contacts: 1, notes: 1, projectNotes: 3, times: 1 }, 'what a client leaves behind can be said before')
+t.eq(tracesOf(store, smith), { projects: 2, contacts: 1, notes: 1, projectNotes: 3, times: 1, sent: 0 }, 'what a client leaves behind can be said before')
 const text = () => serializeData(store.data())
 const dropped = addLead(store, { name: 'Bakery flyer', client: { id: smith }, asked: 'For the opening' })
 addNote(store, { type: 'project', id: dropped }, { text: 'Ask Bertha about paper' }, time.now)

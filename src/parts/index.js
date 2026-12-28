@@ -2,6 +2,7 @@
 // first, because Planfile writes them first and puts the types it does not know after them, as Time does.
 import { BOARD } from './board.js'
 import { CRM } from './crm.js'
+import { PAPER } from './paper.js'
 import { TIME } from './time.js'
 
 // Here a person counts by cards and by time entries. The skeleton adds up all that is counted and takes the word of
@@ -13,4 +14,4 @@ const TOGETHER = Object.freeze({ name: 'together', counted: ['entry', 'card', 't
 // pages.
 const CLIENT = Object.freeze({ ...TIME.words, customer: { one: 'client', many: 'clients' } })
 
-export const PARTS = Object.freeze([{ ...BOARD, counted: [] }, { ...TIME, counted: [], words: CLIENT }, CRM, TOGETHER])
+export const PARTS = Object.freeze([{ ...BOARD, counted: [] }, { ...TIME, counted: [], words: CLIENT }, CRM, PAPER, TOGETHER])

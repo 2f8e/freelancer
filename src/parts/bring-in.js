@@ -18,6 +18,7 @@ import { fillMissing, normaliseData } from '../core/normalise.js'
 import { canonRecord, valueOf } from '../core/record.js'
 import { SCHEMA } from '../core/version.js'
 import { CRM } from './crm.js'
+import { PAPER } from './paper.js'
 
 const DAY_MS = 86400000
 const DETAILS = Object.keys(CRM.adds.customer)
@@ -26,7 +27,7 @@ const byOrder = (a, b) => (a.pos < b.pos ? -1 : a.pos > b.pos ? 1 : a.id < b.id 
 const wsOf = (records) => records.find((rec) => rec.id === 'ws') || { id: 'ws', type: 'workspace' }
 const currencyOf = (ws) => valueOf(ws, 'currency') || 'USD'
 /** Is there an amount among these records? Without one, the currency of a file means nothing yet. */
-const hasMoney = (records) => records.some((rec) => ['customer', 'project', 'time'].includes(rec.type) && ['rate', 'price', 'expected'].some((field) => typeof rec[field] === 'number'))
+const hasMoney = (records) => records.some((rec) => ['customer', 'project', 'time', 'line'].includes(rec.type) && ['rate', 'price', 'expected'].some((field) => typeof rec[field] === 'number'))
 
 /** The other file: { app, data }. `app`: which app it holds, null for Planfile and for the data alone. */
 export function readOther(text, now) {
@@ -56,6 +57,7 @@ export function readOther(text, now) {
  *   currency         { theirs, ours } when both count money and not in the same one, else null
  *   takesCurrency    the currency this workspace would take over, having no amounts of its own, or null
  *   takesName        the name it would take over, having none and nothing in it, or null
+ *   business         what the other one has on its papers, for a workspace with nothing in it
  *   unread           entries of the other file that no app could read. They stay behind, in that file
  *   expiring         archived cards that this workspace would soon delete, by its own rule
  */
@@ -88,6 +90,7 @@ export function planOf(store, { app, data }, now) {
     currency: a !== b && paid && theyPaid ? { theirs: b, ours: a } : null,
     takesCurrency: a !== b && !paid && theyPaid ? b : null,
     takesName: here.length === 0 && !valueOf(ws, 'name') ? valueOf(otherWs, 'name') || null : null,
+    business: here.length === 0 ? Object.fromEntries(Object.keys(PAPER.workspace).filter((field) => otherWs[field] !== undefined && otherWs[field] !== null).map((field) => [field, otherWs[field]])) : {},
     unread: Array.isArray(data.quarantine) ? data.quarantine.length : 0,
     expiring: days > 0 ? fresh.filter((rec) => rec.type === 'card' && rec.archived === true && Date.parse(rec.archivedAt) < now - days * DAY_MS).length : 0,
   }
@@ -138,12 +141,14 @@ export function bringIn(store, plan, choice) {
     if (cards.length > 0 && top !== valueOf(t.get('ws'), 'cardSeq')) ws.cardSeq = top
     if (plan.takesCurrency) ws.currency = plan.takesCurrency
     if (plan.takesName) ws.name = plan.takesName
+    // What stands on papers comes along where this workspace says nothing of it yet.
+    for (const [field, value] of Object.entries(plan.business)) if (valueOf(t.get('ws'), field) === null) ws[field] = value
     t.update('ws', ws)
     return ids.length
   })
 }
 
-const WORDS = [['board', 'board', 'boards'], ['card', 'card', 'cards'], ['customer', 'client', 'clients'], ['contact', 'contact', 'contacts'], ['project', 'project', 'projects'], ['activity', 'note or follow-up', 'notes and follow-ups'], ['time', 'time entry', 'time entries']]
+const WORDS = [['board', 'board', 'boards'], ['card', 'card', 'cards'], ['customer', 'client', 'clients'], ['contact', 'contact', 'contacts'], ['project', 'project', 'projects'], ['document', 'spec or quote', 'specs and quotes'], ['activity', 'note or follow-up', 'notes and follow-ups'], ['time', 'time entry', 'time entries']]
 /** What comes, in words: ["2 boards", "14 cards", …]. Lists, checklists and the like are what those are made of. */
 export function wordsOf(plan, choice) {
   const all = coming(plan, choice)

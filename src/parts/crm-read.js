@@ -1,6 +1,7 @@
 // What the pages read from clients and projects. Pure, and nothing here is stored: it is worked out from the records each
 // time, so it can never contradict them. `now` is handed in.
 import { stampTime } from '../core/clock.js'
+import { standOf, unanswered } from './paper-read.js'
 import { dayOf } from './time-count.js'
 
 const has = (x) => x !== null && x !== undefined
@@ -84,7 +85,8 @@ export function lastTouch(store, project) {
 /**
  * What needs somebody today:
  *   due      follow-ups for today or before, the oldest first
- *   quiet    leads that nothing is planned for, the longest quiet first: they are the ones that get forgotten
+ *   quotes   quotes without an answer for a week, or whose last day is over, unless a follow-up is planned
+ *   quiet    leads that nothing is planned for and that no quote is out for, the longest quiet first: they are the ones that get forgotten
  *   coming   follow-ups of the seven days after, and those without a day
  */
 export function needsYou(store, now) {
@@ -93,15 +95,17 @@ export function needsYou(store, now) {
   const open = store.list('activity').filter((rec) => isOpenFollowUp(store, rec)).sort(byDue(store))
   const day = (rec) => store.value(rec, 'due')
   const planned = new Set(open.map((rec) => store.value(rec, 'project')))
+  const asked = new Set(store.list('document').filter((rec) => store.value(rec, 'kind') === 'quote' && ['out', 'late'].includes(standOf(store, rec, today).now)).map((rec) => store.value(rec, 'project')))
   return {
+    quotes: unanswered(store, today).filter(({ doc }) => !planned.has(store.value(doc, 'project'))),
     due: open.filter((rec) => has(day(rec)) && day(rec) <= today),
-    quiet: projectsIn(store, 'lead').filter((rec) => !planned.has(rec.id)).map((rec) => ({ rec, last: lastTouch(store, rec) })).sort((a, b) => byText(a.last, b.last)).map((one) => one.rec),
+    quiet: projectsIn(store, 'lead').filter((rec) => !planned.has(rec.id) && !asked.has(rec.id)).map((rec) => ({ rec, last: lastTouch(store, rec) })).sort((a, b) => byText(a.last, b.last)).map((one) => one.rec),
     coming: open.filter((rec) => !has(day(rec)) || (day(rec) > today && day(rec) <= week)),
   }
 }
 export function needsCount(store, now) {
-  const { due, quiet } = needsYou(store, now)
-  return due.length + quiet.length
+  const { due, quiet, quotes } = needsYou(store, now)
+  return due.length + quiet.length + quotes.length
 }
 
 /** What deleting a client would leave behind and take along, so that it can be said before. */
@@ -111,6 +115,7 @@ export function tracesOf(store, clientId) {
   return {
     projects: projects.length,
     contacts: contactsOf(store, clientId).length,
+    sent: store.list('version').filter((rec) => store.value(rec, 'customer') === clientId || ids.has(store.value(rec, 'project'))).length,
     notes: store.list('activity', { where: { customer: clientId } }).length,
     projectNotes: store.list('activity').filter((rec) => ids.has(store.value(rec, 'project'))).length,
     times: store.list('time').filter((rec) => ids.has(store.value(rec, 'project'))).length,

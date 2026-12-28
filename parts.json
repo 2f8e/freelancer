@@ -2,7 +2,7 @@
  "takes": {
   "board": {
    "from": "skeleton",
-   "version": "2026.12.13",
+   "version": "2026.12.18",
    "files": {
     "src/parts/board.js": "079bc173206b84c0a18ab85d5c2bc23685cb80f80d7f3820543378b402e9c4fd"
    }
@@ -26,13 +26,13 @@
     "src/parts/time-count.js": "cc900d955c328d624b2c6a09c0128c3861810e4fcb4571d556b42ccd2bd02ad5",
     "src/parts/time-days.js": "8a2d540c5679c9521e399f5cc5e4d282d3da93fba4d2318358dcfcce16a6449b",
     "src/parts/time-report.js": "903e2dd606a0fe9b9d0550f946e6144643b94de0e9867f858e029413cc75abb2",
-    "src/parts/time-words.js": "00faa65fd7de1b19c38c9d465b995a8c7f9dd8dddeaf24c474007384bed0ad93",
+    "src/parts/time-words.js": "a1bb2bdc86ce9f918f408c293a1cedefb77917d54aace9f2c9a32602ff98c3a7",
     "src/parts/time.js": "13d4cb9738750dc6ef33f7058602f3dfe7165768cc859c8375e6785d4144b611",
     "tests/app/browser/time.test.mjs": "62bcda71ff383c0588c1335e56d867c95f9618d14c64bb04d080cc359e03d072",
     "tests/app/lib.mjs": "1c88ef69b0e31d04ecfdceab77970e3359bac2efd00120319765e7db437262c2",
     "tests/app/unit/actions.test.mjs": "e751ce9fde30eca986b3b4607816904c3ff4507a89000dba2556ade147e7727d",
     "tests/app/unit/commands.test.mjs": "f9a840bc20f67c7099bd6d29cf9dfa8ec65c5487edf15124054d1d4116126eaf",
-    "tests/app/unit/count.test.mjs": "0998260439f7c6637deee3a83f0f03fdd3a1d5ae1e2ae958ef79d793ebd938c3",
+    "tests/app/unit/count.test.mjs": "d09b1534f965fa2d75496bc646c277a17984ec1dd6226c3c819564d422db9399",
     "tests/app/unit/days.test.mjs": "9b35d4cee3928915cbd363b479ff315c48eabf13996fec74a0bc252757a3e010",
     "tests/app/unit/merge.test.mjs": "2b30ac2c4183d21edf03c2efec63dbe6cd9aec8974e0f9130dd91e2e276b7a2c",
     "tests/app/unit/shared.test.mjs": "c1f8010da75c5ade9a9cd62eab0a6e85b573a170a95a9faf2bd8a68123aa1f4c"

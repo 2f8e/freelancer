@@ -9,6 +9,7 @@ import { dueState, followWords, pathOf } from './common.js'
 import { finishFollowUp, openNote } from './feed.js'
 import { newClient, newFollowUp, newLead, newProject } from './make.js'
 import { count, todayOf } from './time-common.js'
+import { paperRow } from './paper-list.js'
 import { mountTimeToday } from './time-today.js'
 
 export function mountToday(ctx) {
@@ -40,13 +41,14 @@ export function mountToday(ctx) {
     }
   }
   /** Nothing is in the file yet: the first steps are all there is to show. */
-  const isNew = () => ['customer', 'project', 'activity', 'board', 'card', 'time'].every((type) => store.list(type).length === 0)
+  const isNew = () => ['customer', 'project', 'activity', 'document', 'board', 'card', 'time'].every((type) => store.list(type).length === 0)
   const list = createList(ctx, { // what is needed first; when that is nothing, it is said in few words, and the time follows
     test: 'needs',
     read() {
-      const { due, quiet, coming } = needsYou(store, ctx.now())
+      const { due, quiet, quotes, coming } = needsYou(store, ctx.now())
       return { groups: [
         { id: 'due', title: 'Follow-ups', rows: due.map(followRow) },
+        { id: 'quotes', title: 'Quotes without an answer', rows: quotes.map(({ doc }) => ({ ...paperRow(ctx, doc), act: store.get(store.value(doc, 'project') || '-') ? { label: 'Plan a follow-up', run: () => newFollowUp(ctx, { type: 'project', id: store.value(doc, 'project') }) } : null })) },
         { id: 'quiet', title: 'Leads without a next step', rows: quiet.map(quietRow) },
         { id: 'coming', title: 'Coming up', rows: coming.map(followRow) },
       ] }
@@ -55,7 +57,7 @@ export function mountToday(ctx) {
       const began = !isNew()
       const [lead, client, project] = [{ label: 'New lead', test: 'today-new-lead', icon: 'plus', run: () => newLead(ctx) }, { label: 'New client', test: 'today-client', run: () => newClient(ctx) }, { label: 'New project', test: 'today-project', run: () => newProject(ctx) }]
       return began
-        ? { title: 'Nothing needs you today', text: 'Follow-ups stand here when their day has come, and leads that nothing is planned for.', actions: [{ label: 'Plan a follow-up', test: 'today-follow', icon: 'plus', run: () => newFollowUp(ctx) }] }
+        ? { title: 'Nothing needs you today', text: 'Here stand follow-ups when their day has come, leads that nothing is planned for, and quotes that nobody answered.', actions: [{ label: 'Plan a follow-up', test: 'today-follow', icon: 'plus', run: () => newFollowUp(ctx) }] }
         : { title: 'Begin with the work you have', text: 'A lead is work somebody asked about, a project is agreed. Or bring in a file of Planfile or Time.', actions: [lead, project, client, { label: 'Bring in a file\u2026', test: 'today-bring', icon: 'folder', run: () => openBringIn(ctx) }] }
     },
   })

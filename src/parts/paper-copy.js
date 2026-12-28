@@ -1,0 +1,129 @@
+// All that stands on a paper, as plain data: what a version keeps for ever, and what the preview of a draft is drawn
+// from (paper-layout.js draws `paper`). Pure. What is in a copy is words and numbers, never a link to a record, so a
+// client who moves, a rate that changes or a project that is deleted does not touch what somebody was sent.
+import { paperDay, paperHours, paperMoney, quantityWords, rateWords, taxOf, timesHours, timesQuantity } from './paper-words.js'
+import { addDays } from './time-days.js'
+
+export const KIND = Object.freeze({ spec: 'Spec', quote: 'Quote', invoice: 'Invoice', credit: 'Credit note' })
+export const QUOTE_DAYS = 30
+const lines = (text) => String(text || '').split('\n').map((line) => line.trim()).filter(Boolean)
+const rec = (store, id, type) => {
+  const one = id ? store.get(id) : undefined
+  return one && one.type === type ? one : null
+}
+const ws = (store, field) => (store.get('ws') ? store.value(store.get('ws'), field) : null)
+
+/** The name on papers: that of the business, else that of the workspace, else ''. */
+export const businessName = (store) => ws(store, 'business') || ws(store, 'name') || ''
+export const titleOfPaper = (store, doc) => store.value(doc, 'title') || (rec(store, store.value(doc, 'project'), 'project') ? store.value(rec(store, store.value(doc, 'project'), 'project'), 'name') : '') || ''
+/** Whom a paper is for: the client it names, else that of its project, else null. */
+export function clientOf(store, doc) {
+  const project = rec(store, store.value(doc, 'project'), 'project')
+  return rec(store, store.value(doc, 'customer'), 'customer') || (project && rec(store, store.value(project, 'customer'), 'customer')) || null
+}
+/** Who of them it goes to: the person the paper or its project names, else the first one, else null. */
+export function contactFor(store, doc) {
+  const client = clientOf(store, doc)
+  const project = rec(store, store.value(doc, 'project'), 'project')
+  const all = client ? store.children(client.id, 'contact') : []
+  const wanted = store.value(doc, 'contact') || (project && store.value(project, 'contact'))
+  return all.find((one) => one.id === wanted) || all[0] || null
+}
+/** The name of that person, else of the client, else ''. */
+export const toWhom = (store, doc) => [contactFor(store, doc), clientOf(store, doc)].map((one) => (one && store.value(one, 'name')) || '').find(Boolean) || ''
+/** The day a quote is valid until: the one written down, else so many days after the day on it. */
+export const validUntil = (store, doc, today) => store.value(doc, 'until') || addDays(store.value(doc, 'day') || today, ws(store, 'quoteDays') ?? QUOTE_DAYS)
+
+/** An item with what it comes to: { id, text, detail, minutes, quantity, unit, price, optional, sum } \u2014 sum is null without a price. */
+export function itemOf(store, line, hourly) {
+  const v = (field) => store.value(line, field)
+  const [price, quantity, minutes] = [v('price'), v('quantity'), v('minutes')]
+  const sum = price === null ? null : hourly ? (minutes === null ? null : timesHours(price, minutes)) : timesQuantity(price, quantity)
+  return { id: line.id, text: v('text') || '', detail: v('detail') || '', minutes, quantity, unit: v('unit'), price, optional: v('optional') === true, sum }
+}
+/** What the items come to: { net, tax, total, minutes, optional }. An optional one is not in the sum. */
+export function totalsOf(items, taxRate) {
+  const add = (list, field) => list.reduce((sum, one) => sum + (one[field] || 0), 0)
+  const [firm, extra] = [items.filter((one) => !one.optional), items.filter((one) => one.optional)]
+  const net = add(firm, 'sum')
+  const tax = taxRate ? taxOf(net, taxRate) : 0
+  return { net, tax, total: net + tax, minutes: add(firm, 'minutes'), optional: add(extra, 'sum') }
+}
+
+/** The blocks of a paper without those that say nothing: an empty text, and a heading with nothing below it. */
+function filled(blocks) {
+  const said = blocks.filter((block) => block.kind === 'heading' || (block.text || '').trim() || (block.detail || '').trim())
+  return said.filter((block, i) => block.kind !== 'heading' || ((block.text || '').trim() && said[i + 1] && said[i + 1].kind !== 'heading'))
+}
+
+/**
+ * The copy of a paper as it is now. `today`: the day it is given out, when it says no other. `number`: which version it
+ * would be; null for a draft, which says so.
+ * → { size, currency, billing, day, until, taxRate, items, totals, to: { name, contact, email }, paper }
+ */
+export function copyOf(store, doc, { today, number = null }) {
+  const kind = store.value(doc, 'kind')
+  const quote = kind === 'quote'
+  const hourly = quote && store.value(doc, 'billing') === 'hourly'
+  const currency = ws(store, 'currency') || 'USD'
+  const project = rec(store, store.value(doc, 'project'), 'project')
+  const client = clientOf(store, doc)
+  const contact = contactFor(store, doc)
+  const value = (one, field) => (one ? store.value(one, field) || '' : '')
+  const taxRate = quote ? store.value(doc, 'taxRate') : null
+  const day = store.value(doc, 'day') || today
+  const until = quote ? validUntil(store, doc, today) : null
+
+  const parts = store.children(doc.id, 'line')
+  const items = parts.filter((line) => store.value(line, 'role') === 'item').map((line) => itemOf(store, line, hourly)).filter((one) => one.text.trim() || one.detail.trim() || one.sum !== null)
+  const known = new Map(items.map((one) => [one.id, one]))
+  const priced = quote && items.some((one) => one.price !== null)
+  const totals = totalsOf(items, taxRate)
+
+  const cash = (cents) => paperMoney(cents, currency)
+  const many = items.some((one) => one.quantity !== null && (one.quantity !== 100 || one.unit))
+  const columns = !priced ? [] : hourly ? ['Hours', 'Rate', 'Amount'] : many ? ['Quantity', 'Price', 'Amount'] : ['Amount']
+  const cells = (one) => {
+    const sum = one.sum === null ? '' : cash(one.sum)
+    if (!priced) return []
+    if (hourly) return [one.minutes === null ? '' : paperHours(one.minutes), one.price === null ? '' : cash(one.price), sum]
+    return many ? [one.price === null ? '' : quantityWords(one.quantity, one.unit), one.price === null ? '' : cash(one.price), sum] : [sum]
+  }
+  const blocks = filled(parts.map((line) => {
+    const role = store.value(line, 'role')
+    if (role !== 'item') return { kind: role, text: value(line, 'text') }
+    const one = known.get(line.id)
+    return one ? { kind: 'item', text: (one.text || 'Item') + (one.optional ? ' (optional)' : ''), detail: one.detail, cells: cells(one) } : { kind: 'text', text: '' }
+  }))
+  if (priced) {
+    const rows = [
+      taxRate ? { label: 'Subtotal', value: cash(totals.net) } : null,
+      taxRate ? { label: (ws(store, 'taxName') || 'Tax') + ' ' + rateWords(taxRate), value: cash(totals.tax) } : null,
+      { label: hourly ? 'Estimated total' : 'Total', value: cash(totals.total), strong: true },
+      totals.optional > 0 ? { label: 'Optional, not included', value: cash(totals.optional) } : null,
+    ]
+    const last = blocks.map((block) => block.kind).lastIndexOf('item')
+    blocks.splice(last + 1, 0, { kind: 'totals', rows: rows.filter(Boolean) })
+  }
+  if (quote) blocks.push({ kind: 'sign', labels: ['Accepted by', 'Date'] })
+
+  const name = businessName(store)
+  const title = titleOfPaper(store, doc)
+  const reach = [ws(store, 'email'), ws(store, 'phone')].filter(Boolean).join(' \u00b7 ')
+  return {
+    size: ws(store, 'paperSize') || 'letter', currency, billing: hourly ? 'hourly' : 'fixed', day, until, taxRate, items, totals,
+    to: { name: value(client, 'name'), contact: value(contact, 'name'), email: value(contact, 'email') || value(client, 'email') },
+    paper: {
+      title: KIND[kind],
+      mark: number === null ? 'Draft' : number > 1 ? 'Version ' + number : null,
+      from: { name, lines: [...lines(ws(store, 'address')), reach, ws(store, 'website'), ws(store, 'taxNumber')].filter(Boolean) },
+      to: { label: 'For', name: value(client, 'name') || value(contact, 'name'), lines: [value(client, 'name') && value(contact, 'name') !== value(client, 'name') ? value(contact, 'name') : '', ...lines(value(client, 'address'))].filter(Boolean) },
+      facts: [['Date', paperDay(day)], quote && ['Valid until', paperDay(until)]].filter(Boolean),
+      subject: title,
+      columns, blocks,
+      foot: [name, KIND[kind], title].filter(Boolean).join(' \u00b7 '),
+    },
+  }
+}
+/** What a paper says, apart from its day and who writes to whom: two copies that agree in this are the same offer. */
+export const saysOf = (copy) => JSON.stringify([copy.paper.subject, copy.billing, copy.taxRate, copy.paper.blocks])

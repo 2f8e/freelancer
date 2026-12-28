@@ -84,7 +84,7 @@ const menu = async () => {
   await settled(page)
   t.eq([await n(page, 'customer'), await page.evaluate(() => window.planfile.store.get('p_9').customer), await n(page, 'time')], [1, 'r_1', 3], 'and the project is that customer\u2019s')
   await page.keyboard.press('Control+z')
-  t.eq([await n(page, 'time'), await n(page, 'project')], [2, 1], 'Ctrl+Z takes it back as one step')
+  t.eq([await n(page, 'time'), await n(page, 'project')], [2, 2], 'Ctrl+Z takes it back as one step')
 
   await T('bring-card-file').setInputFiles(asFile('copy.html', sampleFile(b.html).replace(/"docId":"[^"]+"/, '"docId":"' + (await page.evaluate(() => window.planfile.store.docId)) + '"')))
   await page.waitForSelector(q('bring-merge'))

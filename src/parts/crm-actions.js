@@ -113,19 +113,22 @@ const blank = (rec) => Object.fromEntries(Object.entries(TYPES[rec.type].fields)
 
 /**
  * Delete a client, with the contacts and what was written down about them. Their projects stay without a client, unless
- * `projects` is true. The time spent always stays.
+ * `projects` is true. The time spent always stays, and so do the papers they were sent.
  * `erase`: somebody asked to be removed. A record that is only deleted is kept for some months, to be brought back. This
- * empties it first, and takes the name out of the time spent. Undo works until the page is closed, and then nothing
+ * empties it first, also the papers they were sent, and takes the name out of the time spent. Undo works until the page is closed, and then nothing
  * in this file knows it. Copies of the file elsewhere are not reached: the page says which there may be
  */
 export function removeClient(store, id, { projects = false, erase = false } = {}) {
   live(store, id, 'customer')
   const theirs = store.list('project', { where: { customer: id } })
   const ids = new Set(theirs.map((rec) => rec.id))
+  const papersOf = (project) => store.list('document', { where: { project } }).flatMap((doc) => [doc, ...store.children(doc.id, 'line')])
+  const sent = store.list('version').filter((rec) => rec.customer === id || ids.has(rec.project)) // complete copies, with name and address
   const gone = [
     ...store.children(id, 'contact'),
     ...store.list('activity').filter((rec) => store.value(rec, 'customer') === id || (projects && ids.has(store.value(rec, 'project')))),
-    ...(projects ? theirs.concat(theirs.flatMap((rec) => store.children(rec.id, 'task'))) : []),
+    ...(projects ? theirs.concat(theirs.flatMap((rec) => [...store.children(rec.id, 'task'), ...papersOf(rec.id)])) : []),
+    ...(erase ? sent : []),
   ]
   store.tx(erase ? 'Erase client' : 'Delete client', (t) => {
     if (erase) {
@@ -133,7 +136,10 @@ export function removeClient(store, id, { projects = false, erase = false } = {}
       const was = (type, fits) => store.list(type, { deleted: true, orphans: true }).filter((rec) => rec.deleted === true && fits(rec))
       const oldWork = was('project', (rec) => rec.customer === id)
       const work = new Set([...oldWork.map((rec) => rec.id), ...(projects ? ids : [])])
-      const old = [...oldWork, ...was('contact', (rec) => rec.customer === id), ...was('activity', (rec) => rec.customer === id || work.has(rec.project)), ...was('task', (rec) => work.has(rec.project))]
+      const old = [...oldWork, ...was('contact', (rec) => rec.customer === id), ...was('activity', (rec) => rec.customer === id || work.has(rec.project)), ...was('task', (rec) => work.has(rec.project)), ...was('version', (rec) => rec.customer === id || work.has(rec.project))]
+      const papers = was('document', (rec) => rec.customer === id || work.has(rec.project))
+      const sheets = new Set(papers.map((rec) => rec.id))
+      old.push(...papers, ...was('line', (rec) => sheets.has(rec.document)))
       for (const rec of old) t.restore(rec.id)
       for (const rec of old) t.update(rec.id, blank(rec))
       for (const rec of old.reverse()) t.remove(rec.id)
@@ -150,6 +156,7 @@ export function removeClient(store, id, { projects = false, erase = false } = {}
         if (dead) t.remove(rec.id)
       }
     }
+    if (erase) for (const rec of sent) t.remove(rec.id)
     if (projects) for (const rec of theirs) t.remove(rec.id)
     else for (const rec of theirs) t.update(rec.id, { customer: null, contact: null })
     t.remove(id)

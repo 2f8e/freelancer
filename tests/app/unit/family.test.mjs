@@ -22,7 +22,7 @@ const apply = (files, name, ops) => {
   if (got.code !== 0) throw new Error(got.out)
 }
 
-t.eq(TYPE_ORDER, ['workspace', 'member', 'label', 'sprint', 'board', 'list', 'card', 'check', 'comment', 'link', 'view', 'customer', 'project', 'task', 'time', 'activity', 'contact'], 'the types of the board come first, then those of Time, then its own, each by name: the order in which Time writes them')
+t.eq(TYPE_ORDER, ['workspace', 'member', 'label', 'sprint', 'board', 'list', 'card', 'check', 'comment', 'link', 'view', 'customer', 'project', 'task', 'time', 'activity', 'contact', 'document', 'line', 'version'], 'the types of the board come first, then those of Time, then its own, each by name: the order in which Time writes them')
 t.eq([null, 'time', 'freelancer'].map((app) => extractParts(as(app, mine)).app), [null, 'time', 'freelancer'], 'a file says which app it holds')
 
 // ---- a file of another member ----
@@ -84,6 +84,6 @@ for (const app of [null, 'time']) {
 t.eq([COUNTED.includes('card'), COUNTED.includes('time'), countMine(7), countMine(1)], [true, true, '7 entries', '1 entry'], 'cards and time are counted together, and the sum is not called cards')
 {
   const out = tool({ w: mine }, ['export', 'w', '--md']).out
-  t.eq(out.split('\n').filter((line) => line !== ''), ['# Sample', '## Relaunch', '### To do', '- [ ] #1 Start page', '  - [ ] Find a photo', '- [ ] #2 About page', '## Projects', '### Website', '- Writing'], 'the outline has the boards and the projects')
+  t.eq(out.split('\n').filter((line) => line !== ''), ['# Sample', '## Relaunch', '### To do', '- [ ] #1 Start page', '  - [ ] Find a photo', '- [ ] #2 About page', '## Projects', '### Website', '- Writing', '### Shop'], 'the outline has the boards and the projects')
 }
 t.done()

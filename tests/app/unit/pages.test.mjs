@@ -8,10 +8,10 @@ import { suite } from '../../lib/assert.mjs'
 
 const t = suite('pages')
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'src', 'pages')
-/** What a page would build its own of, and who may: bring-in.js is a window that leads through steps, feed.js is the piece "Activity", time-week.js the screen "Week". */
+/** What a page would build its own of, and who may: bring-in.js is a window that leads through steps, feed.js is the piece "Activity", paper-edit.js the piece "Blocks", time-week.js the screen "Week". */
 const OWN = [
   ['a window', /\bsheetFrame\b|\blayers\s*\.\s*(sheet|open)\b|\.sheet\s*\(/, ['bring-in.js']],
-  ['a list', /\bcreateRows\b|\bh\(\s*'(ul|ol|table|li)'/, ['feed.js', 'bring-in.js', 'time-week.js']],
+  ['a list', /\bcreateRows\b|\bh\(\s*'(ul|ol|table|li)'/, ['feed.js', 'bring-in.js', 'time-week.js', 'paper-edit.js']],
   ['tabs or a record page', /role:\s*'tab|'pf-step|'pf-record/, []],
   ['a page of its own', /'pf-page'/, ['today.js', 'time-week.js']],
 ]

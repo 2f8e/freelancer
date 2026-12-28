@@ -1,0 +1,233 @@
+// What changes papers. Each function is one step of undo, but for giving one out: that is final (docs/app/DESIGN.md,
+// section 6). A mistake is refused with a PlanfileError before anything is changed. `now` and `today` are handed in.
+import { PlanfileError } from '../core/errors.js'
+import { clientOf, copyOf, itemOf, titleOfPaper } from './paper-copy.js'
+import { LAYOUT } from './paper-layout.js'
+import { linesOf, missingIn, papersIn, standOf, versionsOf } from './paper-read.js'
+
+const refuse = (message, info) => new PlanfileError('E_VALIDATION', message, info)
+const live = (store, id, type) => {
+  const rec = store.get(id)
+  if (!rec || rec.type !== type) throw new PlanfileError('E_NOT_FOUND', 'it is not there any more', { id })
+  return rec
+}
+const ws = (store, field) => (store.get('ws') ? store.value(store.get('ws'), field) : null)
+
+/** What a spec begins with: a page to fill in. Headings nothing is written below do not come onto the paper. */
+export const TEMPLATE = Object.freeze([
+  ['heading', 'Goal'], ['text', null], ['heading', 'What you get'], ['item', null], ['heading', 'Not included'], ['text', null],
+  ['heading', 'What I need from you'], ['text', null], ['heading', 'When'], ['text', null],
+])
+const LINE = ['role', 'text', 'detail', 'quantity', 'unit', 'price', 'minutes', 'optional']
+const fieldsOf = (store, line, names) => Object.fromEntries(names.map((name) => [name, store.value(line, name)]))
+
+/** The rate an hour of a project costs: its own, else the usual one of its client, else null. */
+function rateFor(store, project) {
+  const own = project ? store.value(project, 'rate') : null
+  const client = project && store.value(project, 'customer') ? store.get(store.value(project, 'customer')) : null
+  return own !== null ? own : client ? store.value(client, 'rate') : null
+}
+
+/** Where a new paper belongs: a project that is there, or a new lead with the name `create`, for `client` as from a picker. Whom it is for is known by the project. */
+function place(t, store, { project, client }) {
+  if (!project) throw refuse('a paper belongs to a project')
+  if (project.id) return { project: project.id, title: store.value(live(store, project.id, 'project'), 'name') }
+  const customer = !client ? null : client.create ? t.create('customer', { name: client.create }) : client.id
+  return { project: t.create('project', { name: project.create, customer, state: 'lead' }), title: project.create }
+}
+
+/** A new spec, from the template. → its id */
+export function addSpec(store, where) {
+  return store.tx('New spec', (t) => {
+    const id = t.create('document', { kind: 'spec', ...place(t, store, where) })
+    for (const [role, text] of TEMPLATE) t.create('line', { document: id, role, text })
+    return id
+  })
+}
+
+/**
+ * A new quote. `from`: a spec or a quote of the project, whose items come along, each knowing where it is from. From a
+ * spec the items become lines to put a price on; from a quote everything comes. → its id
+ */
+export function addQuote(store, { from = null, billing = null, ...where }) {
+  const source = from ? live(store, from, 'document') : null
+  const isQuote = !!source && store.value(source, 'kind') === 'quote'
+  const at = source ? { project: { id: store.value(source, 'project') } } : where
+  const known = at.project && at.project.id ? store.get(at.project.id) : null
+  const way = billing || (source && isQuote ? store.value(source, 'billing') : known && store.value(known, 'billing') === 'hourly' && store.value(known, 'rate') !== null ? 'hourly' : 'fixed')
+  return store.tx('New quote', (t) => {
+    const { project, title } = place(t, store, at)
+    const id = t.create('document', { kind: 'quote', project, from, billing: way, title: (source && store.value(source, 'title')) || title, contact: source ? store.value(source, 'contact') : null, taxRate: isQuote ? store.value(source, 'taxRate') : ws(store, 'taxRate') })
+    const rate = way === 'hourly' ? rateFor(store, known) : null
+    const lines = source ? linesOf(store, source.id).filter((line) => isQuote || (store.value(line, 'role') === 'item' && store.value(line, 'text'))) : []
+    for (const line of lines) {
+      const fields = fieldsOf(store, line, LINE)
+      if (fields.role === 'item' && fields.price === null) fields.price = rate
+      t.create('line', { ...fields, document: id, from: line.id })
+    }
+    if (!lines.some((line) => store.value(line, 'role') === 'item')) t.create('line', { document: id, role: 'item', price: rate })
+    if (!isQuote && ws(store, 'quoteTerms')) {
+      t.create('line', { document: id, role: 'heading', text: 'Terms' })
+      t.create('line', { document: id, role: 'text', text: ws(store, 'quoteTerms') })
+    }
+    return id
+  })
+}
+
+/** A new block, after the line `after`, else at the end; an item below the last one there is, so that the terms stay at the end. An item of a quote by the hour begins with its rate. → its id */
+export function addLine(store, docId, role, after = null) {
+  const doc = live(store, docId, 'document')
+  const hourly = store.value(doc, 'billing') === 'hourly' && store.value(doc, 'kind') === 'quote'
+  const items = linesOf(store, docId).filter((line) => store.value(line, 'role') === 'item')
+  const last = items[items.length - 1]
+  const project = store.get(store.value(doc, 'project') || '-')
+  const price = role === 'item' && hourly ? (last ? store.value(last, 'price') : rateFor(store, project)) : null
+  return store.tx({ item: 'Add item', heading: 'Add heading', text: 'Add text' }[role], (t) => {
+    const id = t.create('line', { document: docId, role, price })
+    const above = after || (role === 'item' && last ? last.id : null)
+    if (above) t.move(id, { after: above })
+    return id
+  })
+}
+export function removeLine(store, id) {
+  live(store, id, 'line')
+  store.tx('Delete ' + (store.value(store.get(id), 'role') === 'text' ? 'text' : store.value(store.get(id), 'role')), (t) => t.remove(id))
+}
+/** One place up (-1) or down (1). → whether there was one */
+export function moveLine(store, id, by) {
+  const line = live(store, id, 'line')
+  const all = linesOf(store, line.document)
+  const other = all[all.findIndex((one) => one.id === id) + by]
+  if (!other) return false
+  store.tx('Move ' + store.value(line, 'role'), (t) => t.move(id, by < 0 ? { before: other.id } : { after: other.id }))
+  return true
+}
+/**
+ * Whether a quote has a price for each item or is counted by the hour. A price is never taken for a rate: by the hour an
+ * item gets the rate of the project, or without one what its price and its hours come to; and back, what its hours cost.
+ * → whether an item has another price now
+ */
+export function setWay(store, docId, billing) {
+  const doc = live(store, docId, 'document')
+  if (store.value(doc, 'billing') === billing) return false
+  const rate = rateFor(store, store.get(store.value(doc, 'project') || '-'))
+  let other = false
+  store.tx('Change way of billing', (t) => {
+    t.update(docId, { billing })
+    for (const line of linesOf(store, docId)) {
+      if (store.value(line, 'role') !== 'item') continue
+      const now = itemOf(store, line, billing !== 'hourly')
+      const price = billing !== 'hourly' ? now.sum : rate !== null ? rate : now.sum !== null && now.minutes ? Math.round((now.sum * 60) / now.minutes) : null
+      if (now.price !== null) other = true
+      t.update(line.id, { price, quantity: null, unit: null })
+    }
+  })
+  return other
+}
+export function removePaper(store, id) {
+  live(store, id, 'document')
+  store.tx('Delete ' + (store.value(store.get(id), 'kind') === 'spec' ? 'spec' : 'quote'), (t) => t.remove(id))
+}
+
+/**
+ * Give a paper out: a version is made, a complete copy that stays as it is. What was done to the paper until now can no
+ * longer be undone. → the id of the version
+ */
+export function giveOut(store, docId, { today, now }) {
+  const doc = live(store, docId, 'document')
+  const [missing] = missingIn(store, doc)
+  if (missing) throw refuse(missing.words)
+  const all = versionsOf(store, docId)
+  const number = all.reduce((most, one) => Math.max(most, store.value(one, 'number') || 0), 0) + 1
+  const copy = copyOf(store, doc, { today, number })
+  const kind = store.value(doc, 'kind')
+  return store.tx('Give out ' + kind, (t) => {
+    // A new version asks anew: what was said about an older one stands in the activity
+    if (store.value(doc, 'answer') === 'declined') t.update(docId, { answer: 'none', answerDay: null, answered: null })
+    return t.create('version', { document: docId, kind, number, at: new Date(now).toISOString(), title: titleOfPaper(store, doc), customer: (clientOf(store, doc) || {}).id || null, project: store.value(doc, 'project'), layout: LAYOUT, copy })
+  }, { final: [docId, ...linesOf(store, docId).map((line) => line.id)] })
+}
+
+/** Somebody said yes to a spec. Nothing else follows from it. */
+export function agreeSpec(store, docId, today) {
+  const { last } = standOf(store, live(store, docId, 'document'), today)
+  if (!last) throw refuse('nobody has it yet')
+  store.tx('Spec agreed', (t) => t.update(docId, { answer: 'accepted', answerDay: today, answered: last.id }))
+}
+export function declinePaper(store, docId, today) {
+  const { last } = standOf(store, live(store, docId, 'document'), today)
+  if (!last) throw refuse('nobody has it yet')
+  store.tx('Quote declined', (t) => t.update(docId, { answer: 'declined', answerDay: today, answered: last.id }))
+}
+/** The answer was a mistake. What came of it, such as tasks, stays: it may have been worked on. */
+export function takeAnswerBack(store, docId) {
+  live(store, docId, 'document')
+  store.tx('Take the answer back', (t) => t.update(docId, { answer: 'none', answerDay: null, answered: null }))
+}
+
+/** The id of the task that comes from a line: the same on every device, so that two that accept at once make one. */
+export const taskIdOf = (lineId) => 'a' + lineId.slice(1)
+
+/**
+ * What accepting a quote would do, to be shown and changed before: { items, picked, first, billing, price, rate, budget }.
+ * `first`: no other quote of the project was accepted. For a further one, price and time are those of the project and
+ * this one together.
+ */
+export function acceptPlan(store, docId, today, picked = null) {
+  const doc = live(store, docId, 'document')
+  const { last } = standOf(store, doc, today)
+  if (!last) return null
+  const copy = store.value(last, 'copy')
+  const ids = picked || copy.items.filter((one) => !one.optional).map((one) => one.id)
+  const items = copy.items.filter((one) => ids.includes(one.id))
+  const project = store.get(store.value(doc, 'project') || '-')
+  const others = project ? papersIn(store, project.id, 'quote').filter((one) => one.id !== docId && store.value(one, 'answer') === 'accepted') : []
+  const first = others.length === 0
+  const hourly = copy.billing === 'hourly'
+  const sum = (field) => items.reduce((all, one) => all + (one[field] || 0), 0)
+  const before = (field) => (first || !project ? 0 : store.value(project, field) || 0)
+  const rates = new Set(items.map((one) => one.price))
+  return {
+    version: last, items, first, billing: hourly ? 'hourly' : 'fixed', total: sum('sum'),
+    price: hourly ? null : before('price') + sum('sum'),
+    // One rate for the project: that of its items when they agree, else what they come to by the hour
+    rate: !hourly ? null : rates.size === 1 ? [...rates][0] : sum('minutes') ? Math.round((sum('sum') * 60) / sum('minutes')) : null,
+    budget: before('budget') + sum('minutes') || null,
+  }
+}
+
+/**
+ * A quote is accepted: its project is open, each item is a task with its estimate, and price or rate and the time it may
+ * take are set. `picked`: the ids of the items taken; `price`, `rate`, `budget`: as somebody left them in the window.
+ * → how many tasks were made
+ */
+export function acceptQuote(store, docId, { picked, billing, price = null, rate = null, budget = null, tasks = true }, today) {
+  const plan = acceptPlan(store, docId, today, picked)
+  if (!plan) throw refuse('nobody has it yet')
+  if (plan.items.length === 0) throw refuse('nothing of it was taken')
+  const doc = store.get(docId)
+  const project = store.get(store.value(doc, 'project') || '-')
+  let made = 0
+  store.tx('Quote accepted', (t) => {
+    t.update(docId, { answer: 'accepted', answerDay: today, answered: plan.version.id })
+    if (!project) return
+    t.update(project.id, { state: 'open', archived: false, lost: null, budget, billing, ...(billing === 'fixed' ? { price } : { rate }) })
+    if (!tasks) return
+    for (const one of plan.items) {
+      const id = taskIdOf(one.id)
+      const there = t.get(id, { deleted: true })
+      if (there && there.deleted === true) t.restore(id)
+      if (there) continue
+      t.create('task', { project: project.id, name: one.text || 'Item', estimate: one.minutes, billable: true }, { id })
+      made++
+    }
+  })
+  return made
+}
+
+/** A deleted paper comes back with its lines. When its project was deleted before, it stands without one. */
+export function restorePaper(store, id) {
+  const doc = store.get(id, { deleted: true })
+  if (!doc) throw new PlanfileError('E_NOT_FOUND', 'it is not there any more', { id })
+  store.tx('Bring the paper back', (t) => t.restore(id))
+}

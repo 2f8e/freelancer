@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.2
+
+Not released yet.
+
+- **Specs and quotes,** written with a preview beside them. A quote takes over the items of the spec, and an accepted quote opens the project with a task for each item, its price or rate, and its budget.
+- **Out as PDF or on paper,** made by the app itself, with your name and address on it (Settings, Business). What somebody was given is kept as a version of its own: later changes, Undo or restoring an older state do not touch it.
+- **Quotes under Finances,** by where they stand. Today shows those nobody has answered for a week, or whose last day is over.
+- Fixed prices or by the hour, quantities, optional items, tax.
+- A length can be changed in the words it is shown in, such as "16:00 h". Text fields are as high as their text. Tab goes to a field that has just appeared.
+
 ## 2026.12.1
 
 Not released yet.

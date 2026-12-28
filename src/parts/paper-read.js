@@ -1,0 +1,70 @@
+// What the pages read from papers. Pure, and nothing here is stored: whether something was sent, agreed or has run out
+// is worked out from the records each time. `today` is handed in.
+import { copyOf, itemOf, saysOf, titleOfPaper, totalsOf } from './paper-copy.js'
+import { daysBetween } from './time-days.js'
+
+const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+export const papersIn = (store, projectId, kind) => store.list('document', { where: { project: projectId } }).filter((rec) => store.value(rec, 'kind') === kind).sort((a, b) => byText(a.c, b.c))
+/** The versions of a paper, the first one first. */
+const whole = (store) => (one) => {
+  const copy = store.value(one, 'copy')
+  return !!copy && Array.isArray(copy.items) && !!copy.totals && !!copy.paper && Array.isArray(copy.paper.blocks) // a file may hold anything
+}
+export const versionsOf = (store, docId) => store.list('version', { where: { document: docId } }).filter(whole(store)).sort((a, b) => (store.value(a, 'number') || 0) - (store.value(b, 'number') || 0) || byText(a.c, b.c))
+export const linesOf = (store, docId) => store.children(docId, 'line')
+export const isHourly = (store, doc) => store.value(doc, 'kind') === 'quote' && store.value(doc, 'billing') === 'hourly'
+export const itemsOf = (store, doc) => linesOf(store, doc.id).filter((line) => store.value(line, 'role') === 'item').map((line) => itemOf(store, line, isHourly(store, doc)))
+
+/**
+ * Where a paper stands:
+ *   now       'draft', 'out' (somebody has it), 'late' (a quote whose last day is over), 'accepted' or 'declined'
+ *   versions, last   all of them, and the newest or null
+ *   answered  the version the answer is about, or null
+ *   changed   it goes on being written: what stands here is not what the last version says
+ *   until, waiting   the last day of a quote, and for how many days somebody has had it
+ */
+export function standOf(store, doc, today) {
+  const versions = versionsOf(store, doc.id)
+  const last = versions[versions.length - 1] || null
+  const answer = store.value(doc, 'answer')
+  const copy = last && store.value(last, 'copy')
+  const until = copy ? copy.until : null
+  const now = answer !== 'none' ? answer : !last ? 'draft' : until && until < today ? 'late' : 'out'
+  return {
+    now, versions, last, until,
+    answered: (answer !== 'none' && versions.find((one) => one.id === store.value(doc, 'answered'))) || null,
+    changed: !!copy && saysOf(copy) !== saysOf(copyOf(store, doc, { today })),
+    waiting: copy ? Math.max(0, daysBetween(copy.day, today)) : 0,
+  }
+}
+
+/** What a quote comes to: what somebody was sent or accepted, else what is written now. → { total, currency, hourly } or null without a price */
+export function worthOf(store, doc, stand) {
+  const held = stand.answered || stand.last
+  if (held) {
+    const copy = store.value(held, 'copy')
+    return copy.items.some((one) => one.sum !== null) ? { total: copy.totals.total, currency: copy.currency, hourly: copy.billing === 'hourly' } : null
+  }
+  const items = itemsOf(store, doc)
+  return items.some((one) => one.sum !== null) ? { total: totalsOf(items, store.value(doc, 'taxRate')).total, currency: null, hourly: isHourly(store, doc) } : null
+}
+
+/** What is missing before a paper can be given to somebody: [{ what, words }], the most important first. */
+export function missingIn(store, doc) {
+  const copy = copyOf(store, doc, { today: '2000-01-01' })
+  const quote = store.value(doc, 'kind') === 'quote'
+  const says = copy.paper.blocks.filter((block) => block.kind !== 'sign')
+  return [
+    !copy.paper.from.name && { what: 'business', words: 'Your name or that of your business is missing.' },
+    !copy.paper.to.name && { what: 'client', words: 'It does not say who it is for.' },
+    !titleOfPaper(store, doc) && { what: 'title', words: 'It has no title.' },
+    quote && copy.items.length === 0 && { what: 'items', words: 'There is nothing in the quote yet.' },
+    quote && copy.items.some((one) => one.sum === null) && { what: 'price', words: copy.items.length === 1 ? 'The item has no price.' : 'An item has no price: ' + (copy.items.find((one) => one.sum === null).text || 'no name') + '.' },
+    !quote && says.length === 0 && { what: 'text', words: 'There is nothing in it yet.' },
+  ].filter(Boolean)
+}
+
+/** Quotes somebody has had for a week without an answer, or whose last day is over, the oldest first. */
+export const unanswered = (store, today) => store.list('document').filter((doc) => store.value(doc, 'kind') === 'quote').map((doc) => ({ doc, stand: standOf(store, doc, today) })).filter(({ stand }) => stand.now === 'late' || (stand.now === 'out' && stand.waiting >= 7)).sort((a, b) => b.stand.waiting - a.stand.waiting)
+/** Versions whose paper was deleted. They stay, and can be looked at. */
+export const orphanVersions = (store, kind) => store.list('version').filter(whole(store)).filter((one) => store.value(one, 'kind') === kind && !store.get(store.value(one, 'document') || '-'))

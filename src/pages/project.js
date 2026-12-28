@@ -1,17 +1,21 @@
 // The page of a project, from the first call to the end. Its steps are its parts; those that are not built yet are not
 // shown (docs/app/SPEC.md, section 5).
 import { backToLead, finishProject, removeWork, reopenProject, startWork } from '../parts/crm-actions.js'
-import { clientOf, contactOf, contactsOf, nameOf, nextFollowUp, stateOf } from '../parts/crm-read.js'
+import { clientOf, nameOf, nextFollowUp, stateOf } from '../parts/crm-read.js'
+import { papersIn, standOf } from '../parts/paper-read.js'
 import { running } from '../parts/time-actions.js'
+import { beenWords } from '../parts/time-days.js'
 import { amount } from '../parts/time-words.js'
 import { button, h } from '../shell/dom.js'
 import { recordField } from '../shell/pieces.js'
-import { pickButton } from '../shell/picker.js'
 import { recordPage } from '../shell/recordpage.js'
 import { dueState, followWords, reachWords, stateMarkOf } from './common.js'
 import { finishFollowUp, mountFeed } from './feed.js'
-import { clientOptions, loseIt, newContact, newFollowUp } from './make.js'
-import { currencyOf, moneySmart } from './time-common.js'
+import { loseIt, newContact, newFollowUp } from './make.js'
+import { mountPeople } from './people.js'
+import { mountPapers, stepState } from './paper-list.js'
+import { acceptIt, declineIt, quoteFor, specFor } from './paper-make.js'
+import { currencyOf, moneySmart, todayOf } from './time-common.js'
 import { newTime, newTimer, stopIt } from './time-make.js'
 import { billingFields, billingWords, budgetState, mountProjectTime, mountTasks, spentWords } from './time-work.js'
 
@@ -27,30 +31,7 @@ export function mountProject(ctx, at) {
   })
 
   /** Whom it is for, on both steps: it is looked up and put right wherever somebody is. */
-  function people() {
-    const rec = () => store.get(at.id)
-    const client = pickButton(ctx, {
-      test: 'project-client', label: 'Client', placeholder: 'Choose, or type a new name', none: 'No client', options: () => clientOptions(ctx), create: (text) => 'New client \u201c' + text + '\u201d',
-      text: () => (rec() && clientOf(store, rec()) ? nameOf(store, clientOf(store, rec())) : 'Choose a client'),
-      onPick: (value) => ctx.act('Change client', () => store.tx('Change client', (t) => t.update(at.id, { customer: !value ? null : value.create ? t.create('customer', { name: value.create }) : value.id, contact: null }))),
-    })
-    const contact = pickButton(ctx, {
-      test: 'project-contact', label: 'Contact', placeholder: 'Choose, or type a new name',
-      options: () => (rec() && clientOf(store, rec()) ? contactsOf(store, clientOf(store, rec()).id).map((one) => ({ id: one.id, label: nameOf(store, one), line: store.value(one, 'role') || '' })) : []),
-      create: (text) => 'New contact \u201c' + text + '\u201d',
-      text: () => (rec() && contactOf(store, rec()) ? nameOf(store, contactOf(store, rec())) : 'Choose a contact'),
-      onPick: (value) => ctx.act('Change contact', () => value && store.tx('Change contact', (t) => t.update(at.id, { contact: value.create ? t.create('contact', { customer: clientOf(store, rec()).id, name: value.create }) : value.id }))),
-    })
-    return {
-      el: h('div', { class: 'pf-pair' }, client.el, contact.el),
-      paint() {
-        const has = !!clientOf(store, rec())
-        client.paint()
-        contact.paint()
-        contact.el.hidden = !has
-      },
-    }
-  }
+  const people = () => mountPeople(ctx, id)
   const card = (...parts) => ({ el: h('div', { class: 'pf-card pf-stack' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) })
   const pair = (...parts) => ({ el: h('div', { class: 'pf-pair' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) })
 
@@ -96,8 +77,17 @@ export function mountProject(ctx, at) {
     const planned = follow && followWords(store, follow) + (due ? ', ' + due.word : '')
     const done = { label: 'Done', test: 'next-done', run: () => finishFollowUp(ctx, follow.id) }
     const plan = { label: 'Plan next step', test: 'next-plan', run: () => newFollowUp(ctx, about) }
+    const quotes = papersIn(store, at.id, 'quote').map((doc) => ({ doc, stand: standOf(store, doc, todayOf(ctx)) }))
+    const waits = quotes.find(({ stand }) => ['out', 'late'].includes(stand.now))
+    const draft = quotes.find(({ stand }) => stand.now === 'draft')
+    const specs = papersIn(store, at.id, 'spec')
+    const quote = waits ? [] : draft ? [{ label: 'Finish the quote', test: 'next-quote-draft', quiet: true, run: () => ctx.go('document/' + draft.doc.id) }] : [{ label: specs.length ? 'Make the quote' : 'Make a quote', test: 'next-quote', quiet: true, run: () => quoteFor(ctx, at.id) }]
+    if (waits && !(due && due.tone !== 'plain')) { // what they answer decides what comes next, unless something is due before
+      const days = beenWords(store.value(waits.stand.last, 'copy').day, todayOf(ctx))
+      return { text: 'They have the quote since ' + days + (waits.stand.now === 'late' ? ', and its last day is over.' : '.') + (follow ? ' Next: ' + planned + '.' : ''), tone: waits.stand.now === 'late' ? 'warn' : 'info', actions: [{ label: 'Accepted\u2026', test: 'next-accept', icon: 'check', run: () => acceptIt(ctx, waits.doc.id) }, { label: 'Declined', test: 'next-decline', quiet: true, run: () => declineIt(ctx, waits.doc.id) }, follow ? { ...done, quiet: true } : { ...plan, label: 'Plan a follow-up', quiet: true }] }
+    }
     if (now === 'lead') {
-      const others = [{ label: 'Start work', test: 'next-start', quiet: true, run: () => step('Start work', () => startWork(store, at.id), 'It is an open project now') }, { label: 'Lost\u2026', test: 'next-lost', quiet: true, run: () => loseIt(ctx, at.id) }]
+      const others = [...(specs.length || quotes.length ? [] : [{ label: 'Write the spec', test: 'next-spec', quiet: true, run: () => specFor(ctx, at.id) }]), ...quote, { label: 'Start work', test: 'next-start', quiet: true, run: () => step('Start work', () => startWork(store, at.id), 'It is an open project now') }, { label: 'Lost\u2026', test: 'next-lost', quiet: true, run: () => loseIt(ctx, at.id) }]
       return follow ? { text: 'Next: ' + planned, tone: due ? due.tone : 'info', actions: [done, ...others] } : { text: 'Nothing is planned. When do you get back to them?', tone: 'warn', actions: [plan, ...others] }
     }
     if (now === 'open') {
@@ -128,6 +118,8 @@ export function mountProject(ctx, at) {
     next,
     tabs: [
       { id: 'lead', label: 'Lead', mount: mountLead },
+      { id: 'spec', label: 'Spec', state: () => stepState(ctx, at.id, 'spec'), mount: () => mountPapers(ctx, at.id, 'spec') },
+      { id: 'quote', label: 'Quote', state: () => stepState(ctx, at.id, 'quote'), mount: () => mountPapers(ctx, at.id, 'quote') },
       { id: 'work', label: 'Work', state: (rec) => (spentWords(ctx, rec) || billingWords(ctx, rec) ? { word: spentWords(ctx, rec) || billingWords(ctx, rec), tone: (budgetState(ctx, rec) || {}).tone } : null), mount: mountWork },
       { id: 'activity', label: 'Activity', aside: true, mount: () => mountFeed(ctx, about) },
     ],

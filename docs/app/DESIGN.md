@@ -134,7 +134,7 @@ Everything that can be opened has an address: `#/projects/leads`, `#/project/p_�
 | **Open** | Client, name, next step, time against budget, what is not billed | New project | Leads that could start, or New project |
 | **Done** | Finished and lost, with the total. "Lost" is a filter with the reason | – | A sentence |
 | **Project: Lead** | What they asked for, where they came from, contact, follow-up | Next step | – |
-| **Project: Spec** | The paper, or "No spec. Write one, or go on without" | Write the spec | Both buttons |
+| **Project: Spec** | The specs of the project, each opening on a page of its own, or "No spec". (Built) | Write the spec, then Make a quote from it | Both buttons |
 | **Project: Quote** | The quotes of the project. More than one is normal: extra work gets its own | Make a quote | From the spec, from an earlier quote, or empty |
 | **Project: Work** | Tasks with estimate and time used, client and billing, entries; later expenses | Start the timer | Add a task |
 | **Project: Invoices** | Quoted, billed, left to bill, paid. The invoices | Make an invoice | What could be billed, with the amount |
@@ -145,9 +145,9 @@ Everything that can be opened has an address: `#/projects/leads`, `#/project/p_�
 | **Report** | From, to, client, project, billable; by project, task or day. Time and worth | Print, CSV | A sentence |
 | **Quotes, Invoices** | Number, client, state, day, amount, with totals. Filters by state | New quote, New invoice | What could be quoted or billed |
 | **Expenses** | Day, project, amount, billed or not | Add expense | A sentence |
-| **Paper** | One spec, quote or invoice: written on the left, as the client will see it on the right | Send | – |
+| **Paper** | One spec, quote or invoice: written on the left, as the client will see it on the right | Send. Until there is a mail service: Give it to … | – |
 | **Outbox** | Waiting, possibly sent, failed | Send now | "Nothing is waiting." |
-| **Settings** | As now, and **Business** (name, address, tax number, numbering, days to pay, texts of emails). **Connections** gets Email and Payments | – | What is missing for a paper is asked for there, not only here |
+| **Settings** | As now, and **Business** (built: name, address, email, phone, website, tax number, tax, how long a quote is valid, its terms, paper size; later numbering, days to pay, texts of emails). **Connections** gets Email and Payments | – | What is missing for a paper is asked for there, not only here |
 
 ## 5. What the screens are made of
 
@@ -209,7 +209,15 @@ All three are a **paper**: a list of blocks with a head, sent to somebody, answe
 - **A sent spec or quote can go on being written.** The page says "Version 2, not sent yet". An answer belongs to one version, so it stays clear what was agreed.
 - **An invoice has one version that counts.** What is wrong with it is put right by a credit note and a new invoice, made together with one button. If it demonstrably never left (cancelled in the outbox), "Take it back" makes it a draft again. The list goes on showing its number as "taken back, never sent", and the number is not used again.
 - **A paper is sent when it has a version,** whatever the draft beside it says. If another device changed the draft meanwhile, a notice shows the difference: put it into a correction, or drop it.
-- **Undo stops there.** Changes made to a paper before it was sent can no longer be undone afterwards; all other work can. **Restoring an older state stops there too:** versions, messages and payments made since stay. Today a second Undo removes an issued invoice, and so does restoring a snapshot (both tested), so the engine needs the additions in section 11.
+- **Undo stops there.** Changes made to a paper before it was sent can no longer be undone afterwards; all other work can. **Restoring an older state stops there too:** versions, messages and payments made since stay. (Built with `final` and `lasting`, section 11.) Time and Planfile do not know that versions last: an older state restored **there** takes back the versions made since.
+
+### As built for specs and quotes
+
+- **"Give it to Anna Smith…"** makes the version, and hands over the PDF, prints it, or only notes that they have it already. The Send window (section 7) takes its place, with these as ways beside the mail.
+- What is missing is asked for on the page of the paper, one thing at a time: the name of the business, something in it, a price.
+- The state is worked out: Draft, With the client, Expired, Agreed or Accepted, Declined. "What you changed since is not given out" is said as long as it is so.
+- **A price is never taken for a rate.** From fixed to by the hour, an item gets the rate of the project, or else what its price and hours come to; the message says so and offers Undo.
+- A paper that is deleted leaves its versions. They stand under Quotes as "Deleted, but somebody has them" and can be read, saved and brought back.
 
 ### Accepting a quote
 
@@ -262,10 +270,11 @@ Gmail and Outlook need a sign-in, which has to be looked into first. All of them
 ## 8. The PDF
 
 - **One layout, drawn several ways.** A function turns a version into pages: this text here, that line there. The preview, the print and the PDF draw exactly that. Two layouts would drift apart and be repaired forever.
-- **To be proven first,** before any screen for papers: a real quote over several pages, with wrapped lines and right-aligned amounts, the same in preview, print and PDF. If that fails, the fallback is the browser's own "Save as PDF", which cannot attach itself to a mail.
+- **Proven first,** before any screen for papers: a quote over several pages, 913 words, with wrapped lines and right-aligned amounts. Every word stood in the preview within 0.03 pt of its place in the PDF, and in print within 0.2 pt, on Letter and on A4. (Tested in Chromium)
 - **The app writes the PDF itself.** A page with a built-in font took 603 bytes and was read back correctly, "Café Müller" included. (Tested)
-- **Other scripts.** The built-in fonts cover Western European letters only. For a paper with others, such as Polish or Greek, the page goes in as a picture: about 500 KB each, and its text cannot be selected. (The size was tested.)
-- A version remembers which layout it was made with, so an old invoice looks the same after an update.
+- **Other scripts.** The built-in fonts cover Western European letters only. For a paper with others, such as Polish or Greek, the page goes in as a picture: about 400 KB each, and its text cannot be selected. (Tested)
+- A version remembers which layout it was made with, so an old invoice looks the same after an update. **Layout 1 is never changed again:** a test holds it to the letter. A change gets the next number, and the old one stays.
+- The layout and the PDF know no record (`src/parts/paper-layout.js`, `paper-pdf.js`, `paper-fonts.js`). The drawing on the screen is the skeleton's (`src/shell/sheet.js`).
 
 ## 9. The records
 
@@ -279,13 +288,13 @@ Gmail and Outlook need a sign-in, which has to be looked into first. All of them
 | `time` (shared) | `h` | – | As in Time. **Added:** the invoice line it is billed on |
 | `contact` | `o` | customer | name, role, email, phone. The first one is the main one |
 | `activity` | `g` | – | customer, project, kind (note, call, meeting, follow-up), when, text, due, done |
-| `document` | `d` | – | kind (spec, quote, invoice, credit), customer, project, contact, title, day, due or valid until, billing, tax rate, answer, day of the answer, the version answered, what it came from, what it corrects |
-| `line` | `q` | document | role (heading, text, item), text, detail, quantity, unit, price, estimate, taxed, optional, project, the line it came from |
-| `version` | `vs` | – | document, number, which one it is, when, layout, the complete copy |
+| `document` | `d` | – | kind (spec, quote, invoice, credit), customer (only when not that of the project), project, contact, title, day, valid until, billing, tax rate, answer, day of the answer, the version answered, what it came from. (Built) **To be added** with invoices: due, what it corrects |
+| `line` | `q` | document | role (heading, text, item), text, detail, quantity, unit, price, minutes, optional, the line it came from. (Built) **To be added** with invoices: taxed, project |
+| `version` | `vs` | – | document, kind, number, when, title, customer, project, layout, the complete copy. (Built) |
 | `payment` | `y` | – | document, day, amount, way, note, id at the payment service |
 | `message` | `ms` | – | customer, project, version, to, copy, subject, text, state, device, when, service, its answer |
 | `expense` | `ex` | – | project, day, amount, text, billable, the invoice line it is billed on |
-| workspace | – | – | **Added:** business name, address, email, phone, tax number, how to pay, days to pay, days a quote is valid, tax rate and name, texts of emails, the counters for numbers |
+| workspace | – | – | **Added:** business name, address, email, phone, website, tax number, tax rate and name, days a quote is valid, its terms, paper size. **To be added:** how to pay, days to pay, texts of emails, the counters for numbers |
 
 - Money is in whole cents, a quantity in hundredths, time in minutes. Rounding is per line.
 - **Never stored, always worked out:** the state of a step, sent, expired, open, part paid, overdue, paid, unbilled.
@@ -352,7 +361,8 @@ Planfile does not stand on the skeleton yet, so it gets nothing of this until it
 | 8 | **`adds`: a part adds fields to a type of another part.** Today the app refuses to start if two parts declare one type | Every combined app: a board gets its project | Clients | Small |
 | 9 | **CSV** out and in, taken from Time's report | Time | Report | Small |
 | 10 | **Print:** a page or a list on paper, without the bars. There is none anywhere yet | Time (report), Canvas (sheets) | Paper | Small |
-| 11 | **`final` and `lasting`:** a step Undo cannot cross for the records named, and types that restoring an older state leaves alone | Only the engine can do it | Paper | Small, with much testing |
+| 11 | **`final` and `lasting`:** a step Undo cannot cross for the records named, and types that restoring an older state leaves alone. **Built** (2026.12.14) | Only the engine can do it | Paper | Small, with much testing |
+| 14 | **A page to print, drawn** from its texts and lines, as SVG and as a picture. **Built** (2026.12.16) | Elements are only made in the skeleton, so no app can add it | Paper | Small |
 | 12 | **Services:** the one door to the network for apps, with forms under Connections and keys kept in the browser | The storages in the skeleton do this already, for themselves only. Pages may not use the network, and that stays. The new folder is read by the same test as the pages | Sending | Medium |
 | 13 | **Taking over a part of another app** unchanged, with checksums, as the skeleton itself is taken over. **Built** (2026.12.10) | Time and Freelancer | Time's screens | Medium |
 
@@ -426,7 +436,7 @@ const answer = await ctx.services.run('Email', 'send', message) // { ok } | { re
 | Ids of two letters | Work |
 | The same quote accepted twice | One task, and a later change to it is kept |
 | Fields and types Time does not know | Kept through reading, a change, writing and a merge |
-| PDF written by hand | Read back correctly by `pdftotext`. **Open:** everything else in section 8 |
+| PDF written by hand | The same words in the same places as on the screen and in print, on Letter and A4; read back by `pdftotext`, drawn by Poppler. **Open:** Acrobat, Preview on a Mac, print from Firefox and Safari |
 | Mail services from a page | Section 7; only whether they accept the request. **Open:** a real mail with an attachment, which keys can be narrowed, signing in to Gmail and Outlook |
 
 **Other risks**

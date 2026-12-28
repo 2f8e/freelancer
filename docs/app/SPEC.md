@@ -30,7 +30,8 @@ Begun on 2026-12-28. A freelancer's whole business in one file: clients and lead
 - **Bringing in another file** (section 4): on the first page, in the "⋯" menu, from "Merge another file…" in the file menu, where people try first, and as the command `bring-in`.
 - **Time:** the timer in sight on every page, Week, Entries and Report (print and CSV), today's hours on Today, and the settings for them. The screens are Time's own ([SHARED.md](SHARED.md)).
 - **Today, Projects (Leads, Open, Done) and Clients,** with a page for each project and each client, notes and follow-ups, New and Search on every page, addresses and Back. The stories in `tests/app/browser/story.test.mjs` go through them from the first screen, by keyboard and on a small phone.
-- Of a project, the steps Lead and Work. Work has tasks with estimates, the client, the way of billing, the budget and the time spent. Today says that boards are in the file, until they have pages.
+- **Specs and quotes:** written beside a preview, given out as PDF or on paper in versions that nothing changes, answered, and accepted into tasks, price and budget. Quotes under Finances, those without an answer on Today, and what stands on every paper in Settings, Business (`tests/app/browser/paper.test.mjs`).
+- Of a project, the steps Lead, Spec, Quote and Work. Work has tasks with estimates, the client, the way of billing, the budget and the time spent. Today says that boards are in the file, until they have pages.
 - The commands of Time.
 
 ## 3. What is in the way
@@ -40,7 +41,6 @@ Begun on 2026-12-28. A freelancer's whole business in one file: clients and lead
 | **The skeleton does not keep the moves of cards.** Planfile does (`6ad01e4`), and the skeleton's `docs/UPSTREAM.md` says it has to come before an app shows cards in lists. Until then a card moved here leaves a gap in Planfile's timeline | Milestone 8 | The skeleton |
 | **Planfile does not refuse another app of its family.** Its `update-app` would put Freelancer into a board's file, or the other way round, without a question | A release | Planfile |
 | **Two letters of the suite's list are taken**, `e` and `x`. An id may begin with more than one letter (tested), so nothing is short. The list in DESIGN.md, section 9, replaces the suite's | Nothing any more | The suite's list, before the types are declared |
-| **Undo removes an issued invoice** | Milestone 5 | The skeleton (DESIGN.md, section 11, number 11) |
 
 ### One home for the parts
 
@@ -77,7 +77,7 @@ Each leaves something that works.
 | 2 | **Joining a file of boards and a file of time**, as a guided import: whose name and settings win, and customers that are there twice are suggested as pairs. **Done** | A Planfile file and a Time file become one with nothing missing, on the page and from the command line, as one step of undo. The files it read are unchanged |
 | 3 | **The frame, clients and projects:** the five places, addresses and Back, + New, Search, Today, leads, clients, activity and follow-ups. The skeleton gets numbers 1 to 8. **Done** | A lead is entered, followed up, and becomes an open project or is lost, on a phone and by keyboard. Back works everywhere. Somebody who asks to be removed can be removed, and the app says where older copies may still hold them |
 | 4 | **Time:** the timer, Week, Entries, Report, and the step Work with tasks. **Done** | Time started on a project shows against its budget. Time can take the same screens over unchanged |
-| 5 | **Papers,** beginning with the trial of the PDF (DESIGN.md, section 8): spec and quote, preview, PDF, print, versions, accepting | A spec becomes a quote and the quote a project with tasks and budget, with nothing typed twice. What was sent stays as it was, whatever is changed or undone |
+| 5 | **Papers,** beginning with the trial of the PDF (DESIGN.md, section 8): spec and quote, preview, PDF, print, versions, accepting. **Done** | A spec becomes a quote and the quote a project with tasks and budget, with nothing typed twice. What was sent stays as it was, whatever is changed or undone |
 | 6 | **Sending:** the first mail service, the Send window, the outbox | A quote arrives with its PDF. Without a connection it waits and then goes out once. A connection cut in the middle never sends twice by itself |
 | 7 | **Invoices:** what to bill, numbers, payments, credit notes, reminders, expenses | IRS Publication 583 has been read first. No number is ever changed silently, and no hour is billed twice without a notice |
 | 8 | **Boards,** as in Planfile, as a view under Projects | A file of Planfile looks and works here as it does there. A board belongs to a project, and time can be started on a card |
