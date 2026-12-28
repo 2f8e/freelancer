@@ -1,6 +1,7 @@
 // The page "Today": what needs somebody now, with the button that does it, and the time of today with its timer. Below
 // them, the boards that are in the file, and the way to bring in another one: nobody looks in a menu for what they have not heard of.
 import { aboutOf, clientOf, lastTouch, nameOf, needsYou } from '../parts/crm-read.js'
+import { moneyNeeds } from '../parts/bill-read.js'
 import { agoWords, dayWords } from '../parts/time-days.js'
 import { h } from '../shell/dom.js'
 import { createList, pageHead } from '../shell/listpage.js'
@@ -9,6 +10,7 @@ import { dueState, followWords, pathOf } from './common.js'
 import { finishFollowUp, openNote } from './feed.js'
 import { newClient, newFollowUp, newLead, newProject } from './make.js'
 import { count, todayOf } from './time-common.js'
+import { billRow, mountOwed, troubleRow, workRow } from './bill-list.js'
 import { paperRow } from './paper-list.js'
 import { mountTimeToday } from './time-today.js'
 
@@ -46,8 +48,12 @@ export function mountToday(ctx) {
     test: 'needs',
     read() {
       const { due, quiet, quotes, coming } = needsYou(store, ctx.now())
+      const { late, bill, trouble } = moneyNeeds(store, todayOf(ctx))
       return { groups: [
+        { id: 'trouble', title: 'Look at this', rows: trouble.map((one) => troubleRow(ctx, one)) },
         { id: 'due', title: 'Follow-ups', rows: due.map(followRow) },
+        { id: 'late', title: 'Late invoices', rows: late.map((one) => billRow(ctx, one)) },
+        { id: 'bill', title: 'Work not billed', rows: bill.map((one) => workRow(ctx, one)) },
         { id: 'quotes', title: 'Quotes without an answer', rows: quotes.map(({ doc }) => ({ ...paperRow(ctx, doc), act: store.get(store.value(doc, 'project') || '-') ? { label: 'Plan a follow-up', run: () => newFollowUp(ctx, { type: 'project', id: store.value(doc, 'project') }) } : null })) },
         { id: 'quiet', title: 'Leads without a next step', rows: quiet.map(quietRow) },
         { id: 'coming', title: 'Coming up', rows: coming.map(followRow) },
@@ -57,18 +63,19 @@ export function mountToday(ctx) {
       const began = !isNew()
       const [lead, client, project] = [{ label: 'New lead', test: 'today-new-lead', icon: 'plus', run: () => newLead(ctx) }, { label: 'New client', test: 'today-client', run: () => newClient(ctx) }, { label: 'New project', test: 'today-project', run: () => newProject(ctx) }]
       return began
-        ? { title: 'Nothing needs you today', text: 'Here stand follow-ups when their day has come, leads that nothing is planned for, and quotes that nobody answered.', actions: [{ label: 'Plan a follow-up', test: 'today-follow', icon: 'plus', run: () => newFollowUp(ctx) }] }
+        ? { title: 'Nothing needs you today', text: 'Here stand follow-ups when their day has come, leads that nothing is planned for, quotes that nobody answered, and invoices that are late.', actions: [{ label: 'Plan a follow-up', test: 'today-follow', icon: 'plus', run: () => newFollowUp(ctx) }] }
         : { title: 'Begin with the work you have', text: 'A lead is work somebody asked about, a project is agreed. Or bring in a file of Planfile or Time.', actions: [lead, project, client, { label: 'Bring in a file\u2026', test: 'today-bring', icon: 'folder', run: () => openBringIn(ctx) }] }
     },
   })
 
   const boards = h('p', { test: 'held-boards' })
   const time = mountTimeToday(ctx)
+  const money = mountOwed(ctx)
   const held = h('section', { class: 'pf-card', test: 'held' }, h('h2', null, 'Also in this file'), boards, h('p', { class: 'fl-dim' }, 'Kept safe here. Their pages are still being built: until then Planfile opens this file as well.'))
   const title = h('h2', { test: 'bring-card-title' })
   const words = h('p', { test: 'bring-card-words' })
   const bring = h('section', { class: 'pf-card', test: 'bring-card' }, title, words, h('div', { class: 'pf-fs-actions' }, chooser('Choose a file\u2026', 'bring-card-file', (file) => openBringIn(ctx, file), true)))
-  const el = h('div', { class: 'pf-page', test: 'today-page' }, h('div', { class: 'pf-page-in' }, head.el, list.el, time.el, h('div', { class: 'fl-cards' }, bring, held)))
+  const el = h('div', { class: 'pf-page', test: 'today-page' }, h('div', { class: 'pf-page-in' }, head.el, list.el, time.el, h('div', { class: 'fl-cards' }, money.el, bring, held)))
 
   function paintFile() {
     const [nBoards, nCards] = [store.list('board').length, store.list('card').length]
@@ -93,6 +100,7 @@ export function mountToday(ctx) {
       head.paint(dayWords(todayOf(ctx), todayOf(ctx)))
       list.paint()
       time.paint()
+      money.paint()
       paintFile()
     },
   }

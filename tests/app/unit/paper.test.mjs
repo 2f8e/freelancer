@@ -71,7 +71,7 @@ function begun() {
   const plan = acceptPlan(store, quote, TODAY)
   t.eq([plan.items.map((i) => i.text), plan.price, plan.budget, plan.billing, plan.first], [['Design', 'Order list'], 480000, 2400, 'fixed', true], 'accepting proposes what is not optional')
   t.eq(acceptPlan(store, quote, TODAY, [lines[0].id, extra]).price, 170000, 'and the sum follows what is ticked')
-  t.eq(acceptQuote(store, quote, { picked: plan.items.map((i) => i.id), billing: 'fixed', price: plan.price, budget: plan.budget }, TODAY), 2, 'two tasks were made')
+  t.eq(acceptQuote(store, quote, { picked: plan.items.map((i) => i.id), billing: 'fixed', price: plan.price, budget: plan.budget }, TODAY).tasks, 2, 'two tasks were made')
   const rec = store.get(project)
   t.eq([stateOf(store, rec), store.value(rec, 'billing'), store.value(rec, 'price'), store.value(rec, 'budget')], ['open', 'fixed', 480000, 2400], 'the lead is an open project with its price and the time it may take')
   t.eq(store.children(project, 'task').map((task) => [store.value(task, 'name'), store.value(task, 'estimate'), store.value(task, 'billable')]), [['Design', 600, true], ['Order list', 1800, true]], 'and has a task for each item, with its estimate')

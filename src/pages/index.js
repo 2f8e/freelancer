@@ -1,13 +1,17 @@
 // The screen of Freelancer (docs/app/DESIGN.md, section 3): its places, what "New" makes and what Search finds. Finances
-// has its quotes; its other views come with their screens (docs/app/SPEC.md, section 5): a place without screens is not shown. The screens of Time are
+// has its quotes and invoices; expenses come with their screens (docs/app/SPEC.md, section 5): a place without screens is not shown. The screens of Time are
 // those of that app (time-*.js, unchanged: docs/app/SHARED.md).
 import { aboutOf, clientOf, contactsOf, nameOf, needsCount, needsYou, projectsIn, stateOf } from '../parts/crm-read.js'
+import { bookOf, moneyCount, moneyNeeds } from '../parts/bill-read.js'
 import { clientOf as paperFor, KIND } from '../parts/paper-copy.js'
 import { standOf } from '../parts/paper-read.js'
 import { entryView } from '../parts/time-report.js'
 import { hours } from '../parts/time-words.js'
 import { mountDiagnostics } from '../shell/diagnostics.js'
 import { FIRST_TABS, HISTORY_TAB, LAST_TABS, workspaceTab } from '../shell/settingspages.js'
+import { mountInvoices } from './bill-list.js'
+import { paperHome } from './bill.js'
+import { billMark, newInvoice, newPayment } from './bill-make.js'
 import { mountBringIn } from './bring-in.js'
 import { mountClient, mountClients } from './clients.js'
 import { aboutLine, kindWords, pathOf } from './common.js'
@@ -32,13 +36,24 @@ function forTime(ctx) {
   hooks.timeProjectLine = (rec) => (stateOf(store, rec) === 'lead' ? aboutLine(ctx, rec) : clientOf(store, rec) ? nameOf(store, clientOf(store, rec)) : '')
   hooks.timeNewProject = (client) => (client && store.value(store.get(client), 'rate') !== null ? { rate: store.value(store.get(client), 'rate') } : {})
 }
+/** Time that is on an invoice says so in Time's lists; what somebody was billed is not changed there. */
+function billedTime(ctx) {
+  ctx.hooks.timeHeld = (id) => {
+    const book = bookOf(ctx.store)
+    const [first] = book.claims.get(id) || []
+    if (!first) return null
+    const path = ctx.store.get(first.invoice) ? 'document/' + first.invoice : 'finances/invoices'
+    return first.sent ? { mark: 'invoice ' + first.serial, firm: true, why: 'It is on invoice ' + first.serial + '. What somebody was billed stays as it is: correct the invoice, and this time can be changed and billed again.', label: 'Open the invoice', run: () => ctx.go(path) } : { mark: 'on a draft' }
+  }
+}
+const billOf = (ctx, rec) => bookOf(ctx.store).invoices.get(rec.id)
 /** An entry as Search shows it. */
 const entry = (ctx, rec) => entryView(ctx.store, rec, ctx.now())
 
 export const SCREEN = {
   start: 'today',
   pages: [
-    { id: 'today', label: 'Today', icon: 'sun', words: 'home overview follow-ups reminders', mount: mountToday, count: (ctx) => needsCount(ctx.store, ctx.now()) },
+    { id: 'today', label: 'Today', icon: 'sun', words: 'home overview follow-ups reminders', mount: mountToday, count: (ctx) => needsCount(ctx.store, ctx.now()) + moneyCount(ctx.store, todayOf(ctx)) },
     { id: 'projects', label: 'Projects', icon: 'folder', words: 'jobs work', views: [
       { id: 'leads', label: 'Leads', words: 'requests inquiries prospects', mount: mountLeads, count: (ctx) => needsYou(ctx.store, ctx.now()).quiet.length },
       { id: 'open', label: 'Open', words: 'active current', mount: mountOpenWork },
@@ -52,15 +67,18 @@ export const SCREEN = {
     ] },
     { id: 'finances', label: 'Finances', icon: 'tag', words: 'money', views: [
       { id: 'quotes', label: 'Quotes', words: 'offers estimates proposals prices', mount: mountQuotes, count: quotesWaiting },
+      { id: 'invoices', label: 'Invoices', words: 'bills payments owed paid overdue numbers credit notes', mount: mountInvoices, count: (ctx) => moneyNeeds(ctx.store, todayOf(ctx)).late.length },
     ] },
   ],
-  records: { project: { page: 'projects', mount: mountProject }, customer: { page: 'clients', mount: mountClient }, document: { page: 'projects', mount: mountPaper } },
+  records: { project: { page: 'projects', mount: mountProject }, customer: { page: 'clients', mount: mountClient }, document: { page: paperHome, mount: mountPaper } },
   make: [
     { id: 'lead', label: 'Lead', icon: 'bolt', run: newLead },
     { id: 'project', label: 'Project', icon: 'folder', run: newProject },
     { id: 'client', label: 'Client', icon: 'user', run: newClient },
     { id: 'spec', label: 'Spec', icon: 'edit', run: newSpec },
     { id: 'quote', label: 'Quote', icon: 'tag', run: newQuote },
+    { id: 'invoice', label: 'Invoice', icon: 'tag', run: newInvoice },
+    { id: 'payment', label: 'Payment', icon: 'check', run: newPayment },
     { id: 'time', label: 'Time', icon: 'clock', run: newTime },
     { id: 'timer', label: 'Start timer', icon: 'play', run: newTimer },
     { id: 'follow', label: 'Follow-up', icon: 'calendar', run: newFollowUp },
@@ -69,13 +87,13 @@ export const SCREEN = {
   find: {
     customer: { icon: 'user', fields: ['name', 'email', 'phone', 'website', 'address', 'notes'], line: (ctx, rec) => contactsOf(ctx.store, rec.id).map((one) => nameOf(ctx.store, one)).join(', ') },
     project: { icon: 'folder', fields: ['name', 'asked', 'source'], line: aboutLine, more: (ctx, rec) => nameOf(ctx.store, clientOf(ctx.store, rec)), all: (ctx) => projectsIn(ctx.store, 'open', 'lead', 'done', 'lost') },
-    document: { icon: 'tag', fields: ['title'], line: (ctx, rec) => [KIND[ctx.store.value(rec, 'kind')], paperState(ctx.store.value(rec, 'kind'), standOf(ctx.store, rec, todayOf(ctx))).word, nameOf(ctx.store, paperFor(ctx.store, rec))].filter(Boolean).join(' \u00b7 ') },
+    document: { icon: 'tag', fields: ['title'], more: (ctx, rec) => ctx.store.list('version', { where: { document: rec.id } }).map((one) => ctx.store.value(one, 'serial') || '').join(' '), line: (ctx, rec) => [KIND[ctx.store.value(rec, 'kind')], (billOf(ctx, rec) ? billMark(billOf(ctx, rec), todayOf(ctx)) : paperState(ctx.store.value(rec, 'kind'), standOf(ctx.store, rec, todayOf(ctx)))).word, nameOf(ctx.store, paperFor(ctx.store, rec))].filter(Boolean).join(' \u00b7 ') },
     contact: { icon: 'user', fields: ['name', 'role', 'email', 'phone'], line: (ctx, rec) => nameOf(ctx.store, ctx.store.get(rec.customer)), path: (ctx, rec) => 'customer/' + rec.customer + '/contacts' },
     activity: { icon: 'comment', fields: ['text'], title: (ctx, rec) => ctx.store.value(rec, 'text') || kindWords(ctx.store, rec), line: (ctx, rec) => nameOf(ctx.store, aboutOf(ctx.store, rec)), path: (ctx, rec) => (aboutOf(ctx.store, rec) ? pathOf(aboutOf(ctx.store, rec)) + '/activity' : 'today') },
     task: { icon: 'check', fields: ['name'], line: (ctx, rec) => nameOf(ctx.store, ctx.store.get(rec.project)), path: (ctx, rec) => 'project/' + rec.project + '/work' },
     time: { icon: 'clock', fields: ['note', 'projectName', 'taskName'], title: (ctx, rec) => ctx.store.value(rec, 'note') || placeWords(entry(ctx, rec)), line: (ctx, rec) => [entry(ctx, rec).day, hours(entry(ctx, rec).seconds) + ' h', placeWords(entry(ctx, rec))].filter(Boolean).join(' \u00b7 '), path: () => 'time/entries', open: (ctx, rec) => openTime(ctx, rec.id) },
   },
-  features: [forTime, mountTimer, mountBringIn],
+  features: [forTime, billedTime, mountTimer, mountBringIn],
   tabs: [...FIRST_TABS, workspaceTab(timeSettings), BUSINESS_TAB, HISTORY_TAB, ...LAST_TABS],
   diagnostics: mountDiagnostics,
 }

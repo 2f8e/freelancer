@@ -50,6 +50,16 @@ export function paperRow(ctx, doc) {
   }
 }
 
+/** What somebody has, as a window: it can be read, saved and printed also when the paper itself is gone. */
+export function openCopy(ctx, version) {
+  const { store } = ctx
+  const copy = store.value(version, 'copy')
+  openFields(ctx, version.id, {
+    test: 'sent-copy', title: copy.paper.title + (copy.serial ? ' ' + copy.serial : ', version ' + store.value(version, 'number')),
+    fields: [{ el: h('div', { class: 'fl-sheets', test: 'sent-sheets' }, drawSheets(copy)), paint() {} }],
+    actions: [{ label: 'Save as PDF', icon: 'download', test: 'sent-pdf', run: () => ctx.act('Save as PDF', () => ctx.layers.toast('\u201c' + savePdf(ctx, copy, store.value(version, 'at')) + '\u201d is among your downloads.')) }, { label: 'Print', icon: 'print', test: 'sent-print', run: () => printOnce(ctx, copy) }],
+  })
+}
 /** What somebody was sent, when the paper itself was deleted. */
 function lostRow(ctx, version) {
   const { store } = ctx
@@ -61,11 +71,7 @@ function lostRow(ctx, version) {
   })
   return {
     id: version.id, title: copy.paper.subject || copy.paper.title, line: copy.to.name, facts: ['version ' + store.value(version, 'number')], amount: copy.items.some((one) => one.sum !== null) ? amount(copy.totals.total, copy.currency) : '', state: { word: 'Deleted', tone: 'plain' }, done: true,
-    open: () => openFields(ctx, version.id, {
-      test: 'sent-copy', title: copy.paper.title + ', version ' + store.value(version, 'number'),
-      fields: [{ el: h('div', { class: 'fl-sheets', test: 'sent-sheets' }, drawSheets(copy)), paint() {} }],
-      actions: [{ label: 'Save as PDF', icon: 'download', test: 'sent-pdf', run: () => ctx.act('Save as PDF', () => ctx.layers.toast('\u201c' + savePdf(ctx, copy, store.value(version, 'at')) + '\u201d is among your downloads.')) }, { label: 'Print', icon: 'print', test: 'sent-print', run: () => printOnce(ctx, copy) }],
-    }),
+    open: () => openCopy(ctx, version),
     act: doc ? { label: 'Bring it back', run: back } : null,
   }
 }

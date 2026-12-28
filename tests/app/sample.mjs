@@ -2,6 +2,8 @@
 // The tests that hold for every app use it.
 /** What stands on the quote that was given out, as copyOf() of src/parts/paper-copy.js made it. */
 const COPY = JSON.parse('{"size":"letter","currency":"USD","billing":"fixed","day":"2027-01-04","until":"2027-02-03","taxRate":null,"items":[{"id":"q_4","text":"Everything","detail":"","minutes":null,"quantity":null,"unit":null,"price":1234550,"optional":false,"sum":1234550}],"totals":{"net":1234550,"tax":0,"total":1234550,"minutes":0,"optional":0},"to":{"name":"Smith","contact":"","email":""},"paper":{"title":"Quote","mark":null,"from":{"name":"Sample","lines":[]},"to":{"label":"For","name":"Smith","lines":[]},"facts":[["Date","Jan 4, 2027"],["Valid until","Feb 3, 2027"]],"subject":"Shop with a long name for a small phone","columns":["Amount"],"blocks":[{"kind":"item","text":"Everything","detail":"","cells":["$12,345.50"]},{"kind":"totals","rows":[{"label":"Total","value":"$12,345.50","strong":true}]},{"kind":"sign","labels":["Accepted by","Date"]}],"foot":"Sample · Quote · Shop with a long name for a small phone"}}')
+/** The same of an invoice. */
+const BILL = JSON.parse('{"serial":"2027-A001","due":"2027-01-30","client":"r_1","paid":0,"replaces":null,"corrects":null,"howToPay":"Bank transfer to 12 34","size":"letter","currency":"USD","billing":"fixed","day":"2027-01-16","until":null,"taxRate":null,"items":[{"id":"q_5","text":"Website","detail":"Jan 15, 2027","minutes":90,"quantity":null,"unit":null,"price":9000,"optional":false,"sum":13500,"project":"p_1","bills":"time","times":{"h_1":5400}}],"totals":{"net":13500,"tax":0,"total":13500,"minutes":90,"optional":0},"to":{"name":"Smith","contact":"","email":""},"paper":{"title":"Invoice","mark":null,"from":{"name":"Sample","lines":[]},"to":{"label":"Bill to","name":"Smith","lines":[]},"facts":[["Number","2027-A001"],["Date","Jan 16, 2027"],["Due","Jan 30, 2027"]],"subject":"Website","columns":["Hours","Rate","Amount"],"blocks":[{"kind":"item","text":"Website","detail":"Jan 15, 2027","cells":["1:30 h","$90.00","$135.00"]},{"kind":"totals","rows":[{"label":"Total","value":"$135.00","strong":true}]},{"kind":"heading","text":"How to pay"},{"kind":"text","text":"Bank transfer to 12 34"}],"foot":"Sample · Invoice 2027-A001 · Website"}}')
 
 export const SAMPLE = [
   { op: 'create', type: 'board', id: 'b_1', fields: { name: 'Relaunch' } },
@@ -22,6 +24,11 @@ export const SAMPLE = [
   { op: 'create', type: 'document', id: 'd_2', fields: { kind: 'quote', project: 'p_2', title: 'Shop with a long name for a small phone' } },
   { op: 'create', type: 'line', id: 'q_4', fields: { document: 'd_2', role: 'item', text: 'Everything', price: 1234550 } },
   { op: 'create', type: 'version', id: 'vs_1', fields: { document: 'd_2', kind: 'quote', number: 1, at: '2027-01-04T15:00:00.000Z', title: 'Shop with a long name for a small phone', customer: 'r_1', project: 'p_2', layout: 1, copy: COPY } },
+  { op: 'create', type: 'document', id: 'd_3', fields: { kind: 'invoice', customer: 'r_1', title: 'Website', day: '2027-01-16' } },
+  { op: 'create', type: 'line', id: 'q_5', fields: { document: 'd_3', role: 'item', project: 'p_1', bills: 'time', text: 'Website', detail: 'Jan 15, 2027', price: 9000, minutes: 90, times: { h_1: 5400 } } },
+  { op: 'create', type: 'series', id: 'sr_1', fields: { letter: 'A', last: 1, name: 'Laptop' } },
+  { op: 'create', type: 'version', id: 'vs_2', fields: { document: 'd_3', kind: 'invoice', number: 1, serial: '2027-A001', at: '2027-01-16T15:00:00.000Z', title: 'Website', customer: 'r_1', layout: 1, copy: BILL } },
+  { op: 'create', type: 'payment', id: 'y_1', fields: { document: 'd_3', day: '2027-01-20', amount: 3500, way: 'Check', note: 'No. 114' } },
 ]
 
 /** Callbacks under an "on…" key in src/pages that are parameters: each was read and is a function (tests/lib/source-audit.mjs). */

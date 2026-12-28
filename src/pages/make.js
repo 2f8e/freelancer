@@ -139,19 +139,19 @@ export function loseIt(ctx, id) {
 export function deleteClient(ctx, id) {
   const { store } = ctx
   const name = nameOf(store, store.get(id))
-  const { projects, contacts, notes, times, sent } = tracesOf(store, id)
+  const { projects, contacts, notes, times, sent, invoices } = tracesOf(store, id)
   const along = [contacts && count(contacts, 'contact', 'contacts'), notes && count(notes, 'note', 'notes')].filter(Boolean).join(' and ')
-  const stays = [projects && count(projects, 'project', 'projects'), times && count(times, 'time entry', 'time entries'), sent && count(sent, 'paper they were given', 'papers they were given')].filter(Boolean).join(' and ')
+  const stays = [projects && count(projects, 'project', 'projects'), times && count(times, 'time entry', 'time entries'), sent && count(sent, 'paper they were given', 'papers they were given'), invoices && count(invoices, 'invoice', 'invoices') + ' with what was paid'].filter(Boolean).join(' and ')
   openForm(ctx, {
     test: 'delete-client', title: 'Delete ' + name + '?', submit: 'Delete client',
     intro: [along && 'Deleted along with it: ' + along + '.', stays && 'What stays, without a client: ' + stays + '.', 'It can be brought back with Undo.'].filter(Boolean).join(' '),
     fields: [
       ...(projects ? [{ id: 'projects', label: 'Also delete ' + (projects === 1 ? 'the project' : 'the ' + projects + ' projects') + '. The time spent stays', kind: 'check' }] : []),
-      { id: 'erase', label: 'Erase everything about them, because they asked to be removed', kind: 'check' },
+      { id: 'erase', label: 'Erase everything about them, because they asked to be removed' + (invoices ? '. Invoices stay: your books need them' : ''), kind: 'check' },
     ],
     run({ projects: also = false, erase }) {
       removeClient(store, id, { projects: also, erase })
-      if (erase) erased(ctx, name, projects > 0 && !also)
+      if (erase) erased(ctx, name, projects > 0 && !also, invoices > 0)
       else ctx.sayUndo('Client deleted', 'client')
       return 'clients'
     },
@@ -159,7 +159,7 @@ export function deleteClient(ctx, id) {
 }
 
 /** After erasing: what this page cannot reach, and where that is. */
-const erased = (ctx, name, projectsStay) => openMessage(ctx, {
+const erased = (ctx, name, projectsStay, invoicesStay) => openMessage(ctx, {
   test: 'erased',
   title: name + ' is erased here',
   text: 'Undo brings them back until this page is closed. After that, this file does not know them any more. Older copies may:',
@@ -169,6 +169,7 @@ const erased = (ctx, name, projectsStay) => openMessage(ctx, {
     'Backups, and files you copied or sent to somebody',
     ...(projectsStay ? ['Their projects, which you kept: names and notes in them may mention somebody'] : []),
     'Cards on boards, where a name may have been written',
+    ...(invoicesStay ? ['Invoices they were given, with the name and address on them: they are part of your books'] : []),
   ],
   action: { label: 'Open History', icon: 'history', test: 'erased-history', run: () => ctx.hooks.openSettings('history') },
 })

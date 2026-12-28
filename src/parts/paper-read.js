@@ -1,19 +1,19 @@
 // What the pages read from papers. Pure, and nothing here is stored: whether something was sent, agreed or has run out
 // is worked out from the records each time. `today` is handed in.
-import { copyOf, itemOf, saysOf, titleOfPaper, totalsOf } from './paper-copy.js'
+import { byHour, copyOf, itemOf, numbered, saysOf, titleOfPaper, totalsOf } from './paper-copy.js'
 import { daysBetween } from './time-days.js'
 
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 export const papersIn = (store, projectId, kind) => store.list('document', { where: { project: projectId } }).filter((rec) => store.value(rec, 'kind') === kind).sort((a, b) => byText(a.c, b.c))
 /** The versions of a paper, the first one first. */
-const whole = (store) => (one) => {
+export const whole = (store) => (one) => {
   const copy = store.value(one, 'copy')
   return !!copy && Array.isArray(copy.items) && !!copy.totals && !!copy.paper && Array.isArray(copy.paper.blocks) // a file may hold anything
 }
 export const versionsOf = (store, docId) => store.list('version', { where: { document: docId } }).filter(whole(store)).sort((a, b) => (store.value(a, 'number') || 0) - (store.value(b, 'number') || 0) || byText(a.c, b.c))
 export const linesOf = (store, docId) => store.children(docId, 'line')
 export const isHourly = (store, doc) => store.value(doc, 'kind') === 'quote' && store.value(doc, 'billing') === 'hourly'
-export const itemsOf = (store, doc) => linesOf(store, doc.id).filter((line) => store.value(line, 'role') === 'item').map((line) => itemOf(store, line, isHourly(store, doc)))
+export const itemsOf = (store, doc) => linesOf(store, doc.id).filter((line) => store.value(line, 'role') === 'item').map((line) => itemOf(store, line, byHour(store, doc, line)))
 
 /**
  * Where a paper stands:
@@ -33,7 +33,7 @@ export function standOf(store, doc, today) {
   return {
     now, versions, last, until,
     answered: (answer !== 'none' && versions.find((one) => one.id === store.value(doc, 'answered'))) || null,
-    changed: !!copy && saysOf(copy) !== saysOf(copyOf(store, doc, { today })),
+    changed: !!copy && !numbered(store.value(doc, 'kind')) && saysOf(copy) !== saysOf(copyOf(store, doc, { today })),
     waiting: copy ? Math.max(0, daysBetween(copy.day, today)) : 0,
   }
 }
@@ -52,15 +52,16 @@ export function worthOf(store, doc, stand) {
 /** What is missing before a paper can be given to somebody: [{ what, words }], the most important first. */
 export function missingIn(store, doc) {
   const copy = copyOf(store, doc, { today: '2000-01-01' })
-  const quote = store.value(doc, 'kind') === 'quote'
+  const kind = store.value(doc, 'kind')
+  const priced = kind === 'quote' || numbered(kind)
   const says = copy.paper.blocks.filter((block) => block.kind !== 'sign')
   return [
     !copy.paper.from.name && { what: 'business', words: 'Your name or that of your business is missing.' },
     !copy.paper.to.name && { what: 'client', words: 'It does not say who it is for.' },
-    !titleOfPaper(store, doc) && { what: 'title', words: 'It has no title.' },
-    quote && copy.items.length === 0 && { what: 'items', words: 'There is nothing in the quote yet.' },
-    quote && copy.items.some((one) => one.sum === null) && { what: 'price', words: copy.items.length === 1 ? 'The item has no price.' : 'An item has no price: ' + (copy.items.find((one) => one.sum === null).text || 'no name') + '.' },
-    !quote && says.length === 0 && { what: 'text', words: 'There is nothing in it yet.' },
+    !numbered(kind) && !titleOfPaper(store, doc) && { what: 'title', words: 'It has no title.' },
+    priced && copy.items.length === 0 && { what: 'items', words: 'There is nothing in ' + { quote: 'the quote', invoice: 'the invoice', credit: 'the credit note' }[kind] + ' yet.' },
+    priced && copy.items.some((one) => one.sum === null) && { what: 'price', words: copy.items.length === 1 ? 'The item has no price.' : 'An item has no price: ' + (copy.items.find((one) => one.sum === null).text || 'no name') + '.' },
+    !priced && says.length === 0 && { what: 'text', words: 'There is nothing in it yet.' },
   ].filter(Boolean)
 }
 

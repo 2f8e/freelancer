@@ -1,11 +1,14 @@
 // The page "Clients", and the page of one client.
 import { clientsByUse, contactsOf, nameOf, nextFollowUp, projectsIn, stateOf } from '../parts/crm-read.js'
+import { owed } from '../parts/bill-read.js'
 import { button, h } from '../shell/dom.js'
 import { createList, listPage } from '../shell/listpage.js'
 import { recordField } from '../shell/pieces.js'
 import { recordPage } from '../shell/recordpage.js'
 import { clientRow, daysSmart, dueState, emailSmart, followWords, leadRow, stateMarkOf, workRow } from './common.js'
-import { count, moneySmart } from './time-common.js'
+import { billsStep, mountClientBills } from './bill-list.js'
+import { newInvoice } from './bill-make.js'
+import { count, moneySmart, todayOf } from './time-common.js'
 import { finishFollowUp, mountFeed, openContact } from './feed.js'
 import { deleteClient, newClient, newContact, newFollowUp, newLead, newProject } from './make.js'
 
@@ -18,6 +21,7 @@ const clientMenu = (ctx, rec) => {
   return [
     { label: 'New project', icon: 'plus', test: 'client-project', run: () => newProject(ctx, rec) },
     { label: 'New lead', icon: 'plus', test: 'client-lead', run: () => newLead(ctx, rec) },
+    { label: 'New invoice', icon: 'plus', test: 'client-invoice', run: () => newInvoice(ctx, rec) },
     { label: away ? 'Bring back' : 'Put away', icon: away ? 'restore' : 'archive', test: 'client-away', run: () => putAway(ctx, rec.id, !away) },
     { label: 'Delete client\u2026', icon: 'trash', danger: true, test: 'client-delete', run: () => deleteClient(ctx, rec.id) },
   ]
@@ -28,14 +32,14 @@ export function mountClients(ctx) {
   return listPage(ctx, {
     test: 'clients', title: 'Clients',
     action: { label: 'New client', icon: 'plus', test: 'clients-new', run: () => newClient(ctx) },
-    filters: [{ id: 'which', label: 'Which', usual: 'active', options: [{ id: 'active', label: 'All' }, { id: 'work', label: 'With open work' }, { id: 'away', label: 'Put away' }] }],
+    filters: [{ id: 'which', label: 'Which', usual: 'active', options: [{ id: 'active', label: 'All' }, { id: 'work', label: 'With open work' }, { id: 'owe', label: 'Owe you' }, { id: 'away', label: 'Put away' }] }],
     read({ which }) {
       const busy = new Set(projectsIn(store, 'open', 'lead').map((rec) => store.value(rec, 'customer')))
-      const all = which === 'away' ? store.list('customer').filter((rec) => store.value(rec, 'archived') === true) : clientsByUse(store).filter((rec) => which === 'active' || busy.has(rec.id))
+      const all = which === 'away' ? store.list('customer').filter((rec) => store.value(rec, 'archived') === true) : clientsByUse(store).filter((rec) => which === 'active' || (which === 'owe' ? owed(store, todayOf(ctx), rec.id).open > 0 : busy.has(rec.id)))
       const rows = all.map((rec) => ({ ...clientRow(ctx, rec), menu: () => clientMenu(ctx, rec) })).sort((a, b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase()))
       return { groups: [{ id: 'all', rows }], foot: rows.length > 5 ? count(rows.length, 'client', 'clients') : '' }
     },
-    empty: ({ which }) => (which === 'away' ? { title: 'Nobody is put away', text: 'A client you no longer work for can be put away. Projects and time stay.' } : which === 'work' ? { title: 'No client has open work', actions: [{ label: 'New project', test: 'clients-project', icon: 'plus', run: () => newProject(ctx) }] } : { title: 'No clients yet', text: 'Everyone you work for, or might. They are added along with a lead or a project, too.', actions: [{ label: 'New client', test: 'clients-first', icon: 'plus', run: () => newClient(ctx) }] }),
+    empty: ({ which }) => (which === 'away' ? { title: 'Nobody is put away', text: 'A client you no longer work for can be put away. Projects and time stay.' } : which === 'owe' ? { title: 'Nobody owes you anything', text: 'Clients with an invoice that is not paid stand here.' } : which === 'work' ? { title: 'No client has open work', actions: [{ label: 'New project', test: 'clients-project', icon: 'plus', run: () => newProject(ctx) }] } : { title: 'No clients yet', text: 'Everyone you work for, or might. They are added along with a lead or a project, too.', actions: [{ label: 'New client', test: 'clients-first', icon: 'plus', run: () => newClient(ctx) }] }),
   })
 }
 
@@ -111,6 +115,7 @@ export function mountClient(ctx, at) {
     },
     tabs: [
       { id: 'projects', label: 'Projects', state: () => ({ word: mine('open').length ? mine('open').length + ' open' : mine('lead').length ? count(mine('lead').length, 'lead', 'leads') : 'none open' }), mount: mountProjects },
+      { id: 'invoices', label: 'Invoices', state: () => billsStep(ctx, at.id), mount: () => mountClientBills(ctx, at.id) },
       { id: 'contacts', label: 'Contacts', state: () => ({ word: contactsOf(store, at.id).length ? count(contactsOf(store, at.id).length, 'person', 'people') : 'nobody yet' }), mount: mountContacts },
       { id: 'details', label: 'Details', state: () => ({ word: 'address, rate' }), mount: mountDetails },
       { id: 'activity', label: 'Activity', aside: true, mount: () => mountFeed(ctx, about) },

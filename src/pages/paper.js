@@ -1,18 +1,22 @@
 // The page of a paper: written on one side, and beside it as the client will see it. Above them, where it stands and what
 // comes next. On a narrow screen the two are parts of the page like the steps of a project.
 import { agreeSpec, removePaper, takeAnswerBack } from '../parts/paper-actions.js'
-import { clientOf, copyOf, KIND, toWhom } from '../parts/paper-copy.js'
-import { missingIn, papersIn, standOf, worthOf } from '../parts/paper-read.js'
+import { missingInBill } from '../parts/bill-actions.js'
+import { billCopy, invoiceOf } from '../parts/bill-read.js'
+import { clientOf, KIND, numbered, toWhom } from '../parts/paper-copy.js'
+import { linesOf, missingIn, papersIn, standOf, worthOf } from '../parts/paper-read.js'
 import { nameOf } from '../parts/crm-read.js'
 import { beenWords, dayWords } from '../parts/time-days.js'
 import { button, fill, h } from '../shell/dom.js'
 import { recordPage } from '../shell/recordpage.js'
+import { billMark, correctIt, creditPart, enterPayment, remindOf } from './bill-make.js'
+import { mountBill, nextBill, projectsOn } from './bill.js'
 import { loseIt, newFollowUp } from './make.js'
 import { mountPaperEdit } from './paper-edit.js'
 import { paperState, worthWords } from './paper-list.js'
 import { acceptIt, declineIt, giveItOut, openBusiness, quoteFor } from './paper-make.js'
 import { drawSheets, printer, savePdf } from './paper-out.js'
-import { todayOf } from './time-common.js'
+import { count, todayOf } from './time-common.js'
 
 export function mountPaper(ctx, at) {
   const { store } = ctx
@@ -20,6 +24,8 @@ export function mountPaper(ctx, at) {
   const kindOf = (rec) => store.value(rec, 'kind')
   const stand = () => standOf(store, doc(), todayOf(ctx))
   const project = (rec) => store.get(store.value(rec, 'project') || '-') || null
+  const bill = !!doc() && numbered(kindOf(doc()))
+  const isOut = () => stand().versions.length > 0
   let looking = null // the id of the version on show, or null for the paper as it is now
 
   /** What is on show: a version, or the paper as it is now. Once nothing is new, that is the last version. */
@@ -28,7 +34,7 @@ export function mountPaper(ctx, at) {
     if (!rec) return null
     const { versions, last, changed } = standOf(store, rec, todayOf(ctx))
     const picked = versions.find((one) => one.id === looking) || (changed ? null : last)
-    return { version: picked, versions, changed, copy: picked ? store.value(picked, 'copy') : copyOf(store, rec, { today: todayOf(ctx) }) }
+    return { version: picked, versions, changed, copy: picked ? store.value(picked, 'copy') : billCopy(store, rec, { today: todayOf(ctx) }) }
   }
   const paper = printer(ctx, () => (doc() ? shownNow().copy : null))
   const save = () => ctx.act('Save as PDF', () => {
@@ -52,13 +58,13 @@ export function mountPaper(ctx, at) {
     return { el, paint() {
       if (!doc()) return
       const { version, versions, changed, copy } = shownNow()
-      const choices = [...(changed || versions.length === 0 ? [[null, versions.length ? 'Now' : 'Draft']] : []), ...versions.slice().reverse().map((one) => [one.id, 'Version ' + store.value(one, 'number')])]
+      const choices = [...(changed || versions.length === 0 ? [[null, versions.length ? 'Now' : 'Draft']] : []), ...versions.slice().reverse().map((one) => [one.id, bill ? store.value(one, 'serial') || 'No number' : 'Version ' + store.value(one, 'number')])]
       const key = JSON.stringify([choices, version && version.id])
       seg.hidden = choices.length < 2
       if (key !== drawnSeg) {
         drawnSeg = key
         const had = seg.contains(document.activeElement)
-        fill(seg, choices.map(([id, label]) => h('button', { type: 'button', class: 'pf-seg-btn', test: 'version-' + (id ? label.slice(8) : 'now'), 'aria-pressed': String((version ? version.id : null) === id), onclick: () => {
+        fill(seg, choices.map(([id, label]) => h('button', { type: 'button', class: 'pf-seg-btn', test: 'version-' + (id ? (bill ? label : label.slice(8)) : 'now'), 'aria-pressed': String((version ? version.id : null) === id), onclick: () => {
           looking = id
           ctx.schedule()
         } }, label)))
@@ -81,6 +87,7 @@ export function mountPaper(ctx, at) {
   }) }
 
   function next(rec) {
+    if (bill) return nextBill(ctx, rec, missingInBill(store, rec)[0], openBusiness)
     const now = stand()
     const spec = kindOf(rec) === 'spec'
     const to = toWhom(store, rec)
@@ -111,34 +118,59 @@ export function mountPaper(ctx, at) {
     return { text: has + (now.now === 'late' ? ' It was valid until ' + beenWords(now.until, todayOf(ctx)) + '.' : ' Valid until ' + dayWords(now.until, todayOf(ctx)) + '.') + changed, tone: now.now === 'late' ? 'warn' : 'info', actions: [...(newer.length ? [...newer, ...quieter([accepted])] : [accepted]), declined, about].filter(Boolean) }
   }
 
+  /** What was given out is not written on any more: its place is taken by what came in for it. */
+  function mountInvoice() {
+    const el = h('div')
+    const made = {}
+    return { el, paint() {
+      const which = isOut() ? 'out' : 'draft'
+      if (which === 'out' && kindOf(doc()) === 'credit') return void fill(el, h('div', { class: 'pf-card' }, h('p', null, 'What a credit note says stays as it is. It counts for the invoice from the day it was given out.')))
+      if (!made[which]) made[which] = which === 'out' ? mountBill(ctx, at.id) : mountPaperEdit(ctx, at.id)
+      if (el.firstChild !== made[which].el) fill(el, made[which].el)
+      made[which].paint()
+    } }
+  }
+  /** Beside its name on a phone: what is open once somebody has it, before that how much is on it. */
+  function billPart(rec) {
+    const out = bill ? invoiceOf(store, rec.id) : null
+    if (out) return out.open > 0 ? { word: worthWords(ctx, { total: out.open, currency: out.currency }) + ' open', tone: 'info' } : { word: count(out.payments.length, 'payment', 'payments'), tone: 'plain' }
+    return bill && !isOut() ? { word: count(linesOf(store, rec.id).length, 'line', 'lines'), tone: 'plain' } : null
+  }
+  const billsPath = (rec) => (projectsOn(store, rec.id).length === 1 ? 'project/' + projectsOn(store, rec.id)[0] + '/invoices' : 'finances/invoices')
+
   const page = recordPage(ctx, at, {
     test: 'paper-page',
     what: 'paper',
     name: 'title',
-    up: (rec) => (project(rec) ? { label: nameOf(store, project(rec)), path: 'project/' + project(rec).id + '/' + kindOf(rec) } : { label: 'Quotes', path: 'finances/quotes' }),
-    state: (rec) => paperState(kindOf(rec), stand()),
+    up: (rec) => (bill ? (projectsOn(store, rec.id).length === 1 ? { label: nameOf(store, store.get(projectsOn(store, rec.id)[0])), path: billsPath(rec) } : { label: 'Invoices', path: billsPath(rec) }) : project(rec) ? { label: nameOf(store, project(rec)), path: 'project/' + project(rec).id + '/' + kindOf(rec) } : { label: 'Quotes', path: 'finances/quotes' }),
+    state: (rec) => (invoiceOf(store, rec.id) ? billMark(invoiceOf(store, rec.id), todayOf(ctx)) : bill && isOut() ? { word: 'Given out', tone: 'plain' } : paperState(kindOf(rec), stand())),
     facts(rec) {
       const client = clientOf(store, rec)
-      return [{ icon: 'comment', text: KIND[kindOf(rec)] }, { icon: 'user', text: client ? nameOf(store, client) : '' }, { icon: 'tag', text: kindOf(rec) === 'quote' ? worthWords(ctx, worthOf(store, rec, stand())) : '' }]
+      return [{ icon: 'comment', text: [KIND[kindOf(rec)], ...(bill ? stand().versions.map((one) => store.value(one, 'serial')) : [])].filter(Boolean).join(' ') }, { icon: 'user', text: client ? nameOf(store, client) : '' }, { icon: 'tag', text: kindOf(rec) !== 'spec' ? worthWords(ctx, worthOf(store, rec, stand())) : '' }]
     },
     next,
     tabs: [
-      { id: 'write', label: 'Write', mount: () => mountPaperEdit(ctx, at.id) },
+      { id: 'write', label: bill ? KIND[kindOf(doc())] : 'Write', state: (rec) => billPart(rec), mount: () => (bill ? mountInvoice() : mountPaperEdit(ctx, at.id)) },
       { id: 'preview', label: 'Preview', aside: true, mount: mountPreview },
     ],
     first: () => 'write',
     menu(rec) {
       const now = stand()
+      const out = invoiceOf(store, rec.id)
       return [
         { label: 'Save as PDF', icon: 'download', test: 'paper-menu-pdf', run: save },
         { label: 'Print', icon: 'print', test: 'paper-menu-print', run: () => paper.print() },
+        out && { label: out.open < 0 ? 'Enter money paid back' : 'Enter a payment', icon: 'check', test: 'paper-menu-pay', run: () => enterPayment(ctx, at.id) },
+        out && out.open > 0 && { label: 'Remind them\u2026', icon: 'comment', test: 'paper-menu-remind', run: () => remindOf(ctx, at.id) },
+        out && out.standing.length > 0 && out.notes.length === 0 && { label: 'Correct\u2026', icon: 'pen', test: 'paper-menu-correct', run: () => correctIt(ctx, at.id) },
+        out && out.standing.length === 1 && { label: 'Credit a part\u2026', icon: 'minus', test: 'paper-menu-credit', run: () => creditPart(ctx, at.id) },
         project(rec) && { label: 'Copy into a new quote', icon: 'plus', test: 'paper-copy', run: () => quoteFor(ctx, project(rec).id, at.id) },
         ['accepted', 'declined'].includes(now.now) && { label: 'Take the answer back', icon: 'undo', test: 'paper-unanswer', run: () => ctx.act('Take the answer back', () => {
           takeAnswerBack(store, at.id)
           ctx.sayUndo('There is no answer any more', 'paper')
         }) },
-        { label: 'Delete ' + KIND[kindOf(rec)].toLowerCase(), icon: 'trash', danger: true, test: 'paper-delete', run: () => ctx.act('Delete', () => {
-          const path = project(rec) ? 'project/' + project(rec).id + '/' + kindOf(rec) : 'finances/quotes'
+        !(bill && now.versions.length) && { label: 'Delete ' + KIND[kindOf(rec)].toLowerCase(), icon: 'trash', danger: true, test: 'paper-delete', run: () => ctx.act('Delete', () => {
+          const path = bill ? billsPath(rec) : project(rec) ? 'project/' + project(rec).id + '/' + kindOf(rec) : 'finances/quotes'
           const kept = now.versions.length > 0
           removePaper(store, at.id)
           ctx.go(path)

@@ -30,6 +30,13 @@
 @media (pointer: coarse) {
   .fl-feed-main, .fl-feed-where { min-height: 40px; }
 }
+/* ---- money ---- */
+.fl-figures { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0; }
+.fl-figures dt { color: var(--pf-muted); font: 600 12px/16px var(--pf-font); }
+.fl-figures dd { margin: 0; font: 600 18px/26px var(--pf-font); font-variant-numeric: tabular-nums; }
+.fl-figures [data-strong="true"] dd { color: var(--pf-accent); }
+.fl-line-from { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.fl-set-head { margin: 12px 0 0; font: 600 16px/24px var(--pf-font); }
 /* ---- papers ---- */
 .fl-sheets { display: flex; flex-direction: column; gap: 16px; }
 .fl-size { display: none; }

@@ -137,13 +137,13 @@ Everything that can be opened has an address: `#/projects/leads`, `#/project/p_�
 | **Project: Spec** | The specs of the project, each opening on a page of its own, or "No spec". (Built) | Write the spec, then Make a quote from it | Both buttons |
 | **Project: Quote** | The quotes of the project. More than one is normal: extra work gets its own | Make a quote | From the spec, from an earlier quote, or empty |
 | **Project: Work** | Tasks with estimate and time used, client and billing, entries; later expenses | Start the timer | Add a task |
-| **Project: Invoices** | Quoted, billed, left to bill, paid. The invoices | Make an invoice | What could be billed, with the amount |
+| **Project: Invoices** | Price, billed, paid, left to bill. The invoices. (Built. While work is under way the timer stays the first button of the project, and "Make an invoice" with the amount stands beside it) | Make an invoice | What could be billed, with the amount |
 | **Clients** | Name, contact, open projects, owed. Filter: owes, quiet for long | New client | Add one, or bring in a file |
 | **Client** | Contacts, projects, papers, time not billed, messages, notes, what to bill them by | New project for them | – |
 | **Week** | Days by projects, totals on both edges. On a phone one day at a time | Add time | Start the timer |
 | **Entries** | Every entry. What is billed carries the number of the invoice | Add time | Start the timer |
 | **Report** | From, to, client, project, billable; by project, task or day. Time and worth | Print, CSV | A sentence |
-| **Quotes, Invoices** | Number, client, state, day, amount, with totals. Filters by state | New quote, New invoice | What could be quoted or billed |
+| **Quotes, Invoices** | Number, client, state, day, amount, with totals. In groups by state, what needs somebody first: no filter to be found. Invoices begin with what does not fit together, then late, open, drafts, and what is not billed yet. (Built) | New quote, New invoice | What could be quoted or billed |
 | **Expenses** | Day, project, amount, billed or not | Add expense | A sentence |
 | **Paper** | One spec, quote or invoice: written on the left, as the client will see it on the right | Send. Until there is a mail service: Give it to … | – |
 | **Outbox** | Waiting, possibly sent, failed | Send now | "Nothing is waiting." |
@@ -228,11 +228,31 @@ One window says what will happen, and one press does it: the project opens, each
 
 "Make an invoice" shows everything that could be on it, already ticked: time not billed (as one line, by task or by entry), the rest of the fixed price or a share of it, items of the quote, expenses. The sum is at the bottom. A time entry that is on an invoice carries its number and is not offered again. On a draft it can be taken off. Once sent, it cannot be changed or deleted here. Time does not know this and could still change it; the version keeps what was billed, and a notice shows the difference.
 
+### What is billed
+
+**One truth, and it is on the invoice.** A line keeps which entries of time it bills and how long each was; the version copies that. Nothing is written into the time itself, so no other app and no merge can lose it.
+
+| | Counts as billed |
+| --- | --- |
+| Given out | What its **version** says, whatever became of the draft, the project or the client |
+| A draft | What its lines say. When two drafts bill the same hour, the line made later has it |
+| A credit note that takes a line back in full | Frees the time of that line, and gives its amount back to the fixed price |
+| Time from before the app | "Already billed elsewhere", up to a day, for a project or a client. Only what was in the file at that moment: an hour added later for an earlier day is offered |
+
+- **What an invoice comes to** is what its versions say, less credit notes, less payments. The states follow: Draft, Open, Late, Partly paid, Paid, Taken back, Paid too much.
+- **By the hour,** a line has whole minutes and one rate, so the paper can be checked with a pocket calculator. Entries with different rates make lines of their own.
+- **Time on a project with a fixed price** is covered by the price and not offered. If it was entered with a rate, before the price was agreed, it is offered but not ticked.
+- **The rest of a fixed price** is the price less all that was billed of it, on drafts too. A deposit is a share of it. Extra lines typed by hand do not count against it.
+
+### A wrong invoice
+
+**"Correct…"** makes the credit note final, for all of it, and begins a new draft with the same lines, as one window. What was paid already counts for the new one. The credit note comes first, so no hour is on two invoices at any moment. A part can be credited too: a draft of a credit note with the lines, to be cut down. A credit note is never more than what it corrects.
+
 ### Numbers
 
 Given when the version is made. A counter that only grows keeps one device from giving a number twice, also after Undo (`docs/API.md`) or restoring an older state (tested).
 
-**At least three computers write into the same workspace.** (Decided) So a number says which of them gave it: `2027-A014` from the first, `2027-B003` from the second. Each has its own counter, and they can issue at the same time without a connection. A computer gets its letter when it issues for the first time, the next one that no other has, and Settings, Business shows which letter is whose. If two took the same letter while both were offline and gave out the same number, both papers stay, and a notice asks which one to put right. **A number is never changed silently.**
+**At least three computers write into the same workspace.** (Decided) So a number says which of them gave it: `2027-A014` from the first, `2027-B003` from the second. Each has its own counter, and they can issue at the same time without a connection. A computer gets its letter when it issues for the first time, the next one that no other has, and Settings, Business shows which letter is whose. If two took the same letter while both were offline and gave out the same number, both papers stay, and a notice asks which one to put right. **A number is never changed silently.** The counter does not begin again with a new year. A browser remembers which series is its own; when it has forgotten, the window that gives out the invoice asks: a new letter, or go on with one that is there.
 
 ## 7. Sending
 
@@ -286,16 +306,17 @@ Gmail and Outlook need a sign-in, which has to be looked into first. All of them
 | `customer` (shared) | `r` | – | name, archived. **Added:** address, billing email, phone, website, notes, source, days to pay, usual rate |
 | `project` (shared) | `p` | – | name, customer, billing, rate, price, budget, color, archived. **Added:** state (lead, open, done, lost; open when it says nothing), contact, what was asked, source, expected amount, why lost |
 | `task` (shared) | `a` | project | name, billable, archived, estimate (declared in Time as well). A task that is done is archived, so Time stops offering it. **To be added:** due, the line it came from |
-| `time` (shared) | `h` | – | As in Time. **Added:** the invoice line it is billed on |
+| `time` (shared) | `h` | – | As in Time, and nothing added: what it is billed on is known by the line and by the version (section 6, "What is billed") |
 | `contact` | `o` | customer | name, role, email, phone. The first one is the main one |
 | `activity` | `g` | – | customer, project, kind (note, call, meeting, follow-up), when, text, due, done |
-| `document` | `d` | – | kind (spec, quote, invoice, credit), customer (only when not that of the project), project, contact, title, day, valid until, billing, tax rate, answer, day of the answer, the version answered, what it came from. (Built) **To be added** with invoices: due, what it corrects |
-| `line` | `q` | document | role (heading, text, item), text, detail, quantity, unit, price, minutes, optional, the line it came from. (Built) **To be added** with invoices: taxed, project |
-| `version` | `vs` | – | document, kind, number, when, title, customer, project, layout, the complete copy. (Built) |
-| `payment` | `y` | – | document, day, amount, way, note, id at the payment service |
+| `document` | `d` | – | kind (spec, quote, invoice, credit), customer (only when not that of the project), project, contact, title, day, valid until, billing, tax rate, answer, day of the answer, the version answered, what it came from. (Built) **With invoices:** due, the version a credit note corrects. An invoice names its client itself and no project: its lines do, so it can cover several, and deleting a project does not take it along |
+| `line` | `q` | document | role (heading, text, item), text, detail, quantity, unit, price, minutes, optional, the line it came from. (Built) **With invoices:** project, what it bills (`bills`: price, time, expense or something else), the entries of time it bills and how long each was, without tax |
+| `version` | `vs` | – | document, kind, number, when, title, customer, project, layout, the complete copy. (Built) **With invoices:** the number people read, `2027-A014` |
+| `series` | `sr` | – | The numbers one computer gives: its letter, the last number (only grows), the name of the computer. Lasting |
+| `payment` | `y` | – | document, day, amount (below zero: paid back), way, note. Lasting. The id at the payment service comes with that service |
 | `message` | `ms` | – | customer, project, version, to, copy, subject, text, state, device, when, service, its answer |
 | `expense` | `ex` | – | project, day, payee, amount, text, how it was paid, where the receipt is, billable, the invoice line it is billed on |
-| workspace | – | – | **Added:** business name, address, email, phone, website, tax number, tax rate and name, days a quote is valid, its terms, paper size. **To be added:** how to pay, days to pay, texts of emails, the counters for numbers |
+| workspace | – | – | **Added:** business name, address, email, phone, website, tax number, tax rate and name, days a quote is valid, its terms, paper size. **To be added:** how to pay, days to pay, texts of emails |
 
 - Money is in whole cents, a quantity in hundredths, time in minutes. Rounding is per line.
 - **Never stored, always worked out:** the state of a step, sent, expired, open, part paid, overdue, paid, unbilled.

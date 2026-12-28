@@ -1,13 +1,16 @@
 // The side of a paper somebody writes on: for whom, how it is priced, and its blocks. Everything is saved as it is typed
 // and shows beside it as the client will see it. Nothing here is a window: what a paper says stands on one page.
 import { addLine, moveLine, removeLine, setWay } from '../parts/paper-actions.js'
-import { itemOf, totalsOf, validUntil } from '../parts/paper-copy.js'
+import { renewTimes } from '../parts/bill-actions.js'
+import { timeOn, unbilled, worthBilling } from '../parts/bill-read.js'
+import { byHour, dueOf, itemOf, numbered, timesOf, totalsOf, validUntil } from '../parts/paper-copy.js'
 import { isHourly, itemsOf, linesOf } from '../parts/paper-read.js'
 import { paperHours, quantityWords, readQuantity } from '../parts/paper-words.js'
 import { amount } from '../parts/time-words.js'
 import { button, h } from '../shell/dom.js'
-import { recordCheck, recordField } from '../shell/pieces.js'
+import { notice, recordCheck, recordField } from '../shell/pieces.js'
 import { createRows, keepPlace } from '../shell/rows.js'
+import { billIt, openLineTime } from './bill-make.js'
 import { daySmart } from './common.js'
 import { mountPeople } from './people.js'
 import { rateSmart } from './paper-make.js'
@@ -40,7 +43,11 @@ function blockRow(ctx, line, hourly, placed) {
     ctx.sayUndo((role === 'item' ? 'Item' : role === 'heading' ? 'Heading' : 'Text') + ' deleted', 'paper')
   }))
   const tools = h('div', { class: 'fl-line-tools' }, h('span', { class: 'fl-line-kind', 'aria-hidden': 'true' }, role === 'item' ? 'Item' : role === 'heading' ? 'Heading' : 'Text'), up, down, gone)
-  const quote = store.value(store.get(line.document), 'kind') === 'quote'
+  const doc = () => store.get(line.document)
+  const kind = store.value(doc(), 'kind')
+  const bill = numbered(kind)
+  const quote = kind === 'quote' || bill // it has prices
+  if (bill) hourly = byHour(store, doc(), line)
 
   if (role !== 'item') {
     const text = field('text', role === 'heading' ? 'Heading' : 'Text', { quiet: true, long: true, oneLine: role === 'heading', placeholder: role === 'heading' ? 'Heading' : 'Text' })
@@ -57,7 +64,7 @@ function blockRow(ctx, line, hourly, placed) {
   const name = field('text', 'Item', { quiet: true, long: true, oneLine: true, placeholder: quote ? 'What they get' : 'Something they get' })
   const detail = field('detail', 'Details', { quiet: true, long: true, placeholder: 'Details, if they need any' })
   const sum = h('span', { class: 'fl-line-sum', test: 'line-sum' })
-  const time = field('minutes', hourly ? 'Hours' : 'Time, only for you', { ...budgetSmart(ctx) })
+  const time = field('minutes', hourly ? 'Hours' : 'Time, only for you', { ...budgetSmart(ctx), keep: bill })
   const numbers = !quote
     ? [time]
     : hourly
@@ -66,13 +73,41 @@ function blockRow(ctx, line, hourly, placed) {
         id, field: 'quantity', label: 'Quantity', what: 'quantity', test: 'line-quantity', placeholder: '1, or \u201c3 pages\u201d', read: readQuantity,
         value: (rec) => (store.value(rec, 'quantity') === null ? null : { quantity: store.value(rec, 'quantity'), unit: store.value(rec, 'unit') }), show: ({ quantity, unit }) => quantityWords(quantity, unit),
         save: (now) => store.tx('Edit quantity', (t) => t.update(line.id, now || { quantity: null, unit: null })),
-      }), time]
-  const optional = quote && recordCheck(ctx, { id, field: 'optional', label: 'Optional: offered, but not in the total', test: 'line-optional', what: 'item' })
-  const el = h('li', { class: 'fl-line', test: 'line', id: line.id, 'data-role': role }, h('div', { class: 'fl-line-top' }, name.el, tools), detail.el, h('div', { class: 'fl-line-numbers' }, numbers.map((one) => one.el), sum), optional && optional.el)
+      }), !bill && time].filter(Boolean)
+  const untaxed = quote && recordCheck(ctx, { id, field: 'untaxed', label: 'No tax on it', test: 'line-untaxed', what: 'item' })
+  // What a line of an invoice takes from: the entries of time on it can be looked at, and changed as long as it is a draft
+  const timesWords = h('span')
+  const times = bill && button('', { class: 'pf-btn pf-quiet', test: 'line-times', icon: 'clock', onclick: () => openLineTime(ctx, line.id) })
+  if (times) times.append(timesWords)
+  const from = h('span', { class: 'fl-dim', test: 'line-from' })
+  const other = notice('line-changed')
+  const optional = quote && !bill && recordCheck(ctx, { id, field: 'optional', label: 'Optional: offered, but not in the total', test: 'line-optional', what: 'item' })
+  const el = h('li', { class: 'fl-line', test: 'line', id: line.id, 'data-role': role }, h('div', { class: 'fl-line-top' }, name.el, tools), detail.el, h('div', { class: 'fl-line-numbers' }, numbers.map((one) => one.el), sum), optional && optional.el, untaxed && untaxed.el, bill && h('div', { class: 'fl-line-from' }, from, times), other.el)
+  function paintFrom(rec) {
+    const bills = store.value(rec, 'bills')
+    const project = store.get(store.value(rec, 'project') || '-')
+    const on = project ? store.value(project, 'name') || '' : ''
+    from.textContent = bills === 'price' ? 'From the price of ' + on : bills === 'time' && on ? 'Time on ' + on : ''
+    from.hidden = !from.textContent
+    const n = bills === 'time' ? timesOf(store.value(rec, 'times')).length : 0
+    times.hidden = n === 0 || ctx.frozen()
+    timesWords.textContent = count(n, 'entry', 'entries')
+    const { gone, changed, taken, minutes } = n ? timeOn(store, rec) : { gone: [], changed: [], taken: [], minutes: 0 }
+    const off = gone.length + taken.length
+    other.paint(!off && !changed.length ? null : { tone: 'warn', text: [taken.length && count(taken.length, 'entry is', 'entries are') + ' on ' + (taken[0].serial ? 'invoice ' + taken[0].serial : 'another draft'), gone.length && count(gone.length, 'entry was', 'entries were') + ' deleted', changed.length && count(changed.length, 'entry was', 'entries were') + ' changed'].filter(Boolean).join(', ') + ' since.', actions: ctx.frozen() ? [] : [{ label: minutes ? 'Make it ' + paperHours(minutes) : 'Take the line off', test: 'line-renew', run: () => ctx.act('Change the time on the invoice', () => {
+      renewTimes(store, line.id)
+      ctx.sayUndo('The line is as the time is now', 'paper')
+    }) }] })
+  }
   return { el, paint(rec) {
     const at = placed.get(rec.id)
     for (const one of [name, detail, ...numbers]) one.paint()
     if (optional) optional.paint()
+    if (untaxed) {
+      untaxed.paint()
+      untaxed.el.hidden = store.value(doc(), 'taxRate') === null
+    }
+    if (bill) paintFrom(rec)
     const now = quote ? itemOf(store, rec, hourly).sum : null
     sum.hidden = now === null || (!hourly && store.value(rec, 'quantity') === null)
     sum.textContent = now === null ? '' : '= ' + cash(now)
@@ -85,9 +120,12 @@ function blockRow(ctx, line, hourly, placed) {
 export function mountPaperEdit(ctx, docId) {
   const { store } = ctx
   const doc = () => store.get(docId)
-  const quote = store.value(doc(), 'kind') === 'quote'
+  const kind = store.value(doc(), 'kind')
+  const quote = kind === 'quote'
+  const bill = numbered(kind)
+  const priced = quote || bill
   const id = () => docId
-  const people = mountPeople(ctx, () => store.value(doc(), 'project') || '-')
+  const people = mountPeople(ctx, () => (bill ? docId : store.value(doc(), 'project') || '-'))
 
   // ---- how it is priced ----
   const way = (key, label) => button(label, { class: 'pf-seg-btn', test: 'paper-' + key, onclick: () => ctx.act('Change way of billing', () => {
@@ -99,9 +137,10 @@ export function mountPaperEdit(ctx, docId) {
   const ways = [['fixed', way('fixed', 'Fixed price')], ['hourly', way('hourly', 'By the hour')]]
   const seg = h('div', { class: 'pf-field' }, h('span', { class: 'pf-field-label', 'aria-hidden': 'true' }, 'Price'), h('div', { class: 'pf-seg', role: 'group', 'aria-label': 'Price' }, ways.map(([, el]) => el)))
   const until = recordField(ctx, { id, field: 'until', label: 'Valid until', what: 'last day', test: 'paper-until', ...daySmart(ctx) })
+  const due = recordField(ctx, { id, field: 'due', label: 'Due', what: 'last day to pay', test: 'paper-due', ...daySmart(ctx) })
   const tax = recordField(ctx, { id, field: 'taxRate', label: 'Tax', what: 'tax rate', test: 'paper-tax', ...rateSmart })
   const day = recordField(ctx, { id, field: 'day', label: 'Date', what: 'date', test: 'paper-day', ...daySmart(ctx) })
-  const head = h('div', { class: 'pf-card pf-stack' }, people.el, quote && seg, h('div', { class: 'pf-pair' }, day.el, quote && until.el, quote && tax.el))
+  const head = h('div', { class: 'pf-card pf-stack' }, kind !== 'credit' && people.el, quote && seg, h('div', { class: 'pf-pair' }, day.el, quote && until.el, kind === 'invoice' && due.el, priced && tax.el))
 
   // ---- its blocks ----
   let rows = createRows(store)
@@ -118,8 +157,17 @@ export function mountPaperEdit(ctx, docId) {
       if (el) el.focus()
     })
   }
-  const adds = h('div', { class: 'fl-adds' }, button('Item', { class: 'pf-btn', test: 'add-item', icon: 'plus', onclick: () => add('item') }), button('Text', { class: 'pf-btn', test: 'add-text', icon: 'plus', onclick: () => add('text') }), button('Heading', { class: 'pf-btn', test: 'add-heading', icon: 'plus', onclick: () => add('heading') }))
-  const el = h('div', { class: 'pf-stack fl-edit' }, head, h('div', { class: 'pf-card pf-stack' }, list, total, adds))
+  const adds = h('div', { class: 'fl-adds' }, button('Item', { class: 'pf-btn', test: 'add-item', icon: 'plus', onclick: () => add('item') }), bill && button('Hours', { class: 'pf-btn', test: 'add-hours', icon: 'plus', onclick: () => add('hours') }), button('Text', { class: 'pf-btn', test: 'add-text', icon: 'plus', onclick: () => add('text') }), button('Heading', { class: 'pf-btn', test: 'add-heading', icon: 'plus', onclick: () => add('heading') }))
+  const restWords = h('span')
+  const rest = button('', { class: 'pf-btn', test: 'add-unbilled', icon: 'clock', onclick: () => billIt(ctx, { into: docId }) })
+  rest.append(restWords)
+  function paintRest() {
+    const client = store.value(doc(), 'customer')
+    const works = kind === 'invoice' && client ? unbilled(store).filter((one) => one.client === client && worthBilling(one)) : []
+    rest.hidden = works.length === 0 || ctx.frozen()
+    restWords.textContent = 'Add what is not billed: ' + amount(works.reduce((sum, one) => sum + one.sum, 0), currencyOf(ctx))
+  }
+  const el = h('div', { class: 'pf-stack fl-edit' }, head, h('div', { class: 'pf-card pf-stack' }, list, total, adds, h('div', { class: 'fl-adds' }, rest)))
 
   function paint() {
     const rec = doc()
@@ -133,7 +181,9 @@ export function mountPaperEdit(ctx, docId) {
     const today = todayOf(ctx)
     day.input.placeholder = 'The day you give it out'
     until.input.placeholder = daySmart(ctx).show(validUntil(store, rec, today))
-    for (const one of [day, until, tax]) one.paint()
+    due.input.placeholder = kind === 'invoice' ? daySmart(ctx).show(dueOf(store, rec, today)) : ''
+    for (const one of [day, until, due, tax]) one.paint()
+    paintRest()
     if (hourly !== drawnWay) rows = createRows(store) // the fields of an item are others
     drawnWay = hourly
     const lines = linesOf(store, docId)
@@ -145,8 +195,8 @@ export function mountPaperEdit(ctx, docId) {
     }))
     rows.sweep()
     const items = itemsOf(store, rec)
-    const sums = totalsOf(items, quote ? store.value(rec, 'taxRate') : null)
-    const said = [quote && items.some((one) => one.sum !== null) && 'Total ' + amount(sums.total, currencyOf(ctx)) + (sums.tax ? ', with ' + amount(sums.tax, currencyOf(ctx)) + ' tax' : ''), sums.minutes > 0 && paperHours(sums.minutes) + (quote ? '' : ' for you')].filter(Boolean)
+    const sums = totalsOf(items, priced ? store.value(rec, 'taxRate') : null)
+    const said = [priced && items.some((one) => one.sum !== null) && 'Total ' + amount(sums.total, currencyOf(ctx)) + (sums.tax ? ', with ' + amount(sums.tax, currencyOf(ctx)) + ' tax' : ''), sums.minutes > 0 && paperHours(sums.minutes) + (priced ? '' : ' for you')].filter(Boolean)
     total.hidden = said.length === 0
     total.textContent = said.join(' \u00b7 ')
     adds.hidden = ctx.frozen()

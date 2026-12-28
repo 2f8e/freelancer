@@ -2,6 +2,7 @@
 // shown (docs/app/SPEC.md, section 5).
 import { backToLead, finishProject, removeWork, reopenProject, startWork } from '../parts/crm-actions.js'
 import { clientOf, nameOf, nextFollowUp, stateOf } from '../parts/crm-read.js'
+import { billState, invoicesOn, workOn, worthBilling } from '../parts/bill-read.js'
 import { papersIn, standOf } from '../parts/paper-read.js'
 import { running } from '../parts/time-actions.js'
 import { beenWords } from '../parts/time-days.js'
@@ -13,6 +14,8 @@ import { dueState, followWords, reachWords, stateMarkOf } from './common.js'
 import { finishFollowUp, mountFeed } from './feed.js'
 import { loseIt, newContact, newFollowUp } from './make.js'
 import { mountPeople } from './people.js'
+import { billStep, mountProjectBills } from './bill-list.js'
+import { billIt, enterPayment, remindOf } from './bill-make.js'
 import { mountPapers, stepState } from './paper-list.js'
 import { acceptIt, declineIt, quoteFor, specFor } from './paper-make.js'
 import { currencyOf, moneySmart, todayOf } from './time-common.js'
@@ -86,6 +89,15 @@ export function mountProject(ctx, at) {
       const days = beenWords(store.value(waits.stand.last, 'copy').day, todayOf(ctx))
       return { text: 'They have the quote since ' + days + (waits.stand.now === 'late' ? ', and its last day is over.' : '.') + (follow ? ' Next: ' + planned + '.' : ''), tone: waits.stand.now === 'late' ? 'warn' : 'info', actions: [{ label: 'Accepted\u2026', test: 'next-accept', icon: 'check', run: () => acceptIt(ctx, waits.doc.id) }, { label: 'Declined', test: 'next-decline', quiet: true, run: () => declineIt(ctx, waits.doc.id) }, follow ? { ...done, quiet: true } : { ...plan, label: 'Plan a follow-up', quiet: true }] }
     }
+    // Money that is late comes before everything but what is due today
+    const { sent, drafts } = invoicesOn(store, at.id)
+    const slow = sent.map((one) => ({ one, state: billState(one, todayOf(ctx)) })).filter(({ state }) => state.now === 'late').sort((a, b) => b.state.late - a.state.late)[0]
+    if (slow && !(due && due.tone !== 'plain')) {
+      return { text: 'Invoice ' + slow.one.serial + ' is ' + (slow.state.late === 1 ? 'a day' : slow.state.late + ' days') + ' late: ' + amount(slow.one.open, slow.one.currency) + '.', tone: 'bad', actions: [{ label: 'Enter a payment', test: 'next-pay', icon: 'check', run: () => enterPayment(ctx, slow.one.id) }, { label: 'Remind them\u2026', test: 'next-remind', quiet: true, run: () => remindOf(ctx, slow.one.id) }] }
+    }
+    const work = workOn(store, at.id)
+    const bill = drafts.length ? { label: 'Finish the invoice', test: 'next-bill-draft', run: () => ctx.go('document/' + drafts[0].id) } : work && worthBilling(work) ? { label: 'Make an invoice' + (work.sum ? ' (' + amount(work.sum, currencyOf(ctx)) + ')' : ''), test: 'next-bill', run: () => billIt(ctx, { project: at.id }) } : null
+    const settled = !bill && sent.length > 0 && sent.every((one) => one.open <= 0)
     if (now === 'lead') {
       const others = [...(specs.length || quotes.length ? [] : [{ label: 'Write the spec', test: 'next-spec', quiet: true, run: () => specFor(ctx, at.id) }]), ...quote, { label: 'Start work', test: 'next-start', quiet: true, run: () => step('Start work', () => startWork(store, at.id), 'It is an open project now') }, { label: 'Lost\u2026', test: 'next-lost', quiet: true, run: () => loseIt(ctx, at.id) }]
       return follow ? { text: 'Next: ' + planned, tone: due ? due.tone : 'info', actions: [done, ...others] } : { text: 'Nothing is planned. When do you get back to them?', tone: 'warn', actions: [plan, ...others] }
@@ -94,10 +106,10 @@ export function mountProject(ctx, at) {
       const [run] = running(store).filter((entry) => entry.project === at.id)
       const timer = run ? { label: 'Stop the timer', test: 'next-stop', icon: 'stop', run: () => stopIt(ctx, run.id) } : { label: 'Start the timer', test: 'next-timer', icon: 'play', run: () => newTimer(ctx, about) }
       const finish = { label: 'Finish project', test: 'next-finish', quiet: true, run: () => step('Finish project', () => finishProject(store, at.id), 'Finished') }
-      return follow ? { text: 'Next: ' + planned, tone: due ? due.tone : 'info', actions: [done, { ...timer, quiet: true }, finish] } : { text: run ? 'The timer runs.' : 'Work is under way.', actions: [timer, finish] }
+      return follow ? { text: 'Next: ' + planned, tone: due ? due.tone : 'info', actions: [done, { ...timer, quiet: true }, ...(bill ? [{ ...bill, quiet: true }] : []), finish] } : settled && !run ? { text: 'Everything is billed and paid.', tone: 'good', actions: [{ ...finish, quiet: false }, { ...timer, quiet: true }] } : { text: run ? 'The timer runs.' : 'Work is under way.', actions: [timer, ...(bill ? [{ ...bill, quiet: true }] : []), finish] }
     }
     const again = { label: 'Open again', test: 'next-again', quiet: true, run: () => step('Open project again', () => reopenProject(store, at.id), 'It is open again') }
-    if (now === 'done') return { text: 'This project is finished.', tone: 'good', actions: [again] }
+    if (now === 'done') return bill ? { text: drafts.length ? 'This project is finished, but an invoice was not given out.' : 'This project is finished, but not all of it is billed.', tone: 'warn', actions: [bill, again] } : { text: 'This project is finished.', tone: 'good', actions: [again] }
     return { text: 'This came to nothing' + (store.value(rec, 'lost') ? ': ' + store.value(rec, 'lost') : '.'), actions: [{ label: 'Make it a lead again', test: 'next-lead', quiet: true, run: () => step('Back to the leads', () => backToLead(store, at.id), 'It is a lead again') }] }
   }
 
@@ -121,6 +133,7 @@ export function mountProject(ctx, at) {
       { id: 'spec', label: 'Spec', state: () => stepState(ctx, at.id, 'spec'), mount: () => mountPapers(ctx, at.id, 'spec') },
       { id: 'quote', label: 'Quote', state: () => stepState(ctx, at.id, 'quote'), mount: () => mountPapers(ctx, at.id, 'quote') },
       { id: 'work', label: 'Work', state: (rec) => (spentWords(ctx, rec) || billingWords(ctx, rec) ? { word: spentWords(ctx, rec) || billingWords(ctx, rec), tone: (budgetState(ctx, rec) || {}).tone } : null), mount: mountWork },
+      { id: 'invoices', label: 'Invoices', state: () => billStep(ctx, at.id), mount: () => mountProjectBills(ctx, at.id) },
       { id: 'activity', label: 'Activity', aside: true, mount: () => mountFeed(ctx, about) },
     ],
     first: (rec) => (['lead', 'lost'].includes(stateOf(store, rec)) ? 'lead' : 'work'),

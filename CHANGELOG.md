@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026.12.3
+
+Not released yet.
+
+- **Invoices** from the hours and prices nobody was billed for: tick what comes onto it, for one project or several, in one line, by task or with every entry. A price can be billed in parts, such as 50%.
+- **A number of its own for every invoice,** also with several computers and without a connection: each has a letter (`2027-A014`). It can go on where another program stopped (Settings, Business). What was given out stays as it is.
+- **Payments,** whole or in part. Finances › Invoices shows what is late, open, paid and not billed yet; Today says what is late; every project and client has its invoices.
+- **Reminders** as a text to copy, with the invoice as a PDF.
+- **A wrong invoice** is taken back with a credit note, and a new draft begins with the same lines. What was paid counts for the new one. A part can be credited as well.
+- Accepting a quote can begin the invoice for a deposit.
+- An hour that was billed cannot be changed by accident: Entries says on which invoice it is.
+- Work from before the app: "Already billed elsewhere". Bringing in another file asks whether its hours were billed.
+- Deleting or erasing a client keeps the invoices they were given.
+
 ## 2026.12.2
 
 Not released yet.

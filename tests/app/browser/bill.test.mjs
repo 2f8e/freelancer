@@ -1,0 +1,247 @@
+// Invoices and payments as somebody uses them (docs/app/DESIGN.md, sections 6 and 10): from the first screen to the money
+// that came in, by touch on a small phone and by keyboard; what is wrong is put right; and nothing is billed twice.
+import { readFileSync } from 'node:fs'
+import { suite } from '../../lib/assert.mjs'
+import { launchApp, q, settled } from '../../lib/app.mjs'
+
+const t = suite('bill-pages')
+const b = await launchApp()
+const open = async (opts) => {
+  const page = await b.open({ text: b.html, ...opts })
+  page.setDefaultTimeout(4000)
+  return page
+}
+const on = (page) => (name) => page.locator(q(name))
+const fits = (page) => page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth && Array.from(document.querySelectorAll('.pf-page')).every((el) => el.scrollWidth <= el.clientWidth + 1))
+const download = async (page, act) => {
+  const [file] = await Promise.all([page.waitForEvent('download'), act()])
+  return [file.suggestedFilename(), readFileSync(await file.path(), 'latin1')]
+}
+const says = (page, name) => page.locator(q(name) + ' p').first().textContent()
+const go = async (page, path) => {
+  await page.evaluate((to) => window.__ctx.go(to), path)
+  await settled(page)
+}
+const year = new Date().getFullYear()
+/** A client with a project by the hour (2:15 h, $202.50) and one at a fixed price ($4,800). */
+const seed = async (page) => {
+  const ids = await page.evaluate(() => {
+    const { store } = window.planfile
+    const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10)
+    const ids = {}
+    store.tx('Seed', (t) => {
+      t.update('ws', { name: 'Swift Studio' })
+      ids.client = t.create('customer', { name: 'Harbor Bakery' })
+      t.create('contact', { customer: ids.client, name: 'Anna Berg' })
+      ids.web = t.create('project', { name: 'Website care', customer: ids.client, rate: 9000, billing: 'hourly' })
+      ids.shop = t.create('project', { name: 'Online shop', customer: ids.client, billing: 'fixed', price: 480000 })
+      ids.long = t.create('time', { project: ids.web, projectName: 'Website care', day: day(-9), minutes: 90, billable: true, rate: 9000, note: 'About us' })
+      ids.short = t.create('time', { project: ids.web, projectName: 'Website care', day: day(-2), minutes: 45, billable: true, rate: 9000 })
+    })
+    return ids
+  })
+  await settled(page)
+  return ids
+}
+
+const stories = {
+  'hours become an invoice, and money comes in, on a phone': async () => {
+    const page = await open({ width: 320, height: 640, touch: true })
+    const T = on(page)
+    const tap = async (name) => {
+      await page.locator(q(name) + ':visible').first().tap()
+      await settled(page)
+    }
+    await tap('page-finances')
+    await tap('viewtab-finances-invoices')
+    t.eq([(await T('none').textContent()).startsWith('No invoices yet'), await T('invoices-first').isVisible()], [true, true], 'an empty page says what an invoice does, and has the button')
+    const { long } = await seed(page)
+    await tap('page-today')
+    t.ok((await T('today-owed').textContent()).includes('Not billed yet$5,002.50'), 'the first screen says what is not billed', await T('today-owed').textContent())
+    await tap('today-invoices')
+    t.eq([await T('group-title').allTextContents(), await T('row-title').allTextContents(), await fits(page)], [['Not billed yet'], ['Harbor Bakery'], true], 'and leads to it')
+    await tap('row-act')
+    t.eq([await T('bill-told').textContent(), await fits(page)], ['Together $5,002.50', true], 'everything is ticked, and the sum stands below')
+    await page.locator('.pf-form .pf-check', { hasText: 'Online shop' }).tap()
+    await settled(page)
+    t.eq(await T('bill-told').textContent(), 'Together $202.50', 'what is unticked does not count')
+    await tap('bill-go')
+    t.eq([await T('record-name').inputValue(), await T('record-state').textContent(), await T('tab-state-write').textContent(), await fits(page)], ['Website care', 'Draft', '1 line', true], 'a draft begins, with its name and its line')
+    await tap('tab-write')
+    t.eq([await T('line-minutes').inputValue(), await T('line-price').inputValue(), await fits(page)], ['2:15 h', '$90', true], 'the hours and the rate stand on it')
+    await tap('line-times')
+    t.eq([await page.locator('.pf-form .pf-check').count(), await fits(page)], [2, true], 'and which entries they are')
+    await page.locator('.pf-form .pf-check', { hasText: '0:45' }).tap()
+    await tap('line-times-go')
+    t.eq(await T('line-minutes').inputValue(), '1:30 h', 'one is taken off')
+    await tap('record-up')
+    await tap('bill-issue')
+    t.eq([await T('issue-told').textContent(), await fits(page)], ['Number ' + year + '-A001', true], 'giving it out says the number before')
+    await T('issue-howToPay').fill('Bank transfer to 12 34')
+    await T('issue-name').fill('Phone')
+    const [name, pdf] = await download(page, () => tap('issue-go'))
+    t.eq([name, ['Harbor Bakery', year + '-A001', '$135.00', 'Bank transfer to 12 34'].map((one) => pdf.includes('(' + one + ')'))], ['Invoice ' + year + '-A001, Harbor Bakery.pdf', [true, true, true, true]], 'the PDF has the number, the sum and how to pay')
+    t.eq([await T('record-state').textContent(), await T('tab-state-write').textContent(), await fits(page)], ['Open', '$135 open', true], 'the page says what is open')
+    await page.evaluate(() => window.planfile.store.undo())
+    t.eq(await page.evaluate(() => window.planfile.store.list('version').length), 1, 'Undo does not reach it')
+    await page.evaluate(() => window.planfile.store.redo())
+    await settled(page)
+    await tap('bill-pay')
+    await T('payment-amount').fill('35')
+    await T('payment-amount').press('Tab')
+    t.eq([await T('payment-told').textContent(), await fits(page)], ['$100 stays open', true], 'a part of the money: the window says what stays open')
+    await tap('payment-go')
+    t.ok((await says(page, 'record-next')).startsWith('$35 came in. $100 is due'), 'and so does the page', await says(page, 'record-next'))
+    await tap('bill-pay')
+    t.eq(await T('payment-told').textContent(), 'It is paid with that', 'the rest is filled in')
+    await tap('payment-go')
+    t.eq([await T('record-state').textContent(), await T('tab-state-write').textContent()], ['Paid', '2 payments'], 'then it is paid')
+    await tap('bill-project')
+    t.eq([await T('record-heading').textContent(), (await T('project-money').textContent()).includes('Paid$135'), await fits(page)], ['Invoices', true, true], 'and it leads to the project, where the money stands')
+    await go(page, 'time/entries')
+    t.ok(await fits(page), 'the entries fit')
+    await page.locator('[data-id="' + long + '"] button').first().tap()
+    await settled(page)
+    t.ok((await T('time-held').textContent()).includes('invoice ' + year + '-A001'), 'an entry that is billed says where, and is not changed', await T('time-held').textContent())
+    t.eq(page.errors, [], 'no error in the console')
+  },
+
+  'half of a price, and a mistake put right, by keyboard': async () => {
+    const page = await open()
+    const T = on(page)
+    const press = async (...keys) => {
+      for (const key of keys) await page.keyboard.press(key)
+      await settled(page)
+    }
+    const enter = async (name) => {
+      await T(name).first().focus()
+      await press('Enter')
+    }
+    const { shop } = await seed(page)
+    await enter('new')
+    await enter('make-invoice')
+    await page.keyboard.type('Harbor')
+    await press('Enter')
+    await T('bill-share-' + shop).focus()
+    await page.keyboard.type('50%')
+    await press('Tab')
+    t.eq(await T('bill-told').textContent(), 'Together $2,602.50', 'half of the price and all of the hours')
+    await enter('bill-go')
+    t.eq([await T('record-name').inputValue(), await T('line-text').evaluateAll((all) => all.map((el) => el.value)), await T('record-up').textContent(), await T('page-finances').getAttribute('aria-current')], ['Online shop and Website care', ['Deposit for Online shop', 'Website care'], 'Invoices', 'page'], 'one invoice for two projects belongs to Finances')
+    await enter('bill-issue')
+    await T('issue-howToPay').fill('Check to Swift Studio')
+    await T('issue-how-none').click()
+    await enter('issue-go')
+    await enter('bill-pay')
+    await T('payment-amount').fill('1000')
+    await enter('payment-go')
+    await T('bill-correct').click()
+    t.ok((await page.locator('.pf-form-intro').textContent()).includes('The $1,000 they paid counts for the new one'), 'correcting says what becomes of the money')
+    await T('correct-how-none').click()
+    await enter('correct-go')
+    t.eq([await T('record-state').textContent(), await T('line-text').count(), (await T('preview').locator('text').allTextContents()).includes('To pay')], ['Draft', 2, true], 'a new draft has the same lines, and takes off what was paid')
+    await enter('bill-issue')
+    await T('issue-how-none').click()
+    await enter('issue-go')
+    t.eq([(await T('record-facts').textContent()).startsWith('Invoice ' + year + '-A003'), await says(page, 'record-next').then((said) => said.startsWith('$1,000 came in. $1,602.50 is due'))], [true, true], 'the new one has the next number after the credit note, and what is open')
+    await go(page, 'finances/invoices')
+    t.eq(await T('group-title').allTextContents(), ['Waiting for payment', 'Not billed yet', 'Taken back', 'Credit notes'], 'the list has all three, and the other half of the price')
+    await go(page, 'project/' + shop + '/invoices')
+    t.eq(await T('project-money').locator('dd').allTextContents(), ['$4,800', '$2,400', '$0', '$2,400'].map((one, i) => (i === 2 ? '$922.19' : one)), 'the project knows its own share')
+    t.eq(page.errors, [], 'no error in the console')
+  },
+
+  'a deposit when they say yes': async () => {
+    const page = await open()
+    const T = on(page)
+    const id = await page.evaluate(() => {
+      const { store } = window.planfile
+      let id = null
+      store.tx('Seed', (t) => {
+        t.update('ws', { name: 'Swift Studio', business: 'Swift Studio' })
+        const project = t.create('project', { name: 'Online shop', customer: t.create('customer', { name: 'Harbor Bakery' }), state: 'lead' })
+        id = t.create('document', { kind: 'quote', project, title: 'Online shop' })
+        t.create('line', { document: id, role: 'item', text: 'Design', price: 120000 })
+      })
+      return id
+    })
+    await go(page, 'document/' + id)
+    await T('paper-give').click()
+    await T('give-how-none').click()
+    await T('give-go').click()
+    await T('paper-accept').click()
+    await page.locator('.pf-form .pf-check', { hasText: 'deposit' }).click()
+    t.eq(await T('accept-share').inputValue(), '$600', 'half is proposed')
+    await T('accept-go').click()
+    await settled(page)
+    t.eq([await T('record-name').inputValue(), await T('record-state').textContent(), await T('line-price').inputValue()], ['Online shop', 'Draft', '$600'], 'the invoice for it is there to be given out')
+    await page.keyboard.press('Control+z')
+    await settled(page)
+    t.eq(await page.evaluate(() => [window.planfile.store.list('document').length, window.planfile.store.value(window.planfile.store.list('project')[0], 'state')]), [1, 'lead'], 'one Undo takes back all of it')
+    t.eq(page.errors, [], 'no error in the console')
+  },
+
+  'late: seen on the first screen, and a reminder to copy': async () => {
+    const page = await open()
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    const T = on(page)
+    const { client, web } = await seed(page)
+    await go(page, 'project/' + web)
+    await T('tab-invoices').click()
+    await T('project-bill').click()
+    await T('bill-go').click()
+    await settled(page)
+    await page.evaluate(() => { const { store } = window.planfile; store.tx('Date', (x) => x.update(store.list('document')[0].id, { day: new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10) })) })
+    await T('bill-issue').click()
+    await T('issue-howToPay').fill('Check')
+    await T('issue-how-none').click()
+    await T('issue-go').click()
+    await T('page-today').click()
+    await settled(page)
+    t.eq([await T('group-title').first().textContent(), (await T('row-state').first().textContent()).endsWith('days late')], ['Late invoices', true], 'a late invoice needs somebody')
+    await T('row-more').first().click()
+    await T('bill-remind').click()
+    await T('remind-pdf').click()
+    await T('remind-go').click()
+    await settled(page)
+    const text = await page.evaluate(() => navigator.clipboard.readText())
+    t.eq([text.startsWith('Hi Anna,'), text.includes(year + '-A001') || text.includes(year - 1 + '-A001'), text.trimEnd().endsWith('Swift Studio')], [true, true, true], 'the words for an email are copied', text)
+    t.ok((await T('row-facts').first().textContent()).includes('reminded'), 'and it is noted that they were reminded', await T('row-facts').first().textContent())
+    await go(page, 'customer/' + client + '/invoices')
+    t.eq([await T('tab-state-invoices').textContent(), await T('row-title').textContent().then((said) => said.endsWith('-A001'))], ['$202.50 late', true], 'the client page says so too')
+    t.ok(await T('row-title').evaluate((el) => el.scrollWidth <= el.clientWidth), 'with the whole number of the invoice')
+    await T('record-more').click()
+    await T('client-delete').click()
+    t.ok((await T('delete-client').textContent()).includes('1 invoice with what was paid'), 'deleting them says that invoices stay', await T('delete-client').textContent())
+    t.eq(page.errors, [], 'no error in the console')
+  },
+
+  'the numbers of this computer, in Settings': async () => {
+    const page = await open()
+    const T = on(page)
+    await seed(page)
+    await page.evaluate(() => window.__ctx.hooks.openSettings('business'))
+    await T('set-biz-next').fill('41')
+    await T('set-biz-next').press('Tab')
+    await settled(page)
+    t.ok((await T('set-biz-serial').textContent()).includes(year + '-A041'), 'the numbers can begin where another program stopped', await T('set-biz-serial').textContent())
+    await T('set-biz-next').fill('7')
+    await T('set-biz-next').press('Tab')
+    await settled(page)
+    t.ok((await T('set-biz-serial').textContent()).includes(year + '-A041'), 'but never go back')
+    t.eq(page.errors, [], 'no error in the console')
+  },
+}
+
+try {
+  await Promise.all(Object.entries(stories).map(async ([name, story]) => {
+    try {
+      await story()
+    } catch (err) {
+      t.ok(false, name + ' ran to its end', String((err && err.message) || err).slice(0, 700))
+    }
+  }))
+} finally {
+  await b.close()
+}
+t.done()

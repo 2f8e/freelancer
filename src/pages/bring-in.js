@@ -3,6 +3,7 @@
 // "Overview", where the button chooses the file at once, from the "⋯" menu, and from "Merge another file" when somebody
 // picks another workspace there.
 import { bringIn, isEmpty, planOf, readOther, recordsFor, wordsOf } from '../parts/bring-in.js'
+import { hours } from '../parts/time-words.js'
 import { button, fill, h } from '../shell/dom.js'
 import { filePick, readFileText, sheetFrame } from '../shell/filesheets.js'
 import { closedName, errorWords } from '../shell/filewords.js'
@@ -28,7 +29,8 @@ export function openBringIn(ctx, picked) {
   let main = null
   const same = h('input', { type: 'checkbox', test: 'bring-same', onchange: () => draw() })
   const revive = h('input', { type: 'checkbox', test: 'bring-revive', onchange: () => draw() })
-  const choice = (plan) => ({ join: same.checked ? plan.pairs.map((pair) => pair.theirs) : [], revive: revive.checked })
+  const billed = h('input', { type: 'checkbox', test: 'bring-billed' })
+  const choice = (plan) => ({ join: same.checked ? plan.pairs.map((pair) => pair.theirs) : [], revive: revive.checked, billed: billed.checked ? new Date(ctx.now()).toISOString() : null })
 
   async function look(chosen) {
     if (view === 'busy') return
@@ -40,6 +42,7 @@ export function openBringIn(ctx, picked) {
       const other = readOther(text, ctx.now())
       const plan = planOf(store, other, ctx.now())
       from = { fileName: chosen.name, text, other, plan }
+      billed.checked = false
       same.checked = plan.pairs.length > 0
       revive.checked = plan.fresh.length === 0 && plan.gone.length > 0 // it was brought in before, and undone
       view = 'plan'
@@ -108,6 +111,7 @@ export function openBringIn(ctx, picked) {
       plan.here > 0 && para(count(plan.here, 'entry is', 'entries are') + ' here already and ' + (plan.here === 1 ? 'stays as it is.' : 'stay as they are.'), 'bring-here'),
       plan.pairs.length > 0 && h('div', { class: 'pf-fs-callout', test: 'bring-pairs' }, para((names.length === 1 ? 'There is a client called ' : 'There are clients called ') + list(names) + ' in both files.'), h('label', { class: 'pf-check' }, same, h('span', null, names.length === 1 ? 'It is the same client' : 'They are the same clients'))),
       plan.gone.length > 0 && h('div', { class: 'pf-fs-callout', test: 'bring-gone' }, para(count(plan.gone.length, 'entry was', 'entries were') + ' here before and ' + (plan.gone.length === 1 ? 'was' : 'were') + ' deleted.'), h('label', { class: 'pf-check' }, revive, h('span', null, 'Bring ' + (plan.gone.length === 1 ? 'it' : 'them') + ' back'))),
+      plan.work && h('div', { class: 'pf-fs-callout', test: 'bring-work' }, para('There are ' + hours(plan.work.seconds) + ' h of billable time in it. They would be offered for your next invoices.'), h('label', { class: 'pf-check' }, billed, h('span', null, 'They were billed already'))),
       plan.takesCurrency && para('This workspace will count money in ' + plan.takesCurrency + ', as that file does.', 'bring-currency'),
       plan.expiring > 0 && h('p', { class: 'pf-fs-alert', test: 'bring-expiring' }, count(plan.expiring, 'archived card is', 'archived cards are') + ' older than this workspace keeps archived cards, and will be deleted here soon.'),
       plan.unread > 0 && para(count(plan.unread, 'entry', 'entries') + ' of that file could not be read and ' + (plan.unread === 1 ? 'stays' : 'stay') + ' there.', 'bring-unread'),

@@ -1,9 +1,10 @@
 // What changes papers. Each function is one step of undo, but for giving one out: that is final (docs/app/DESIGN.md,
 // section 6). A mistake is refused with a PlanfileError before anything is changed. `now` and `today` are handed in.
 import { PlanfileError } from '../core/errors.js'
-import { clientOf, contactFor, copyOf, itemOf, titleOfPaper } from './paper-copy.js'
+import { clientOf, contactFor, copyOf, itemOf, numbered, titleOfPaper } from './paper-copy.js'
 import { LAYOUT } from './paper-layout.js'
 import { linesOf, missingIn, papersIn, standOf, versionsOf } from './paper-read.js'
+import { paperMoney } from './paper-words.js'
 
 const refuse = (message, info) => new PlanfileError('E_VALIDATION', message, info)
 const live = (store, id, type) => {
@@ -74,17 +75,19 @@ export function addQuote(store, { from = null, billing = null, ...where }) {
   })
 }
 
-/** A new block, after the line `after`, else at the end; an item below the last one there is, so that the terms stay at the end. An item of a quote by the hour begins with its rate. → its id */
+/** A new block: an item, 'hours' (an item of an invoice that is counted by the hour), a text or a heading. It stands after the line `after`, else at the end; an item below the last one there is, so that the terms stay at the end. An item of a quote by the hour begins with its rate. → its id */
 export function addLine(store, docId, role, after = null) {
   const doc = live(store, docId, 'document')
   const hourly = store.value(doc, 'billing') === 'hourly' && store.value(doc, 'kind') === 'quote'
   const items = linesOf(store, docId).filter((line) => store.value(line, 'role') === 'item')
   const last = items[items.length - 1]
   const project = store.get(store.value(doc, 'project') || '-')
-  const price = role === 'item' && hourly ? (last ? store.value(last, 'price') : rateFor(store, project)) : null
-  return store.tx({ item: 'Add item', heading: 'Add heading', text: 'Add text' }[role], (t) => {
-    const id = t.create('line', { document: docId, role, price })
-    const above = after || (role === 'item' && last ? last.id : null)
+  const [item, timed] = [role === 'item' || role === 'hours', role === 'hours' ? items.filter((line) => store.value(line, 'minutes') !== null).pop() : null]
+  const on = item && numbered(store.value(doc, 'kind')) && last ? store.value(last, 'project') : null
+  const price = role === 'hours' ? (timed ? store.value(timed, 'price') : rateFor(store, store.get(on || '-'))) : item && hourly ? (last ? store.value(last, 'price') : rateFor(store, project)) : null
+  return store.tx({ item: 'Add item', hours: 'Add hours', heading: 'Add heading', text: 'Add text' }[role], (t) => {
+    const id = t.create('line', { document: docId, role: item ? 'item' : role, price, ...(role === 'hours' ? { minutes: 60 } : {}), ...(on ? { project: on } : {}) })
+    const above = after || (item && last ? last.id : null)
     if (above) t.move(id, { after: above })
     return id
   })
@@ -126,8 +129,9 @@ export function setWay(store, docId, billing) {
   return { changed, open }
 }
 export function removePaper(store, id) {
-  live(store, id, 'document')
-  store.tx('Delete ' + (store.value(store.get(id), 'kind') === 'spec' ? 'spec' : 'quote'), (t) => t.remove(id))
+  const kind = store.value(live(store, id, 'document'), 'kind')
+  if (numbered(kind) && store.list('version', { where: { document: id } }).length > 0) throw refuse('somebody has it: what is wrong with it is put right with a credit note')
+  store.tx('Delete ' + (kind === 'credit' ? 'credit note' : kind), (t) => t.remove(id))
 }
 
 /**
@@ -136,6 +140,7 @@ export function removePaper(store, id) {
  */
 export function giveOut(store, docId, { today, now }) {
   const doc = live(store, docId, 'document')
+  if (numbered(store.value(doc, 'kind'))) throw refuse('an invoice gets a number') // issue() of bill-actions.js
   const [missing] = missingIn(store, doc)
   if (missing) throw refuse(missing.words)
   const all = versionsOf(store, docId)
@@ -202,20 +207,28 @@ export function acceptPlan(store, docId, today, picked = null) {
 
 /**
  * A quote is accepted: its project is open, each item is a task with its estimate, and price or rate and the time it may
- * take are set. `picked`: the ids of the items taken; `price`, `rate`, `budget`: as somebody left them in the window.
- * → how many tasks were made
+ * take are set. `picked`: the ids of the items taken; `price`, `rate`, `budget`: as somebody left them in the window;
+ * `deposit`: cents of the price to begin an invoice with, or null. → { tasks: how many were made, invoice: its id or null }
  */
-export function acceptQuote(store, docId, { picked, billing, price = null, rate = null, budget = null, tasks = true }, today) {
+export function acceptQuote(store, docId, { picked, billing, price = null, rate = null, budget = null, tasks = true, deposit = null }, today) {
   const plan = acceptPlan(store, docId, today, picked)
   if (!plan) throw refuse('nobody has it yet')
   if (plan.items.length === 0) throw refuse('nothing of it was taken')
   const doc = store.get(docId)
   const project = store.get(store.value(doc, 'project') || '-')
   let made = 0
+  let invoice = null
   store.tx('Quote accepted', (t) => {
     t.update(docId, { answer: 'accepted', answerDay: today, answered: plan.version.id })
     if (!project) return
     t.update(project.id, { state: 'open', archived: false, lost: null, budget, billing, ...(billing === 'fixed' ? { price } : { rate }) })
+    if (deposit && billing === 'fixed') {
+      const share = (deposit * 100) / plan.total
+      const copy = store.value(plan.version, 'copy')
+      const name = store.value(project, 'name') || 'the project'
+      invoice = t.create('document', { kind: 'invoice', customer: store.value(project, 'customer'), contact: store.value(project, 'contact'), title: name, taxRate: copy.taxRate })
+      t.create('line', { document: invoice, role: 'item', project: project.id, bills: 'price', price: deposit, text: 'Deposit for ' + name, detail: (Number.isInteger(share) ? share + '% of ' : 'Part of ') + paperMoney(plan.total, copy.currency) })
+    }
     if (!tasks) return
     for (const one of plan.items) {
       const id = taskIdOf(one.id)
@@ -226,7 +239,7 @@ export function acceptQuote(store, docId, { picked, billing, price = null, rate 
       made++
     }
   })
-  return made
+  return { tasks: made, invoice }
 }
 
 /** A deleted paper comes back with its lines. When its project was deleted before, it stands without one. */

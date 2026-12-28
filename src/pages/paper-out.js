@@ -13,7 +13,7 @@ export function drawSheets(copy) {
 }
 
 /** What the file is called: "Quote Online shop, Smith Bakery, version 2". */
-export const fileName = (copy) => [copy.paper.title + ' ' + (copy.paper.subject || ''), copy.to.name, copy.paper.mark].filter(Boolean).join(', ').trim()
+export const fileName = (copy) => [copy.paper.title + ' ' + (copy.serial || copy.paper.subject || ''), copy.to.name, copy.paper.mark].filter(Boolean).join(', ').trim()
 
 /** The paper as a PDF among the downloads. `at`: when it was made. → the name of the file */
 export function savePdf(ctx, copy, at) {

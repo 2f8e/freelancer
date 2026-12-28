@@ -7,6 +7,7 @@ import { extractDataText, extractParts, parseDataText, renderFile } from '../../
 import { mergeData } from '../../../src/core/merge.js'
 import { canonRecord } from '../../../src/core/record.js'
 import { createStore } from '../../../src/core/store.js'
+import { unbilled } from '../../../src/parts/bill-read.js'
 import { bringIn, isEmpty, planOf, readOther, recordsFor } from '../../../src/parts/bring-in.js'
 
 const t = suite('bring-in')
@@ -59,6 +60,20 @@ for (const [name, into, from] of [['time into boards', boards, hours], ['boards 
   t.eq([tool(files, NOW)('validate', 'w').code, get(files.w, 'h_2').project], [0, 'p_2'], name + ': the file is valid, with time on a project that was deleted')
   const once = files.w
   t.ok(said(tool(files, NOW)('bring-in', 'w', 'other')).includes('here already') && files.w === once, name + ': a second time brings nothing twice, and writes nothing')
+}
+
+// ---- time that was billed already ----
+{
+  const later = create('time', 'h_9', { project: 'p_1', projectName: 'Website', day: '2027-02-02', minutes: 60, billable: true, rate: 9000 })
+  const [asked, told] = [{ w: boards, other: hours }, { w: boards, other: hours }]
+  t.ok(said(tool(asked, NOW)('bring-in', 'w', 'other')).includes('1:30 h of billable time in it can be billed now'), 'time that comes in is offered for an invoice, and it says so')
+  t.eq(get(asked.w, 'p_1').settled, undefined, 'nothing is counted as billed by itself')
+  t.eq(tool(told, NOW)('bring-in', 'w', 'other', '--billed').code, 0, 'it can be said that it was billed')
+  tool(told, NOW + 86400000)('apply', 'w', '--ops', JSON.stringify([later]))
+  const store = createStore({ data: data(told.w), clock: createClock({ now: () => NOW, client: 'bbbb' }), now: () => NOW, rand: Math.random })
+  t.eq(unbilled(store).flatMap((work) => work.entries.map((one) => one.id)), ['h_9'], 'then only what is written down later is offered')
+  const open = createStore({ data: data(asked.w), clock: createClock({ now: () => NOW, client: 'bbbb' }), now: () => NOW, rand: Math.random })
+  t.eq(unbilled(open).flatMap((work) => work.entries.map((one) => one.id)), ['h_1'], 'and without saying it, all of it')
 }
 
 // ---- one step of undo ----

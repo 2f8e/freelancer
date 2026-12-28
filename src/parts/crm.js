@@ -11,13 +11,15 @@ export const CRM = Object.freeze({
     // payDays: days to pay an invoice. rate: cents per hour, what a new project of theirs begins with
     customer: { address: text, email: str, phone: str, website: str, notes: text, source: str, payDays: int, rate: int },
     // state: what a person decided. A project that is done or lost is also archived, so that Time stops offering it.
-    // What it says together with `archived` is read by stateOf (crm-read.js). expected: cents, a guess before there is a price
-    project: { state: oneOf(['lead', 'open', 'done', 'lost'], 'open'), contact: ref('contact'), asked: text, source: str, expected: int, lost: str },
+    // What it says together with `archived` is read by stateOf (crm-read.js). expected: cents, a guess before there is a price.
+    // settled: time up to this day was billed before or elsewhere, as far as it was in the file at settledAt.
+    // settledPrice: cents of the fixed price that were
+    project: { state: oneOf(['lead', 'open', 'done', 'lost'], 'open'), contact: ref('contact'), asked: text, source: str, expected: int, lost: str, settled: date, settledAt: instant, settledPrice: int },
   },
   types: {
     // Something that was said or done, or is to be done: a follow-up. It belongs to a project or to a client. at: when it
-    // happened, or when a follow-up was done. due: the day of a follow-up
-    activity: { prefix: 'g', parent: null, ordered: false, fields: { customer: ref('customer'), project: ref('project'), kind: oneOf(['note', 'call', 'meeting', 'follow-up'], 'note'), text, at: instant, due: date, done: bool } },
+    // happened, or when a follow-up was done. due: the day of a follow-up. document: the invoice somebody was reminded of
+    activity: { prefix: 'g', parent: null, ordered: false, fields: { customer: ref('customer'), project: ref('project'), kind: oneOf(['note', 'call', 'meeting', 'follow-up'], 'note'), text, at: instant, due: date, done: bool, document: ref('document') } },
     contact: { prefix: 'o', parent: 'customer', ordered: true, fields: { customer: ref('customer', true), name: str, role: str, email: str, phone: str } },
   },
   contains: { customer: [['contact', 'customer'], ['activity', 'customer']], project: [['activity', 'project']] },
@@ -28,5 +30,6 @@ export const CRM = Object.freeze({
   fieldWords: {
     address: 'address', email: 'email address', phone: 'phone number', website: 'website', notes: 'notes', source: 'where they came from', payDays: 'days to pay',
     state: 'state', contact: 'contact', asked: 'what was asked for', expected: 'expected amount', lost: 'why it was lost', at: 'time it happened', due: 'due day', role: 'role', kind: 'kind',
+    settled: 'day up to which time was billed elsewhere', settledAt: 'time that was said', settledPrice: 'price billed elsewhere', document: 'paper it is about',
   },
 })

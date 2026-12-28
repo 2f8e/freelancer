@@ -12,6 +12,8 @@ import { recordField } from '../shell/pieces.js'
 import { aboutLine, daysSmart, emailSmart } from './common.js'
 import { clientOptions } from './make.js'
 import { printOnce, savePdf } from './paper-out.js'
+import { readShare } from '../parts/bill-words.js'
+import { billFields } from './bill-settings.js'
 import { budgetSmart, count, currencyOf, moneySmart, todayOf } from './time-common.js'
 
 export const rateSmart = { mode: 'decimal', placeholder: 'No tax', read: readRate, show: rateWords }
@@ -72,21 +74,23 @@ export function openBusiness(ctx) {
   openFields(ctx, 'ws', { test: 'business', title: 'Your business', fields: [...businessFields(ctx), { el: h('p', { class: 'fl-dim' }, 'It stands on every paper. You find it again in Settings, Business.'), paint() {} }] })
 }
 /** The page "Business" of Settings. */
-export const BUSINESS_TAB = { id: 'business', label: 'Business', icon: 'user', group: 'This workspace', note: 'What stands on your specs and quotes. Kept in the file, so it is the same for everybody who uses it.', page(ctx) {
+export const BUSINESS_TAB = { id: 'business', label: 'Business', icon: 'user', group: 'This workspace', note: 'What stands on your specs, quotes and invoices. Kept in the file, so it is the same for everybody who uses it.', page(ctx) {
   const { store } = ctx
   const id = () => 'ws'
   const fields = [
     ...businessFields(ctx, 'set-biz'),
     recordField(ctx, { id, field: 'quoteDays', label: 'A quote is valid for', what: 'days a quote is valid', test: 'set-biz-quoteDays', value: (ws) => store.value(ws, 'quoteDays') ?? QUOTE_DAYS, ...daysSmart }),
     recordField(ctx, { id, field: 'quoteTerms', label: 'Terms at the end of a new quote', what: 'terms', long: true, test: 'set-biz-quoteTerms', placeholder: 'Half when we begin, the rest on delivery.' }),
-    recordField(ctx, { id, field: 'taxRate', label: 'Tax on new quotes', what: 'tax rate', test: 'set-biz-taxRate', ...rateSmart }),
+    recordField(ctx, { id, field: 'taxRate', label: 'Tax on new quotes and invoices', what: 'tax rate', test: 'set-biz-taxRate', ...rateSmart }),
     recordField(ctx, { id, field: 'taxName', label: 'What the tax is called', what: 'name of the tax', test: 'set-biz-taxName', placeholder: 'Tax' }),
   ]
+  const bills = billFields(ctx)
   const size = h('select', { class: 'pf-input', test: 'set-biz-paperSize', onchange: () => ctx.act('Change paper size', () => store.tx('Change paper size', (t) => t.update('ws', { paperSize: size.value }))) }, h('option', { value: 'letter' }, 'US Letter'), h('option', { value: 'a4' }, 'A4'))
   return {
-    kids: [h('div', { class: 'pf-stack' }, fields.map((one) => one.el), h('label', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'Paper size'), size))],
+    kids: [h('div', { class: 'pf-stack' }, fields.map((one) => one.el), h('label', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'Paper size'), size), bills.el)],
     draw() {
       for (const one of fields) one.paint()
+      bills.paint()
       size.value = store.value(store.get('ws'), 'paperSize')
       size.disabled = ctx.frozen()
     },
@@ -141,14 +145,18 @@ export function acceptIt(ctx, id) {
         ? [{ id: 'rate', label: 'Rate per hour', kind: 'smart', value: plan.rate, ...moneySmart(ctx) }]
         : [{ id: 'price', label: 'Price of the project' + (taxRate ? ', before tax' : '') + (optional.length ? ', without what is ticked above' : ''), kind: 'smart', value: plan.price, ...moneySmart(ctx) }]),
       ...(!project ? [] : [{ id: 'budget', label: 'Time it may take', kind: 'smart', value: plan.budget, ...budgetSmart(ctx) }, { id: 'tasks', label: 'Make a task of each item', kind: 'check', value: true }]),
+      ...(!project || hourly || !plan.total ? [] : [
+        { id: 'deposit', label: 'Begin an invoice for a deposit', kind: 'check' },
+        { id: 'share', label: 'How much of ' + cash(plan.total) + '?', kind: 'smart', value: Math.round(plan.total / 2), required: 'Say how much, such as \u201c50%\u201d.', read: (text) => readShare(text, plan.total, plan.total), show: cash, when: (now) => now.deposit === true },
+      ]),
     ],
     run(values) {
       const ids = picked(values)
       const all = acceptPlan(store, id, today, ids)
       const more = (field) => (values[field] === null ? null : values[field] + ((all[field] || 0) - (plan[field] || 0))) // what is ticked comes on top of what stands there
-      const made = acceptQuote(store, id, { picked: ids, billing: plan.billing, price: hourly ? null : more('price'), rate: hourly ? values.rate : null, budget: values.budget === null && all.budget ? all.budget - (plan.budget || 0) || null : more('budget'), tasks: values.tasks === true }, today)
-      ctx.sayUndo('Accepted' + (made ? ', and ' + count(made, 'task', 'tasks') + ' made' : ''), 'paper')
-      return project ? 'project/' + project.id + '/work' : undefined
+      const made = acceptQuote(store, id, { picked: ids, billing: plan.billing, price: hourly ? null : more('price'), rate: hourly ? values.rate : null, budget: values.budget === null && all.budget ? all.budget - (plan.budget || 0) || null : more('budget'), tasks: values.tasks === true, deposit: values.deposit ? values.share : null }, today)
+      ctx.sayUndo('Accepted' + (made.tasks ? ', and ' + count(made.tasks, 'task', 'tasks') + ' made' : ''), 'paper')
+      return made.invoice ? 'document/' + made.invoice : project ? 'project/' + project.id + '/work' : undefined
     },
   })
 }

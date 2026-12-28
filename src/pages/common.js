@@ -1,6 +1,7 @@
 // What the pages about clients and projects share: how a row says what it is about, and fields that take a day, an
 // amount or an address and show what they understood.
 import { clientOf, contactOf, contactsOf, isFollowUp, lastTouch, nameOf, nextFollowUp, projectsIn, stateOf } from '../parts/crm-read.js'
+import { owed } from '../parts/bill-read.js'
 import { readDays, readEmail } from '../parts/crm-words.js'
 import { agoWords, dayWords, dueWords, readDue } from '../parts/time-days.js'
 import { amount } from '../parts/time-words.js'
@@ -61,6 +62,11 @@ export function workRow(ctx, rec) {
     path: pathOf(rec),
   }
 }
+/** What a client owes, as the amount at the end of a row. */
+function owes(ctx, id) {
+  const now = owed(ctx.store, todayOf(ctx), id)
+  return now.open > 0 && !now.mixed ? { amount: amount(now.open, now.currency), state: now.late > 0 ? { word: 'Late', tone: 'bad' } : { word: 'Owes you', tone: 'info' } } : {}
+}
 export function clientRow(ctx, rec) {
   const { store } = ctx
   const [contact] = contactsOf(store, rec.id)
@@ -72,6 +78,7 @@ export function clientRow(ctx, rec) {
     title: nameOf(store, rec),
     line: reach.filter(Boolean).join(' \u00b7 '),
     facts: [open > 0 && count(open, 'open project', 'open projects'), leads > 0 && count(leads, 'lead', 'leads')],
+    ...owes(ctx, rec.id),
     done: store.value(rec, 'archived') === true,
     path: pathOf(rec),
   }
