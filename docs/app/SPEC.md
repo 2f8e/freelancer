@@ -35,6 +35,7 @@ Begun on 2026-12-28. A freelancer's whole business in one file: clients and lead
 - **Expenses:** entered under Finances, on a project or from New; billed on once, with the hours; found by Search. **The year,** by the day money moved, with a table for the books (`tests/app/browser/spend.test.mjs`).
 - Of a project, the steps Lead, Spec, Quote, Work and Invoices. Work has tasks with estimates, the client, the way of billing, the budget and the time spent.
 - **Boards:** Planfile's own, as a view under Projects and on the step Work of their project, with the timeline, labels, people, the archive and templates. The timer starts on a card, a card says how long it took, and an invoice entry by entry names it. Cards whose day has come stand on Today (`tests/app/browser/boards.test.mjs`; [SHARED.md](SHARED.md) says how they come from Planfile).
+- **Export:** a project as a document that holds what was ticked, each list as a spreadsheet with what its filter shows, the cards of a board, and all the data as JSON; all of it also in Settings, Export (`tests/app/unit/export.test.mjs` searches what comes out for a word from every field that was not chosen; `tests/app/browser/export.test.mjs`).
 - The commands of Time.
 
 ## 3. What is in the way
@@ -86,7 +87,7 @@ Each leaves something that works.
 | 7 | **Expenses:** what was spent, on which project, and billed on when wanted; the year. **Done** | An expense comes onto an invoice once, and the year's income and expenses can be read off by the day money moved |
 | 8 | **Boards,** as in Planfile, as a view under Projects. **Done** | A file of Planfile looks and works here as it does there. A board belongs to a project, and time can be started on a card |
 | 9 | **Sending:** the first mail service, the Send window, the outbox | A quote or an invoice arrives with its PDF. Without a connection it waits and then goes out once. A connection cut in the middle never sends twice by itself |
-| 10 | **Export, and release:** papers as PDF, lists and hours as CSV, a project as a document, the data as JSON | What goes to somebody else holds what was chosen and nothing more |
+| 10 | **Export:** papers as PDF, lists and hours as CSV, a project as a document, the data as JSON. **Done.** Then the release, which the maintainer decides: it fixes the format and the layout of papers for good | What goes to somebody else holds what was chosen and nothing more |
 | 11 | **Afterwards:** payment links, Gmail and Outlook, bringing in contacts from CSV | Each fits into a place that is there already |
 
 **What the app has to do comes before what it connects to.** (Decided 2026-12-28) A PDF can be mailed by hand, so sending waits until invoices, expenses and boards are there.

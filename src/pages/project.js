@@ -14,6 +14,7 @@ import { recordPage } from '../shell/recordpage.js'
 import { dueState, followWords, reachWords, stateMarkOf } from './common.js'
 import { finishFollowUp, mountFeed } from './feed.js'
 import { loseIt, newContact, newFollowUp } from './make.js'
+import { openReport } from './export.js'
 import { mountPeople } from './people.js'
 import { mountProjectBoards } from './boards.js'
 import { billStep, mountProjectBills } from './bill-list.js'
@@ -52,10 +53,11 @@ export function mountProject(ctx, at) {
   /** What is seldom done stands below everything else, but in sight. */
   function seldom() {
     const lead = button('Make it a lead again', { class: 'pf-btn pf-quiet', test: 'end-lead', icon: 'back', onclick: () => step('Back to the leads', () => backToLead(store, at.id), 'It is a lead again') })
-    const el = h('div', { class: 'fl-end' }, lead, button('Delete project', { class: 'pf-btn pf-quiet', test: 'end-delete', icon: 'trash', onclick: () => ctx.act('Delete project', remove) }))
-    return { el, paint() {
-      el.hidden = ctx.frozen()
-      lead.hidden = stateOf(store, store.get(at.id)) !== 'open'
+    const report = button('Report for somebody else\u2026', { class: 'pf-btn pf-quiet', test: 'end-report', icon: 'text', onclick: () => openReport(ctx, at.id) })
+    const gone = button('Delete project', { class: 'pf-btn pf-quiet', test: 'end-delete', icon: 'trash', onclick: () => ctx.act('Delete project', remove) })
+    return { el: h('div', { class: 'fl-end' }, report, lead, gone), paint() {
+      gone.hidden = ctx.frozen()
+      lead.hidden = ctx.frozen() || stateOf(store, store.get(at.id)) !== 'open'
     } }
   }
 
@@ -149,6 +151,7 @@ export function mountProject(ctx, at) {
         ['lead', 'open'].includes(now) && { label: 'Add time', icon: 'clock', test: 'project-menu-time', run: () => newTime(ctx, about) },
         ['lead', 'open'].includes(now) && { label: 'Add expense', icon: 'tag', test: 'project-menu-expense', run: () => newExpense(ctx, about) },
         { label: 'Plan a follow-up', icon: 'calendar', test: 'project-follow', run: () => newFollowUp(ctx, about) },
+        { label: 'Report for somebody else\u2026', icon: 'text', test: 'project-report', run: () => openReport(ctx, at.id) },
         client && { label: 'New contact at ' + nameOf(store, client), icon: 'user', test: 'project-new-contact', run: () => newContact(ctx, client.id) },
         now === 'open' && { label: 'Make it a lead again', icon: 'back', test: 'project-lead', run: () => step('Back to the leads', () => backToLead(store, at.id), 'It is a lead again') },
         { label: 'Delete project', icon: 'trash', danger: true, test: 'project-delete', run: () => ctx.act('Delete project', remove) },

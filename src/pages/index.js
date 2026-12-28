@@ -23,6 +23,7 @@ import { newClient, newFollowUp, newLead, newNote, newProject } from './make.js'
 import { mountPaper } from './paper.js'
 import { mountQuotes, paperState, quotesWaiting } from './paper-list.js'
 import { BUSINESS_TAB, newQuote, newSpec } from './paper-make.js'
+import { EXPORT_TAB, mountExport } from './export.js'
 import { mountProject } from './project.js'
 import { mountDoneWork, mountLeads, mountOpenWork } from './projects.js'
 import { placeWords, todayOf } from './time-common.js'
@@ -61,21 +62,21 @@ export const SCREEN = {
   pages: [
     { id: 'today', label: 'Today', icon: 'sun', words: 'home overview follow-ups reminders', mount: mountToday, count: (ctx) => needsCount(ctx.store, ctx.now()) + cardsDue(ctx.store, todayOf(ctx)).length + moneyCount(ctx.store, todayOf(ctx)) },
     { id: 'projects', label: 'Projects', icon: 'folder', words: 'jobs work', views: [
-      { id: 'leads', label: 'Leads', words: 'requests inquiries prospects', mount: mountLeads, count: (ctx) => needsYou(ctx.store, ctx.now()).quiet.length },
-      { id: 'open', label: 'Open', words: 'active current', mount: mountOpenWork },
-      { id: 'done', label: 'Done', words: 'finished lost archive', mount: mountDoneWork },
+      { id: 'leads', label: 'Leads', words: 'requests inquiries prospects export csv spreadsheet', mount: mountLeads, count: (ctx) => needsYou(ctx.store, ctx.now()).quiet.length },
+      { id: 'open', label: 'Open', words: 'active current export csv spreadsheet', mount: mountOpenWork },
+      { id: 'done', label: 'Done', words: 'finished lost archive export csv spreadsheet', mount: mountDoneWork },
       { id: 'boards', label: 'Boards', words: 'kanban cards lists planfile tasks to do timeline', mount: mountBoards },
     ] },
-    { id: 'clients', label: 'Clients', icon: 'user', words: 'customers contacts people companies delete erase remove', mount: mountClients },
+    { id: 'clients', label: 'Clients', icon: 'user', words: 'customers contacts people companies delete erase remove export csv spreadsheet', mount: mountClients },
     { id: 'time', label: 'Time', icon: 'clock', words: 'hours', views: [
       { id: 'week', label: 'Week', words: 'timesheet table', mount: mountWeek },
       { id: 'entries', label: 'Entries', words: 'log list', mount: mountEntries },
       { id: 'report', label: 'Report', words: 'sums export csv spreadsheet print', mount: mountReport },
     ] },
     { id: 'finances', label: 'Finances', icon: 'tag', words: 'money', views: [
-      { id: 'quotes', label: 'Quotes', words: 'offers estimates proposals prices', mount: mountQuotes, count: quotesWaiting },
-      { id: 'invoices', label: 'Invoices', words: 'bills payments owed paid overdue numbers credit notes', mount: mountInvoices, count: (ctx) => moneyNeeds(ctx.store, todayOf(ctx)).late.length },
-      { id: 'expenses', label: 'Expenses', words: 'costs spending receipts purchases paid', mount: mountExpenses },
+      { id: 'quotes', label: 'Quotes', words: 'offers estimates proposals prices export csv spreadsheet', mount: mountQuotes, count: quotesWaiting },
+      { id: 'invoices', label: 'Invoices', words: 'bills payments owed paid overdue numbers credit notes export csv spreadsheet', mount: mountInvoices, count: (ctx) => moneyNeeds(ctx.store, todayOf(ctx)).late.length },
+      { id: 'expenses', label: 'Expenses', words: 'costs spending receipts purchases paid export csv spreadsheet', mount: mountExpenses },
       { id: 'year', label: 'Year', words: 'income profit tax totals sums report export csv spreadsheet print accountant bookkeeping', mount: mountYear },
     ] },
   ],
@@ -107,8 +108,8 @@ export const SCREEN = {
     time: { icon: 'clock', fields: ['note', 'projectName', 'taskName'], title: (ctx, rec) => ctx.store.value(rec, 'note') || placeWords(entry(ctx, rec)), line: (ctx, rec) => [entry(ctx, rec).day, hours(entry(ctx, rec).seconds) + ' h', placeWords(entry(ctx, rec))].filter(Boolean).join(' \u00b7 '), path: () => 'time/entries', open: (ctx, rec) => openTime(ctx, rec.id) },
     expense: { icon: 'tag', fields: ['payee', 'text', 'category', 'receipt', 'projectName'], title: expenseTitle, line: expenseLine, path: () => 'finances/expenses', open: (ctx, rec) => openExpense(ctx, rec.id) },
   },
-  features: [forTime, billedTime, mountTimer, mountBringIn, mountBoardStage],
+  features: [forTime, billedTime, mountTimer, mountBringIn, mountExport, mountBoardStage],
   state: BOARD_STATE,
-  tabs: [...FIRST_TABS, workspaceTab(timeSettings), BUSINESS_TAB, ...BOARD_TABS, HISTORY_TAB, ...LAST_TABS],
+  tabs: [...FIRST_TABS, workspaceTab(timeSettings), BUSINESS_TAB, ...BOARD_TABS, EXPORT_TAB, HISTORY_TAB, ...LAST_TABS],
   diagnostics: mountDiagnostics,
 }

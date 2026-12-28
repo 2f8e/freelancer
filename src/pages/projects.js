@@ -3,6 +3,7 @@ import { reopenProject, startWork } from '../parts/crm-actions.js'
 import { clientOf, lastTouch, nameOf, nextFollowUp, projectsIn, stateOf } from '../parts/crm-read.js'
 import { listPage } from '../shell/listpage.js'
 import { leadRow, pathOf, stateMarkOf, workRow } from './common.js'
+import { csvButton } from './export.js'
 import { newTimer } from './time-make.js'
 import { billingWords, spentWords } from './time-work.js'
 import { loseIt, newFollowUp, newLead, newProject } from './make.js'
@@ -24,6 +25,7 @@ export function mountLeads(ctx) {
     test: 'leads', title: 'Leads',
     lead: () => 'Longest without contact first.',
     action: { label: 'New lead', icon: 'plus', test: 'leads-new', run: () => newLead(ctx) },
+    others: [csvButton(ctx, 'leads-csv', 'projects', { name: 'Leads' })],
     read: () => ({ groups: [{ id: 'all', rows: projectsIn(store, 'lead').map((rec) => ({ rec, last: lastTouch(store, rec) })).sort((a, b) => (a.last < b.last ? -1 : a.last > b.last ? 1 : 0)).map(({ rec }) => row(rec)) }] }),
     empty: () => ({ title: 'No leads', text: 'Somebody asked about work? Write down who and what, and when to get back to them.', actions: [{ label: 'New lead', test: 'leads-first', icon: 'plus', run: () => newLead(ctx) }] }),
   })
@@ -34,6 +36,7 @@ export function mountOpenWork(ctx) {
   return listPage(ctx, {
     test: 'work', title: 'Open projects',
     action: { label: 'New project', icon: 'plus', test: 'work-new', run: () => newProject(ctx) },
+    others: [csvButton(ctx, 'work-csv', 'projects', { name: 'Open projects' })],
     read: () => ({ groups: [{ id: 'all', rows: projectsIn(store, 'open').sort(byName(store)).map((rec) => ({ ...workRow(ctx, rec), act: { label: 'Start timer', run: () => newTimer(ctx, { type: 'project', id: rec.id }) } })) }] }),
     empty() {
       const waiting = projectsIn(store, 'lead').length
@@ -49,6 +52,7 @@ export function mountDoneWork(ctx) {
   const { store } = ctx
   return listPage(ctx, {
     test: 'done', title: 'Done',
+    others: [csvButton(ctx, 'done-csv', 'projects', { name: 'Done projects' })],
     filters: [{ id: 'how', label: 'Which', usual: 'all', options: [{ id: 'all', label: 'All' }, { id: 'done', label: 'Finished' }, { id: 'lost', label: 'Lost' }] }],
     read: ({ how }) => ({ groups: [{ id: 'all', rows: projectsIn(store, ...(how === 'all' ? ['done', 'lost'] : [how])).sort(byName(store)).map((rec) => {
       const client = clientOf(store, rec)

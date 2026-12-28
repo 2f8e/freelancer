@@ -7,6 +7,7 @@ import { beenWords, dayWords } from '../parts/time-days.js'
 import { amount } from '../parts/time-words.js'
 import { openFields } from '../shell/forms.js'
 import { createList, listPage } from '../shell/listpage.js'
+import { csvButton } from './export.js'
 import { newFollowUp } from './make.js'
 import { drawSheets, printOnce, savePdf } from './paper-out.js'
 import { acceptIt, declineIt, newQuote, quoteFor, specFor } from './paper-make.js'
@@ -57,7 +58,7 @@ export function openCopy(ctx, version) {
   openFields(ctx, version.id, {
     test: 'sent-copy', title: copy.paper.title + (copy.serial ? ' ' + copy.serial : ', version ' + store.value(version, 'number')),
     fields: [{ el: h('div', { class: 'fl-sheets', test: 'sent-sheets' }, drawSheets(copy)), paint() {} }],
-    actions: [{ label: 'Save as PDF', icon: 'download', test: 'sent-pdf', run: () => ctx.act('Save as PDF', () => ctx.layers.toast('\u201c' + savePdf(ctx, copy, store.value(version, 'at')) + '\u201d is among your downloads.')) }, { label: 'Print', icon: 'print', test: 'sent-print', run: () => printOnce(ctx, copy) }],
+    actions: [{ label: 'Save as PDF', icon: 'download', test: 'sent-pdf', always: true, run: () => ctx.act('Save as PDF', () => ctx.layers.toast('\u201c' + savePdf(ctx, copy, store.value(version, 'at')) + '\u201d is among your downloads.')) }, { label: 'Print', icon: 'print', test: 'sent-print', always: true, run: () => printOnce(ctx, copy) }],
   })
 }
 /** What somebody was sent, when the paper itself was deleted. */
@@ -85,6 +86,7 @@ export function mountQuotes(ctx) {
   return listPage(ctx, {
     test: 'quotes', title: 'Quotes',
     action: { label: 'New quote', icon: 'plus', test: 'quotes-new', run: () => newQuote(ctx) },
+    others: [csvButton(ctx, 'quotes-csv', 'quotes')],
     read() {
       const rows = store.list('document').filter((doc) => store.value(doc, 'kind') === 'quote').sort((a, b) => (a.c < b.c ? 1 : -1)).map((doc) => paperRow(ctx, doc))
       const group = (id, title, ...states) => {

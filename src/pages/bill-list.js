@@ -10,6 +10,7 @@ import { amount } from '../parts/time-words.js'
 import { button, fill, h } from '../shell/dom.js'
 import { createList, listPage } from '../shell/listpage.js'
 import { billedElsewhere, billIt, billMark, cashOf, correctIt, dueWordsOf, enterPayment, namesOf, newInvoice, openPayment, remindOf, workWords } from './bill-make.js'
+import { csvButton, hasInvoices } from './export.js'
 import { openCopy } from './paper-list.js'
 import { paidOut } from './spend.js'
 import { currencyOf, todayOf } from './time-common.js'
@@ -84,6 +85,7 @@ export function mountInvoices(ctx) {
   return listPage(ctx, {
     test: 'invoices', title: 'Invoices',
     action: { label: 'New invoice', icon: 'plus', test: 'invoices-new', run: () => newInvoice(ctx) },
+    others: [csvButton(ctx, 'invoices-csv', 'invoices', { when: () => hasInvoices(ctx) })],
     read() {
       const today = todayOf(ctx)
       const book = bookOf(store)

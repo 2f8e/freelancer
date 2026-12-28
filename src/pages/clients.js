@@ -9,6 +9,7 @@ import { clientRow, daysSmart, dueState, emailSmart, followWords, leadRow, state
 import { billsStep, mountClientBills } from './bill-list.js'
 import { newInvoice } from './bill-make.js'
 import { count, moneySmart, todayOf } from './time-common.js'
+import { csvButton } from './export.js'
 import { finishFollowUp, mountFeed, openContact } from './feed.js'
 import { deleteClient, newClient, newContact, newFollowUp, newLead, newProject } from './make.js'
 
@@ -32,6 +33,7 @@ export function mountClients(ctx) {
   return listPage(ctx, {
     test: 'clients', title: 'Clients',
     action: { label: 'New client', icon: 'plus', test: 'clients-new', run: () => newClient(ctx) },
+    others: [csvButton(ctx, 'clients-csv', 'clients')],
     filters: [{ id: 'which', label: 'Which', usual: 'active', options: [{ id: 'active', label: 'All' }, { id: 'work', label: 'With open work' }, { id: 'owe', label: 'Owe you' }, { id: 'away', label: 'Put away' }] }],
     read({ which }) {
       const busy = new Set(projectsIn(store, 'open', 'lead').map((rec) => store.value(rec, 'customer')))

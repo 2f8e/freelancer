@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.7
+
+Not released yet.
+
+- **Report for somebody else:** a project as a PDF, on paper or as text. You choose the days and what is in it, and see all of it before it goes out. It begins with the cards and the hours; prices, expenses, invoices, notes and time that is not billed are only in it when you tick them.
+- **Spreadsheet** (CSV) on Clients, Leads, Open, Done, Quotes, Invoices and Expenses, with what the filter shows, and in the "⋯" menu of a board for its cards.
+- **Export…** in the "⋯" menu, and in Settings: every list, a report on a project, and all your data as JSON for another program.
+- "Download a copy" says that it holds everything, and where to find what is for somebody else.
+- Everything that is only saved or printed works in a workspace that can only be read, too.
+
 ## 2026.12.6
 
 Not released yet.

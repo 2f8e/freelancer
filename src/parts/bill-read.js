@@ -255,6 +255,8 @@ const parts = (store, one, projectId) => {
   const of = (only) => one.versions.reduce((sum, rec) => sum + net(rec, only), 0) - one.notes.reduce((sum, rec) => sum + net(rec, only), 0)
   return { mine: of(projectId), all: of(null) }
 }
+/** What an invoice bills of one project: { mine: cents before tax, less what was taken back, whole: it bills nothing of another one }. */
+export const shareOf = (store, one, projectId) => ({ mine: parts(store, one, projectId).mine, whole: !one.versions.some((rec) => store.value(rec, 'copy').items.some((item) => item.project && item.project !== projectId)) })
 /** The invoices that bill something of a project, and its drafts, the newest first. */
 export function invoicesOn(store, projectId) {
   const { invoices, drafts } = bookOf(store)

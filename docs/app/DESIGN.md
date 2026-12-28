@@ -301,6 +301,23 @@ Gmail and Outlook need a sign-in, which has to be looked into first. All of them
 - A version remembers which layout it was made with, so an old invoice looks the same after an update. **Layout 1 is never changed again:** a test holds it to the letter. A change gets the next number, and the old one stays.
 - The layout and the PDF know no record (`src/parts/paper-layout.js`, `paper-pdf.js`, `paper-fonts.js`). The drawing on the screen is the skeleton's (`src/shell/sheet.js`).
 
+### Export
+
+Built in 2026.12.7. Four things are handed to others, and each has its button where it is looked at. Settings, Export has them together, and "Export…" in the "⋯" menu leads there.
+
+| What | Where | What is in it |
+| --- | --- | --- |
+| **A paper** as PDF | On its page | What stands on it |
+| **A project** as a document: PDF, print or text | "Report for somebody else…" below the project's steps and in its menu | Who, for whom and about what, always. Everything else is a tick. Cards and billable hours are on at first; prices, expenses, invoices, notes, what was asked and hours that are not billed are off. The preview is the document |
+| **A list** as CSV | "Spreadsheet" on each list, and in the menu of a board | What the filter shows, all of it. Days as days, amounts as plain numbers with their currency, one column that finds the record again. No notes, nothing that was asked for, no reason why work was lost |
+| **The data** as JSON | Settings, Export | Every record that is there, with all fields |
+
+- **Nothing is remembered of what was ticked.** What one client may see is not what the next one may.
+- **What is not offered is never in it:** the client's address and notes, planned follow-ups, descriptions and comments of cards, expenses nobody bills on, what was deleted or put away. An invoice that also bills another project shows this project's part only.
+- **Invoices add up:** a credit note is a row below zero, and what was paid and is open stands once for each invoice. A draft is no invoice.
+- **The JSON is not the file format.** `export --json` of the command line prints the data as the file holds it, with deleted records and the times fields were written, for merging. The export has neither, names its units, and counts its own `format`. To go on working elsewhere there is "Download a copy".
+- The report is laid out like a paper (`paper-layout.js`), so preview, print and PDF are one.
+
 ## 9. The records
 
 **What exists stays as it is.** Freelancer adds fields to shared types and types of its own. Apps that do not know them keep them, also when they change the record or merge. (Tested with Time) So an added field does not have to be released in Time first. Changing or removing a field that Time declares does.
@@ -476,7 +493,7 @@ const answer = await ctx.services.run('Email', 'send', message) // { ok } | { re
 **Other risks**
 
 - Time lists leads among its projects, since it does not know `state`. It loses nothing.
-- Anyone who gets the file can read every rate, note and invoice. What goes to others is an export (section 14), never the file itself, and the app says so where the file is saved or shared.
+- Anyone who gets the file can read every rate, note and invoice. What goes to others is an export (section 8), never the file itself, and the app says so after "Download a copy".
 - **This is no accounting and no tax advice.** IRS Publication 583 (Rev. December 2024) was read on 2026-12-28, before the first invoice. What it means here:
 
 | It says | So |

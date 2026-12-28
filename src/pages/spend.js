@@ -11,6 +11,7 @@ import { createList, listPage } from '../shell/listpage.js'
 import { recordCheck, recordField } from '../shell/pieces.js'
 import { pickButton } from '../shell/picker.js'
 import { billIt, cashOf, wayOf, WAYS } from './bill-make.js'
+import { csvButton } from './export.js'
 import { moneySmart, pastSmart, projectOptions, todayOf } from './time-common.js'
 
 /** What was typed before in a field of the expenses, the newest first, then what is usual. */
@@ -135,6 +136,7 @@ export function mountExpenses(ctx) {
   return listPage(ctx, {
     test: 'expenses', title: 'Expenses',
     action: add('expenses-new'),
+    others: [csvButton(ctx, 'expenses-csv', 'expenses')],
     filters: [{ id: 'show', label: 'Which expenses', usual: 'all', options: [{ id: 'all', label: 'All' }, { id: 'open', label: 'To bill' }, { id: 'billed', label: 'Billed' }, { id: 'own', label: 'Your own' }] }],
     read({ show }) {
       const open = openOnes(store)

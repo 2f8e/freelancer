@@ -31,6 +31,7 @@ import { mountSelect } from './board/select.js'
 import { mountTemplates } from './board/templates.js'
 import { mountTimeline } from './board/timeline.js'
 import { mountCardTime } from './board-time.js'
+import { saveCards } from './export.js'
 import { projectOptions } from './time-common.js'
 
 const MODULES = [mountFilter, mountMenus, mountDialog, mountLabels, mountDue, mountArchive, mountBoardKeys, mountMembers, mountComments, mountCovers, mountEstimates, mountTemplates, mountSelect, mountCardTime]
@@ -148,6 +149,7 @@ export function mountBoardPage(ctx, at) {
         }
       }
       box.append(row('About this board\u2026', 'board-describe', 'text', describe))
+      if (!archived()) box.append(row('Spreadsheet (CSV)', 'board-csv', 'download', () => saveCards(ctx, rec())))
       if (ctx.frozen()) return
       box.append(
         row(ticks ? 'Show checkboxes on cards' : 'Hide checkboxes on cards', 'board-ticks', 'check', () => put('Change checkboxes', () => setBoardTicks(store, id, ticks), ticks ? 'Cards have a checkbox again' : 'Cards have no checkbox now')),

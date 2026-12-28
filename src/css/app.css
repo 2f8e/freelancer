@@ -68,6 +68,12 @@
 /* ---- papers ---- */
 .fl-sheets { display: flex; flex-direction: column; gap: 16px; }
 .fl-size { display: none; }
+/* what a report can hold, two beside each other where there is room */
+.fl-ticks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 4px 32px; }
+.fl-set-more { margin-top: 12px; }
+@media (pointer: coarse) {
+  .fl-ticks > .pf-check { min-height: 40px; }
+}
 .fl-size[aria-pressed="true"] { background: var(--pf-accent-soft); color: var(--pf-accent); }
 [data-test="paper-page"] .pf-aside { flex: 1 1 0; max-width: 620px; }
 [data-test="paper-page"] .pf-record { max-width: 1320px; }

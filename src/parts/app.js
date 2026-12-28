@@ -10,6 +10,8 @@ export const APP = Object.freeze({
   repo: null, // no releases yet, so the app never asks for one
   place: 'page', // "does not show on a page"
   holder: 'list, board or project', // "has lost the list, board or project it belongs to"
+  // Said after "Download a copy", which holds everything.
+  copyNote: 'For somebody else, use \u22ef, \u201cExport\u2026\u201d: it holds only what you choose.',
   // The note at the top of every file, for whoever opens it as text (src/core/guide.js puts it together).
   guide: Object.freeze({
     about: 'clients, projects, boards, money and time in one HTML file',
