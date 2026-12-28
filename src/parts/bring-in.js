@@ -103,7 +103,7 @@ export function planOf(store, { app, data }, now) {
     takesCurrency: a !== b && !paid && theyPaid ? b : null,
     takesName: here.length === 0 && !valueOf(ws, 'name') ? valueOf(otherWs, 'name') || null : null,
     business: here.length === 0 ? Object.fromEntries(Object.keys(PAPER.workspace).filter((field) => otherWs[field] !== undefined && otherWs[field] !== null).map((field) => [field, otherWs[field]])) : {},
-    work: workIn(fresh, theirs),
+    work: workIn(fresh.length ? fresh : theirs.filter((rec) => gone.includes(rec.id)), theirs), // after an Undo all of it is known here
     unread: Array.isArray(data.quarantine) ? data.quarantine.length : 0,
     expiring: days > 0 ? fresh.filter((rec) => rec.type === 'card' && rec.archived === true && Date.parse(rec.archivedAt) < now - days * DAY_MS).length : 0,
   }
@@ -139,7 +139,7 @@ export function bringIn(store, plan, choice) {
       if (rec.type === 'contact') t.move(rec.id, { parent: join.get(rec.customer) })
       else t.update(rec.id, { customer: join.get(rec.customer) })
     }
-    if (choice.billed && plan.work) for (const id of plan.work.projects) t.update(id, { settled: plan.work.last, settledAt: choice.billed })
+    if (choice.billed && plan.work) for (const id of plan.work.projects) if (t.get(id)) t.update(id, { settled: plan.work.last, settledAt: choice.billed })
     // What they know of the customer and we do not, such as an address, is taken over. What stands here stays.
     for (const [theirs, ours] of join) {
       const [from, to] = [plan.fresh.find((rec) => rec.id === theirs), t.get(ours)]

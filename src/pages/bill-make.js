@@ -3,12 +3,14 @@
 import { addCredit, addInvoice, addPayment, correctInvoice, issue, noteReminder, removePayment, settleElsewhere, setTimes } from '../parts/bill-actions.js'
 import { billState, bookOf, hoursAt, invoiceOf, seriesFor, seriesOf, serialAfter, timeOn, unbilled, workByClient, workOn, worthBilling } from '../parts/bill-read.js'
 import { readShare, reminderText } from '../parts/bill-words.js'
+import { APP } from '../parts/app.js'
 import { clientOf, nameOf } from '../parts/crm-read.js'
 import { businessName, contactFor, timesOf, toWhom } from '../parts/paper-copy.js'
 import { beenWords, dayWords, spanWords } from '../parts/time-days.js'
 import { entryView } from '../parts/time-report.js'
 import { amount, hours } from '../parts/time-words.js'
 import { openFields, openForm } from '../shell/forms.js'
+import { browserStorage } from '../shell/state.js'
 import { clientOptions } from './make.js'
 import { printOnce, savePdf } from './paper-out.js'
 import { count, currencyOf, moneySmart, pastSmart, todayOf } from './time-common.js'
@@ -132,9 +134,27 @@ export function billedElsewhere(ctx, projectIds, name) {
 
 // ---- giving it out ----
 
-const SERIES = 'series' // this browser remembers which numbers are its own
-export const mySeries = (ctx) => ctx.state.get(SERIES) || null
-export const keepSeries = (ctx, id) => ctx.state.set({ [SERIES]: id })
+// This browser remembers which numbers are its own: by themselves, for a view that another tab keeps would take them away,
+// and in memory as well, where a browser keeps nothing.
+const SERIES = APP.family + ':' + APP.app + ':series:'
+const known = new Map()
+export function mySeries(ctx) {
+  const id = ctx.store.docId
+  try {
+    return browserStorage().getItem(SERIES + id) || known.get(id) || null
+  } catch (err) {
+    return known.get(id) || null
+  }
+}
+export function keepSeries(ctx, series) {
+  const id = ctx.store.docId
+  known.set(id, series)
+  try {
+    browserStorage().setItem(SERIES + id, series)
+  } catch (err) {
+    // it is asked for again the next time
+  }
+}
 /** The first time a computer gives a number, it is asked for its name, or whether it goes on with one that is there. */
 function seriesFields(ctx) {
   const { store } = ctx
@@ -226,7 +246,7 @@ export function enterPayment(ctx, docId = null) {
       const cents = now.amount ?? Math.abs(each.open)
       addPayment(store, each.id, { day: now.day, amount: back ? -cents : cents, way: wayOf(now.way), note: now.note })
       const after = invoiceOf(store, each.id)
-      ctx.sayUndo(cash(cents) + (back ? ' paid back' : ' entered for ' + each.serial) + (after.open === 0 ? '. It is paid' : after.open > 0 ? '. ' + cash(after.open) + ' stays open' : ''), 'payment')
+      ctx.sayUndo(cash(cents) + (back ? ' paid back' : ' entered for ' + each.serial) + (after.open === 0 ? '. It is paid' : after.open > 0 ? '. ' + cash(after.open) + ' stays open' : ''), 'paper')
     },
   })
 }
@@ -249,7 +269,7 @@ export function openPayment(ctx, id) {
     ],
     remove() {
       removePayment(store, id)
-      ctx.sayUndo('Payment deleted', 'payment')
+      ctx.sayUndo('Payment deleted', 'paper')
     },
   })
 }

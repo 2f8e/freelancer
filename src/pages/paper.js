@@ -133,7 +133,7 @@ export function mountPaper(ctx, at) {
   /** Beside its name on a phone: what is open once somebody has it, before that how much is on it. */
   function billPart(rec) {
     const out = bill ? invoiceOf(store, rec.id) : null
-    if (out) return out.open > 0 ? { word: worthWords(ctx, { total: out.open, currency: out.currency }) + ' open', tone: 'info' } : { word: count(out.payments.length, 'payment', 'payments'), tone: 'plain' }
+    if (out) return out.open > 0 ? { word: worthWords(ctx, { total: out.open, currency: out.currency }) + ' open', tone: 'info' } : out.payments.length ? { word: count(out.payments.length, 'payment', 'payments'), tone: 'plain' } : null
     return bill && !isOut() ? { word: count(linesOf(store, rec.id).length, 'line', 'lines'), tone: 'plain' } : null
   }
   const billsPath = (rec) => (projectsOn(store, rec.id).length === 1 ? 'project/' + projectsOn(store, rec.id)[0] + '/invoices' : 'finances/invoices')

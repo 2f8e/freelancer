@@ -2,6 +2,7 @@
 // that came in, by touch on a small phone and by keyboard; what is wrong is put right; and nothing is billed twice.
 import { readFileSync } from 'node:fs'
 import { suite } from '../../lib/assert.mjs'
+import { extractParts, renderFile, serializeData } from '../../../src/core/format.js'
 import { launchApp, q, settled } from '../../lib/app.mjs'
 
 const t = suite('bill-pages')
@@ -20,6 +21,13 @@ const download = async (page, act) => {
 const says = (page, name) => page.locator(q(name) + ' p').first().textContent()
 const go = async (page, path) => {
   await page.evaluate((to) => window.__ctx.go(to), path)
+  await settled(page)
+}
+/** The page is closed and opened again. One without a file has its work back when that is asked for. */
+const again = async (page) => {
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')))
+  await page.reload()
+  await page.locator(q('draft-restore')).click()
   await settled(page)
 }
 const year = new Date().getFullYear()
@@ -147,7 +155,7 @@ const stories = {
     await go(page, 'finances/invoices')
     t.eq(await T('group-title').allTextContents(), ['Waiting for payment', 'Not billed yet', 'Taken back', 'Credit notes'], 'the list has all three, and the other half of the price')
     await go(page, 'project/' + shop + '/invoices')
-    t.eq(await T('project-money').locator('dd').allTextContents(), ['$4,800', '$2,400', '$0', '$2,400'].map((one, i) => (i === 2 ? '$922.19' : one)), 'the project knows its own share')
+    t.eq(await T('project-money').locator('dd').allTextContents(), ['$4,800', '$2,400', '$922.19', '$2,400'], 'the project knows its own share: what came in for both is split by what each was billed')
     t.eq(page.errors, [], 'no error in the console')
   },
 
@@ -213,6 +221,100 @@ const stories = {
     await T('record-more').click()
     await T('client-delete').click()
     t.ok((await T('delete-client').textContent()).includes('1 invoice with what was paid'), 'deleting them says that invoices stay', await T('delete-client').textContent())
+    t.eq(page.errors, [], 'no error in the console')
+  },
+
+  'which computer gives which numbers': async () => {
+    const page = await open()
+    const { client } = await seed(page)
+    const given = async (at) => {
+      const T = on(at)
+      await go(at, 'customer/' + client + '/invoices')
+      await T('client-bill').click()
+      await T('bill-go').click()
+      await settled(at)
+      await T('bill-issue').click()
+      return T
+    }
+    let T = await given(page)
+    await T('issue-howToPay').fill('Check')
+    await T('issue-name').fill('Office')
+    await T('issue-how-none').click()
+    await T('issue-go').click()
+    await settled(page)
+    const more = (at, note) => at.evaluate((words) => { const { store } = window.planfile; store.tx('Time', (x) => x.create('time', { project: store.list('project').find((one) => one.name === 'Website care').id, projectName: 'Website care', day: '2026-01-05', minutes: 60, billable: true, rate: 9000, note: words })) }, note)
+    // another tab of this browser that was open before the first number, and remembers its own view
+    await page.evaluate(() => window.__ctx.state.set({ page: 'today' }))
+    await more(page, 'Later')
+    const text = await page.evaluate(() => JSON.stringify(window.planfile.store.data()))
+    await again(page)
+    T = await given(page)
+    t.eq([await T('issue-name').count(), await T('issue-series').count(), await T('issue-told').textContent()], [0, 0, 'Number ' + year + '-A002'], 'after a reload the computer knows its numbers, and asks nothing')
+    // the same file on another computer
+    const other = await open({ text: renderFile({ ...extractParts(b.html), dataText: serializeData(JSON.parse(text)) }) })
+    T = await given(other)
+    t.eq([await T('issue-series').inputValue(), await T('issue-told').textContent()], ['A letter of its own: B', 'Number ' + year + '-B001'], 'another computer is asked, and has a letter of its own')
+    await T('issue-name').fill('Laptop')
+    await T('issue-how-none').click()
+    await T('issue-go').click()
+    await settled(other)
+    t.ok((await T('record-facts').textContent()).includes(year + '-B001'), 'and gives its first number')
+    t.eq([page.errors, other.errors], [[], []], 'no error in the console')
+  },
+
+  'a view kept by another tab does not take the numbers away': async () => {
+    const page = await open()
+    await seed(page)
+    await page.evaluate(() => window.__ctx.hooks.openSettings('business'))
+    await on(page)('set-biz-next').fill('41')
+    await on(page)('set-biz-next').press('Tab')
+    await settled(page)
+    await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.includes(':ui:')) localStorage.setItem(key, JSON.stringify({ theme: 'system', page: 'today' })) })
+    await again(page)
+    await page.evaluate(() => window.__ctx.hooks.openSettings('business'))
+    t.eq(await on(page)('set-biz-next').inputValue(), '41', 'the numbers are remembered by themselves')
+    t.eq(page.errors, [], 'no error in the console')
+  },
+
+  'a discount, on a phone': async () => {
+    const page = await open({ width: 320, height: 640, touch: true })
+    const T = on(page)
+    const tap = async (name) => {
+      await page.locator(q(name) + ':visible').first().tap()
+      await settled(page)
+    }
+    const { web } = await seed(page)
+    await go(page, 'project/' + web + '/invoices')
+    await tap('project-bill')
+    await tap('bill-go')
+    await tap('bill-issue')
+    await T('issue-howToPay').fill('Check')
+    await download(page, () => tap('issue-go'))
+    await tap('bill-pay')
+    await T('payment-amount').fill('100')
+    await tap('payment-go')
+    await tap('tab-write')
+    const clear = await T('bill-credit').evaluate((el) => {
+      el.scrollIntoView({ block: 'end' })
+      const page = el.closest('.pf-page')
+      page.scrollTop = page.scrollHeight
+      const box = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))
+    })
+    t.ok(clear, 'what was just said does not lie over the last buttons of the page')
+    await tap('bill-credit')
+    t.eq([await T('record-state').textContent(), (await T('record-facts').textContent()).startsWith('Credit note'), await says(page, 'record-next'), await fits(page)], ['Draft', true, 'A draft. Leave on it only what they are to get back.', true], 'crediting a part begins a credit note, and says what to do with it')
+    await tap('tab-write')
+    await T('line-minutes').fill('0:15')
+    await T('line-minutes').press('Tab')
+    t.ok(await fits(page), 'its lines fit')
+    await tap('record-up')
+    await tap('bill-issue')
+    await tap('issue-how-none')
+    await tap('issue-go')
+    t.eq([await T('record-state').textContent(), await says(page, 'record-next'), await fits(page)], ['Given out', 'Credit note ' + year + '-A002 is final.', true], 'it has the next number')
+    await tap('bill-to-invoice')
+    t.ok((await says(page, 'record-next')).startsWith('$100 came in. $80 is due'), 'and the invoice has that much less open', await says(page, 'record-next'))
     t.eq(page.errors, [], 'no error in the console')
   },
 

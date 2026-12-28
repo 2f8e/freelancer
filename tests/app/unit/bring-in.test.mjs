@@ -94,7 +94,7 @@ for (const [name, into, from] of [['time into boards', boards, hours], ['boards 
   t.eq(store.list('time').length, 2, 'Redo brings it again')
   store.undo()
   const plan = planOf(store, readOther(hours, NOW), NOW)
-  t.eq([plan.fresh.length, plan.gone.length, isEmpty(plan, { revive: true })], [0, 5, false], 'after Undo it can be brought in again: what was here and is deleted is known')
+  t.eq([plan.fresh.length, plan.gone.length, isEmpty(plan, { revive: true }), !!plan.work], [0, 5, false, true], 'after Undo it can be brought in again: what was here and is deleted is known')
   act()
   t.eq(store.list('time').length, 2, 'and is')
 }

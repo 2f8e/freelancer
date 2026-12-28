@@ -24,6 +24,7 @@ export function billFields(ctx) {
   const mine = () => seriesFor(store, mySeries(ctx))
   const keep = (patch) => {
     keepSeries(ctx, setSeries(store, { series: mySeries(ctx), ...patch }))
+    paint() // that these are the numbers of this browser is no change of a record
   }
   const days = recordField(ctx, { id, field: 'payDays', label: 'Days to pay an invoice', what: 'days to pay', test: 'set-biz-payDays', value: (ws) => store.value(ws, 'payDays') ?? PAY_DAYS, ...daysSmart })
   const how = recordField(ctx, { id, field: 'howToPay', label: 'How to pay, on every invoice', what: 'how to pay', long: true, test: 'set-biz-howToPay', placeholder: 'Bank and account number, or who a check is made out to' })
@@ -33,7 +34,7 @@ export function billFields(ctx) {
   const others = h('div', { class: 'pf-stack', test: 'set-biz-series' })
   let drawn = ''
   const el = h('section', { class: 'pf-stack' }, h('h2', { class: 'fl-set-head' }, 'Invoices'), days.el, how.el, h('div', { class: 'pf-pair' }, next.el, name.el), says, others)
-  return { el, paint() {
+  function paint() {
     for (const one of [days, how, next, name]) one.paint()
     const now = mine()
     says.textContent = 'The next invoice from this computer is ' + serialAfter(now, todayOf(ctx)) + '. Every computer has a letter of its own, so that two never give the same number, also without a connection.'
@@ -44,7 +45,8 @@ export function billFields(ctx) {
     drawn = key
     fill(others, rest.map((one) => h('div', { class: 'fl-line-from' }, h('span', null, one.letter + ': ' + (store.value(one.series, 'name') || 'another computer') + ', last number ' + one.last), !now.series && !ctx.frozen() && button('This is that computer', { class: 'pf-btn', test: 'set-biz-take-' + one.letter, onclick: () => {
       keepSeries(ctx, one.series.id)
-      ctx.schedule()
+      paint()
     } }))))
-  } }
+  }
+  return { el, paint }
 }

@@ -34,7 +34,7 @@ export function nextBill(ctx, rec, missing, openBusiness) {
   if (!one) {
     const [given] = store.list('version', { where: { document: rec.id } })
     if (given) return { text: 'Credit note ' + store.value(given, 'serial') + ' is final.', tone: 'good', actions: [{ label: 'To the invoice', test: 'bill-to-invoice', run: () => ctx.go('document/' + (store.value(store.get(store.value(rec, 'corrects') || '-') || given, 'document'))) }] }
-    if (!missing) return { text: 'A draft. Nobody has it yet.', actions: [{ label: 'Give it ' + (who ? 'to ' + who : 'out') + '\u2026', test: 'bill-issue', run: () => issueIt(ctx, rec.id) }] }
+    if (!missing) return { text: invoice ? 'A draft. Nobody has it yet.' : 'A draft. Leave on it only what they are to get back.', actions: [{ label: 'Give it ' + (who ? 'to ' + who : 'out') + '\u2026', test: 'bill-issue', run: () => issueIt(ctx, rec.id) }] }
     if (missing.what === 'business') return { text: missing.words, tone: 'warn', actions: [{ label: 'Add your details', test: 'paper-business', run: () => openBusiness(ctx) }] }
     return { text: 'A draft. ' + missing.words, tone: 'info', actions: [] }
   }
