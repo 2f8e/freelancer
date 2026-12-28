@@ -22,7 +22,7 @@ const apply = (files, name, ops) => {
   if (got.code !== 0) throw new Error(got.out)
 }
 
-t.eq(TYPE_ORDER, ['workspace', 'member', 'label', 'sprint', 'board', 'list', 'card', 'check', 'comment', 'link', 'view', 'customer', 'project', 'task', 'time'], 'the types of the board come first, then those of Time by name: the order in which Time writes them')
+t.eq(TYPE_ORDER, ['workspace', 'member', 'label', 'sprint', 'board', 'list', 'card', 'check', 'comment', 'link', 'view', 'customer', 'project', 'task', 'time', 'activity', 'contact'], 'the types of the board come first, then those of Time, then its own, each by name: the order in which Time writes them')
 t.eq([null, 'time', 'freelancer'].map((app) => extractParts(as(app, mine)).app), [null, 'time', 'freelancer'], 'a file says which app it holds')
 
 // ---- a file of another member ----

@@ -1,0 +1,32 @@
+// Clients and projects as a part of an app (docs/app/DESIGN.md, section 9): what Freelancer adds to the customers and
+// projects of Time, and the records of its own. Declarations only. Time and Planfile do not know these fields and types,
+// and keep them as they are.
+//
+// The types stand in the order of their names, as an app that does not know them writes them.
+import { bool, date, instant, int, oneOf, ref, str, text } from '../core/kinds.js'
+
+export const CRM = Object.freeze({
+  name: 'crm',
+  adds: {
+    // payDays: days to pay an invoice. rate: cents per hour, what a new project of theirs begins with
+    customer: { address: text, email: str, phone: str, website: str, notes: text, source: str, payDays: int, rate: int },
+    // state: what a person decided. A project that is done or lost is also archived, so that Time stops offering it.
+    // What it says together with `archived` is read by stateOf (crm-read.js). expected: cents, a guess before there is a price
+    project: { state: oneOf(['lead', 'open', 'done', 'lost'], 'open'), contact: ref('contact'), asked: text, source: str, expected: int, lost: str },
+  },
+  types: {
+    // Something that was said or done, or is to be done: a follow-up. It belongs to a project or to a client. at: when it
+    // happened, or when a follow-up was done. due: the day of a follow-up
+    activity: { prefix: 'g', parent: null, ordered: false, fields: { customer: ref('customer'), project: ref('project'), kind: oneOf(['note', 'call', 'meeting', 'follow-up'], 'note'), text, at: instant, due: date, done: bool } },
+    contact: { prefix: 'o', parent: 'customer', ordered: true, fields: { customer: ref('customer', true), name: str, role: str, email: str, phone: str } },
+  },
+  contains: { customer: [['contact', 'customer'], ['activity', 'customer']], project: [['activity', 'project']] },
+  words: {
+    activity: { one: 'note', many: 'notes and follow-ups', title: 'text' },
+    contact: { one: 'contact', many: 'contacts' },
+  },
+  fieldWords: {
+    address: 'address', email: 'email address', phone: 'phone number', website: 'website', notes: 'notes', source: 'where they came from', payDays: 'days to pay',
+    state: 'state', contact: 'contact', asked: 'what was asked for', expected: 'expected amount', lost: 'why it was lost', at: 'time it happened', due: 'due day', role: 'role', kind: 'kind',
+  },
+})

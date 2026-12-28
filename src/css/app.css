@@ -1,8 +1,30 @@
-/* The pages of Freelancer. */
-.fl-page { display: flex; flex-direction: column; gap: 12px; overflow: auto; padding: 16px; }
-.fl-card { box-sizing: border-box; width: min(480px, 100%); padding: 16px; border-radius: 12px; background: var(--pf-list); color: var(--pf-text); }
-.fl-card h2 { margin: 0 0 8px; font: 600 16px/24px var(--pf-font); }
-.fl-card p { margin: 0; overflow-wrap: anywhere; }
-.fl-card p + p { margin-top: 4px; }
-.fl-card .pf-fs-actions { margin-top: 12px; }
+/* What only Freelancer has. Pages, lists, records and forms are drawn by the skeleton (src/css/pieces.css). */
+.fl-dim { margin: 0; color: var(--pf-muted); overflow-wrap: anywhere; }
 .fl-running { font-weight: 600; }
+.fl-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; align-items: start; }
+.fl-cards p { margin: 0; overflow-wrap: anywhere; }
+.fl-cards p + p { margin-top: 4px; }
+.fl-cards .pf-fs-actions { margin-top: 12px; }
+.fl-adds { display: flex; flex-wrap: wrap; gap: 8px; }
+.fl-foot { justify-content: space-between; margin-top: 16px; }
+/* ---- activity ---- */
+.fl-feed-box { display: flex; flex-direction: column; gap: 12px; }
+.pf-card > .fl-feed-title { margin: 0; }
+.fl-feed-box h3 { margin: 4px 0 -4px; color: var(--pf-muted); font: 600 12px/16px var(--pf-font); }
+.fl-feed-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fl-feed { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.fl-feed-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 0; }
+.fl-feed-row + .fl-feed-row { border-top: 1px solid var(--pf-line); }
+.fl-feed-main { flex: 1 1 100%; display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 28px; margin: 0 -8px; padding: 4px 8px; border: 0; border-radius: var(--pf-r-ctl); background: none; color: var(--pf-text); font: 14px/20px var(--pf-font); text-align: left; cursor: pointer; }
+.fl-feed-main:hover { background: var(--pf-hover); }
+.fl-feed-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.fl-feed-head { color: var(--pf-muted); font-size: 12px; line-height: 16px; }
+.fl-feed-where { max-width: 100%; min-height: 24px; padding: 0; border: 0; background: none; color: var(--pf-accent); font: 500 13px/20px var(--pf-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.fl-feed-side { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.fl-feed-side:not(:has(> :not([hidden]))) { display: none; }
+@media (max-width: 760px) {
+  .pf-card > .fl-feed-title { display: none; } /* there it is the title of the page */
+}
+@media (pointer: coarse) {
+  .fl-feed-main, .fl-feed-where { min-height: 40px; }
+}

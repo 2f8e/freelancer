@@ -28,7 +28,9 @@ Begun on 2026-12-28. A freelancer's whole business in one file: clients and lead
 - The records of the board and of Time, in the order in which Time writes them.
 - Tests for what the suite asks of a combined app: a file of Planfile or Time keeps every record, copies join both ways round, no app replaces another, and time survives its card and its project.
 - **Bringing in another file** (section 4): on the first page, in the "⋯" menu, from "Merge another file…" in the file menu, where people try first, and as the command `bring-in`.
-- One page that says how much is in the file, and the commands of Time.
+- **Today, Projects (Leads, Open, Done) and Clients,** with a page for each project and each client, notes and follow-ups, New and Search on every page, addresses and Back. The stories in `tests/app/browser/story.test.mjs` go through them from the first screen, by keyboard and on a small phone.
+- Of a project, the steps Lead and Work. Work has the client, the way of billing and the budget; tasks and the timer come with milestone 4. Today says that boards and hours are in the file, until they have pages.
+- The commands of Time.
 
 ## 3. What is in the way
 
@@ -39,7 +41,7 @@ Begun on 2026-12-28. A freelancer's whole business in one file: clients and lead
 | **Time has no pages yet.** They are written once, for both apps | Milestone 4 | DESIGN.md, section 11 |
 | **Planfile does not refuse another app of its family.** Its `update-app` would put Freelancer into a board's file, or the other way round, without a question | A release | Planfile |
 | **Two letters of the suite's list are taken**, `e` and `x`. An id may begin with more than one letter (tested), so nothing is short. The list in DESIGN.md, section 9, replaces the suite's | Nothing any more | The suite's list, before the types are declared |
-| **Undo removes an issued invoice,** and two parts cannot describe one type | Milestones 3 and 5 | The skeleton (DESIGN.md, section 11, numbers 8 and 11) |
+| **Undo removes an issued invoice** | Milestone 5 | The skeleton (DESIGN.md, section 11, number 11) |
 
 ### One home for the parts
 
@@ -74,7 +76,7 @@ Each leaves something that works.
 | --- | --- | --- |
 | 1 | **An app of its own** with the records of both. **Done** | Section 2 |
 | 2 | **Joining a file of boards and a file of time**, as a guided import: whose name and settings win, and customers that are there twice are suggested as pairs. **Done** | A Planfile file and a Time file become one with nothing missing, on the page and from the command line, as one step of undo. The files it read are unchanged |
-| 3 | **The frame, clients and projects:** the five places, addresses and Back, + New, Search, Today, leads, clients, activity and follow-ups. The skeleton gets numbers 1 to 8 | A lead is entered, followed up, and becomes an open project or is lost, on a phone and by keyboard. Back works everywhere. Somebody who asks to be removed can be removed, and the app says where older copies may still hold them |
+| 3 | **The frame, clients and projects:** the five places, addresses and Back, + New, Search, Today, leads, clients, activity and follow-ups. The skeleton gets numbers 1 to 8. **Done** | A lead is entered, followed up, and becomes an open project or is lost, on a phone and by keyboard. Back works everywhere. Somebody who asks to be removed can be removed, and the app says where older copies may still hold them |
 | 4 | **Time:** the timer, Week, Entries, Report, and the step Work with tasks | Time started on a project shows against its budget. Time can take the same screens over unchanged |
 | 5 | **Papers,** beginning with the trial of the PDF (DESIGN.md, section 8): spec and quote, preview, PDF, print, versions, accepting | A spec becomes a quote and the quote a project with tasks and budget, with nothing typed twice. What was sent stays as it was, whatever is changed or undone |
 | 6 | **Sending:** the first mail service, the Send window, the outbox | A quote arrives with its PDF. Without a connection it waits and then goes out once. A connection cut in the middle never sends twice by itself |

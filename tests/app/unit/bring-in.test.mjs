@@ -108,6 +108,25 @@ for (const [name, into, from] of [['time into boards', boards, hours], ['boards 
   t.eq([live(two.w).filter((rec) => rec.type === 'customer').length, get(two.w, 'p_1').customer], [2, 'r_1'], 'not the same: there are two')
 }
 
+// ---- what belongs to a client comes along ----
+{
+  const mine = file('Mine', [create('customer', 'r_m', { name: 'Smith', phone: '555 1' }), create('contact', 'o_m', { customer: 'r_m', name: 'Paul' })])
+  const theirs = file('Theirs', [
+    create('customer', 'r_t', { name: 'smith', phone: '555 2', email: 'office@smith.example', address: '1 Main St' }), create('contact', 'o_t', { customer: 'r_t', name: 'Anna' }),
+    create('project', 'p_t', { name: 'Shop', customer: 'r_t', state: 'lead', contact: 'o_t', expected: 480000 }),
+    create('activity', 'g_1', { customer: 'r_t', text: 'Pays late' }), create('activity', 'g_2', { project: 'p_t', kind: 'follow-up', text: 'Call', due: '2027-01-20' }),
+  ])
+  const files = { w: mine, theirs }
+  const out = tool(files, NOW)('bring-in', 'w', 'theirs', '--same-customers')
+  t.eq(out.code, 0, 'a file with leads, contacts and notes is brought in', said(out))
+  t.ok(['1 contact', '1 project', '2 notes and follow-ups'].every((words) => said(out).includes(words)), 'and says how many of each', said(out))
+  t.eq(['o_t', 'g_1', 'p_t'].map((id) => get(files.w, id).customer), ['r_m', 'r_m', 'r_m'], 'the contact, the note and the project belong to the client that was here')
+  t.ok(get(files.w, 'o_t').pos > get(files.w, 'o_m').pos, 'their contact stands after ours')
+  t.eq([get(files.w, 'p_t').contact, get(files.w, 'p_t').state, get(files.w, 'g_2').project], ['o_t', 'lead', 'p_t'], 'what belongs to the project is as it was')
+  t.eq(['phone', 'email', 'address'].map((field) => get(files.w, 'r_m')[field]), ['555 1', 'office@smith.example', '1 Main St'], 'what was not known of the client is taken over, and what was known stays')
+  t.eq(tool(files, NOW)('validate', 'w').code, 0, 'and the file is valid')
+}
+
 // ---- money ----
 {
   const euro = file('Euro', [{ op: 'update', id: 'ws', fields: { currency: 'EUR' } }, create('project', 'p_e', { name: 'Paris', rate: 8000 })])

@@ -118,7 +118,7 @@ Every view is in sight without opening anything. The numbers count what needs at
 
 ### Addresses and Back
 
-Everything that can be opened has an address: `#/projects/leads`, `#/project/p_…/quote`, `#/client/r_…`, `#/paper/d_…`, `#/time/week/2027-01-04`.
+Everything that can be opened has an address: `#/projects/leads`, `#/project/p_…/quote`, `#/customer/r_…`, `#/paper/d_…`, `#/time/week/2027-01-04`.
 
 - The browser's Back, the back gesture of a phone and Alt+Left work. The place after a reload is the same. Tested in Chromium with a file opened from disk.
 - An address holds ids, never a name, because browsers keep a history.
@@ -294,6 +294,9 @@ Gmail and Outlook need a sign-in, which has to be looked into first. All of them
 - A project that is done or lost is also `archived`, in the same step, so that Time stops offering it.
 - **Boards are in.** (Decided) They are the view Boards under Projects, and a board that belongs to a project also opens from its step Work, beside the list of tasks. They look and work as in Planfile. Nothing else of the app is made of boards.
 
+- **What was put away in Time counts here.** A project archived there is finished, a lead archived there is lost, and one that is brought back there is open again. (Built)
+- **Somebody who asks to be removed is erased, not only deleted.** A deleted record keeps all it said for 90 days, so that it can be brought back. Erasing empties it first, also what had been deleted before, and takes the name out of the time spent. The app then says which copies it cannot reach. (Built)
+
 ### When two devices did something at once
 
 | Case | What happens |
@@ -369,18 +372,18 @@ They know what a customer, project or hour is.
 ### The form of what is hard to change later
 
 ```js
-// src/pages/index.js: 1 to 3. A page without views is what `pages` has now, and stays valid.
+// src/pages/index.js: 1 to 3, as built (skeleton 2026.12.6, docs/PARTS.md). A page without views stays valid.
 export const SCREEN = {
-  places: [
+  pages: [
     { id: 'projects', label: 'Projects', icon: 'folder', views: [
       { id: 'leads', label: 'Leads', count: (ctx) => 2, mount: mountLeads },
     ] },
   ],
-  records: { project: { mount: mountProject, place: 'projects' } }, // #/project/<id>/<tab>
+  records: { project: { mount: mountProject, page: 'projects' } }, // #/project/<id>/<tab>
   make: [{ id: 'client', label: 'Client', run: (ctx, about) => {} }], // "+ New"; about: the record on show
   find: { customer: { fields: ['name'], line: (ctx, record) => '' } }, // Search
 }
-ctx.go('project', id, 'quote') // ctx.open(id) keeps working
+ctx.go('project/' + id + '/quote') // ctx.open(id) keeps working
 ctx.back()
 
 // 8. src/parts/crm.js

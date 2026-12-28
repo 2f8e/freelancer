@@ -12,17 +12,22 @@ export const APP = Object.freeze({
   holder: 'list, board or project', // "has lost the list, board or project it belongs to"
   // The note at the top of every file, for whoever opens it as text (src/core/guide.js puts it together).
   guide: Object.freeze({
-    about: 'boards and the time spent on them, in one HTML file that saves itself',
+    about: 'clients, projects, boards and time, in one HTML file that saves itself',
     examples: `
   {"id":"b_site","type":"board","name":"Website"}
   {"id":"l_todo","type":"list","board":"b_site","name":"To do"}
   {"id":"c_about","type":"card","list":"l_todo","title":"About page","desc":"Markdown","due":"2027-01-15","done":false}
-  {"id":"r_smith","type":"customer","name":"Smith"}
+  {"id":"r_smith","type":"customer","name":"Smith","email":"anna@smith.example"}
+  {"id":"o_anna","type":"contact","customer":"r_smith","name":"Anna"}
   {"id":"p_site","type":"project","name":"Website","customer":"r_smith","rate":9000}
+  {"id":"p_shop","type":"project","name":"Shop","customer":"r_smith","state":"lead","expected":480000}
+  {"id":"g_1","type":"activity","project":"p_shop","kind":"follow-up","text":"Call","due":"2027-01-18"}
   {"id":"a_text","type":"task","project":"p_site","name":"Writing","billable":true}
   {"id":"h_1","type":"time","project":"p_site","projectName":"Website","day":"2027-01-15","minutes":90,"billable":true}
   {"id":"h_2","type":"time","day":"2027-01-15","start":"2027-01-15T14:00:00.000Z","end":"2027-01-15T15:30:00.000Z"}
   A time has minutes, or a start and an end in UTC, never both. Without an end it is running.
+  The state of a project is lead, open, done or lost; done and lost ones also have "archived":true.
+  The kind of an activity is note, call, meeting or follow-up.
   rate is in cents per hour, budget in minutes, day is where the person was. A time is worth something only with
   billable and a rate of its own.
   A project has a rate, or "billing":"fixed" and a price in cents.`,

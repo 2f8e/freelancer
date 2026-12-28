@@ -60,7 +60,7 @@ export function openBringIn(ctx, picked) {
     try {
       const said = await run()
       sheet.close()
-      ctx.open('overview')
+      ctx.go('today')
       said()
     } catch (err) {
       failed = errorWords(err, 'merge') || 'Nothing was brought in: ' + ((err && err.message) || 'something went wrong') + '.'
@@ -106,7 +106,7 @@ export function openBringIn(ctx, picked) {
       alert,
       words.length ? [para('This comes into your workspace:'), h('ul', { class: 'pf-fs-lines', test: 'bring-lines' }, words.map((word) => h('li', null, word)))] : para('There is nothing new in it.', 'bring-nothing'),
       plan.here > 0 && para(count(plan.here, 'entry is', 'entries are') + ' here already and ' + (plan.here === 1 ? 'stays as it is.' : 'stay as they are.'), 'bring-here'),
-      plan.pairs.length > 0 && h('div', { class: 'pf-fs-callout', test: 'bring-pairs' }, para((names.length === 1 ? 'There is a customer called ' : 'There are customers called ') + list(names) + ' in both files.'), h('label', { class: 'pf-check' }, same, h('span', null, names.length === 1 ? 'It is the same customer' : 'They are the same customers'))),
+      plan.pairs.length > 0 && h('div', { class: 'pf-fs-callout', test: 'bring-pairs' }, para((names.length === 1 ? 'There is a client called ' : 'There are clients called ') + list(names) + ' in both files.'), h('label', { class: 'pf-check' }, same, h('span', null, names.length === 1 ? 'It is the same client' : 'They are the same clients'))),
       plan.gone.length > 0 && h('div', { class: 'pf-fs-callout', test: 'bring-gone' }, para(count(plan.gone.length, 'entry was', 'entries were') + ' here before and ' + (plan.gone.length === 1 ? 'was' : 'were') + ' deleted.'), h('label', { class: 'pf-check' }, revive, h('span', null, 'Bring ' + (plan.gone.length === 1 ? 'it' : 'them') + ' back'))),
       plan.takesCurrency && para('This workspace will count money in ' + plan.takesCurrency + ', as that file does.', 'bring-currency'),
       plan.expiring > 0 && h('p', { class: 'pf-fs-alert', test: 'bring-expiring' }, count(plan.expiring, 'archived card is', 'archived cards are') + ' older than this workspace keeps archived cards, and will be deleted here soon.'),

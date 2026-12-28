@@ -17,14 +17,16 @@ import { migrateData } from '../core/migrate.js'
 import { fillMissing, normaliseData } from '../core/normalise.js'
 import { canonRecord, valueOf } from '../core/record.js'
 import { SCHEMA } from '../core/version.js'
+import { CRM } from './crm.js'
 
 const DAY_MS = 86400000
+const DETAILS = Object.keys(CRM.adds.customer)
 const fold = (text) => String(text || '').replace(/\s+/g, ' ').trim().toLowerCase().normalize('NFC')
 const byOrder = (a, b) => (a.pos < b.pos ? -1 : a.pos > b.pos ? 1 : a.id < b.id ? -1 : 1)
 const wsOf = (records) => records.find((rec) => rec.id === 'ws') || { id: 'ws', type: 'workspace' }
 const currencyOf = (ws) => valueOf(ws, 'currency') || 'USD'
 /** Is there an amount among these records? Without one, the currency of a file means nothing yet. */
-const hasMoney = (records) => records.some((rec) => (rec.type === 'project' || rec.type === 'time') && (typeof rec.rate === 'number' || typeof rec.price === 'number'))
+const hasMoney = (records) => records.some((rec) => ['customer', 'project', 'time'].includes(rec.type) && ['rate', 'price', 'expected'].some((field) => typeof rec[field] === 'number'))
 
 /** The other file: { app, data }. `app`: which app it holds, null for Planfile and for the data alone. */
 export function readOther(text, now) {
@@ -112,8 +114,17 @@ export function bringIn(store, plan, choice) {
   const taken = new Set(store.list('card').map((card) => card.num).filter((num) => num !== undefined))
   return store.tx('Bring in ' + (plan.name || 'a file'), (t) => {
     for (const id of ids) if (t.get(id, { deleted: true })) t.restore(id)
-    // Their projects belong to our customer now. What an entry of time says of itself stays as it was.
-    for (const rec of records) if (rec.type === 'project' && join.has(rec.customer) && t.get(join.get(rec.customer))) t.update(rec.id, { customer: join.get(rec.customer) })
+    // Their projects, contacts and notes belong to our customer now. What an entry of time says of itself stays as it was.
+    for (const rec of records) {
+      if (!join.has(rec.customer) || !t.get(join.get(rec.customer))) continue
+      if (rec.type === 'contact') t.move(rec.id, { parent: join.get(rec.customer) })
+      else t.update(rec.id, { customer: join.get(rec.customer) })
+    }
+    // What they know of the customer and we do not, such as an address, is taken over. What stands here stays.
+    for (const [theirs, ours] of join) {
+      const [from, to] = [plan.fresh.find((rec) => rec.id === theirs), t.get(ours)]
+      if (from && to) t.update(ours, Object.fromEntries(DETAILS.filter((field) => valueOf(to, field) === null && valueOf(from, field) !== null).map((field) => [field, from[field]])))
+    }
     // Their boards stand after ours, in their own order.
     if (hadBoards) for (const rec of records.filter((one) => one.type === 'board').sort(byOrder)) t.move(rec.id, {})
     // The numbers people know here stay. A card that comes with one that is taken gets a new one.
@@ -132,7 +143,7 @@ export function bringIn(store, plan, choice) {
   })
 }
 
-const WORDS = [['board', 'board', 'boards'], ['card', 'card', 'cards'], ['customer', 'customer', 'customers'], ['project', 'project', 'projects'], ['time', 'time entry', 'time entries']]
+const WORDS = [['board', 'board', 'boards'], ['card', 'card', 'cards'], ['customer', 'client', 'clients'], ['contact', 'contact', 'contacts'], ['project', 'project', 'projects'], ['activity', 'note or follow-up', 'notes and follow-ups'], ['time', 'time entry', 'time entries']]
 /** What comes, in words: ["2 boards", "14 cards", …]. Lists, checklists and the like are what those are made of. */
 export function wordsOf(plan, choice) {
   const all = coming(plan, choice)
