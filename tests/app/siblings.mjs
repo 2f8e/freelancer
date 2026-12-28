@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { suite } from '../lib/assert.mjs'
-import { sampleFile } from '../lib/app.mjs'
+import { sampleFile, tool } from '../lib/app.mjs'
 import { buildHtml } from '../../tools/build.mjs'
 import { extractDataText, extractParts, parseDataText } from '../../src/core/format.js'
 
@@ -32,14 +32,17 @@ t.ok(same('src/commands/board.js', 'skeleton/src/commands/index.js'), 'src/comma
 const dir = mkdtempSync(join(tmpdir(), 'freelancer-'))
 try {
   const { html } = await buildHtml()
-  const mine = sampleFile(html)
+  const files = { w: sampleFile(html) }
+  if (tool(files, ['apply', 'w', '--ops', JSON.stringify([{ op: 'update', id: 'ws', fields: { currency: 'EUR', weekStart: 1, timerHours: 8 } }, { op: 'update', id: 'a_1', fields: { estimate: 90 } }])]).code !== 0) throw new Error('the settings of time do not go into the file')
+  const mine = files.w
   const lines = (text, but) => parseDataText(extractDataText(text)).records.filter((rec) => rec.id !== but).map((rec) => JSON.stringify(rec)).sort()
   for (const app of ['time', 'planfile']) {
     const file = join(dir, app + '.html')
     writeFileSync(file, mine)
     const r = spawnSync(process.execPath, [join(beside, app, 'tools/planfile.mjs'), 'name', file, 'Renamed'], { encoding: 'utf8' })
     const after = readFileSync(file, 'utf8')
-    t.eq([r.status, parseDataText(extractDataText(after)).records.find((rec) => rec.id === 'ws').name], [0, 'Renamed'], app + ' changes a file of Freelancer')
+    const ws = parseDataText(extractDataText(after)).records.find((rec) => rec.id === 'ws')
+    t.eq([r.status, ws.name, ws.currency, ws.weekStart, ws.timerHours], [0, 'Renamed', 'EUR', 1, 8], app + ' changes a file of Freelancer, and keeps the settings it does not know')
     t.eq([extractParts(after).app, lines(after, 'ws')], ['freelancer', lines(mine, 'ws')], app + ': every other record is as it was, to the letter, and so is the app')
   }
   const run = (app, ...args) => {

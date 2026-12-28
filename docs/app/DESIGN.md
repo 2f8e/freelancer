@@ -297,6 +297,8 @@ Gmail and Outlook need a sign-in, which has to be looked into first. All of them
 - **What was put away in Time counts here.** A project archived there is finished, a lead archived there is lost, and one that is brought back there is open again. (Built)
 - **Somebody who asks to be removed is erased, not only deleted.** A deleted record keeps all it said for 90 days, so that it can be brought back. Erasing empties it first, also what had been deleted before, and takes the name out of the time spent. The app then says which copies it cannot reach. (Built)
 
+**Left out of Time for now,** because nobody has missed it yet: splitting an entry in two (change its length, then "Same again today"), and asking whether to drop a timer that ran for less than a minute (Undo does it).
+
 ### When two devices did something at once
 
 | Case | What happens |
