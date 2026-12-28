@@ -29,6 +29,7 @@ import { mountTimer } from './time-timer.js'
 import { mountWeek } from './time-week.js'
 import { expenseLine, expenseTitle, mountExpenses, newExpense, openExpense } from './spend.js'
 import { mountToday } from './today.js'
+import { mountYear } from './year.js'
 
 /** What the screens of Time ask of this app (time-common.js): leads can be worked for as well, and stand last. */
 function forTime(ctx) {
@@ -70,6 +71,7 @@ export const SCREEN = {
       { id: 'quotes', label: 'Quotes', words: 'offers estimates proposals prices', mount: mountQuotes, count: quotesWaiting },
       { id: 'invoices', label: 'Invoices', words: 'bills payments owed paid overdue numbers credit notes', mount: mountInvoices, count: (ctx) => moneyNeeds(ctx.store, todayOf(ctx)).late.length },
       { id: 'expenses', label: 'Expenses', words: 'costs spending receipts purchases paid', mount: mountExpenses },
+      { id: 'year', label: 'Year', words: 'income profit tax totals sums report export csv spreadsheet print accountant bookkeeping', mount: mountYear },
     ] },
   ],
   records: { project: { page: 'projects', mount: mountProject }, customer: { page: 'clients', mount: mountClient }, document: { page: paperHome, mount: mountPaper } },

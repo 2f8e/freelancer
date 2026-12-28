@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.5
+
+Not released yet.
+
+- **A year at a glance** under Finances: what came in, what you spent and what is left, by month, by kind of cost and by client, on the day the money moved. What you billed and the tax on it stand beside it. To print, or as a table with every payment and expense for whoever does your books.
+
 ## 2026.12.4
 
 Not released yet.

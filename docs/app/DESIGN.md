@@ -51,7 +51,7 @@ Five places. The same names in the same order on every screen size.
 | **Projects** | Leads · Open · Done · Boards | All work, by where it stands, and the boards that belong to it |
 | **Clients** | – | Everyone you work for, or might |
 | **Time** | Week · Entries · Report | Hours: enter, correct, add up |
-| **Finances** | Quotes · Invoices · Expenses | Every paper with an amount on it |
+| **Finances** | Quotes · Invoices · Expenses · Year | Every paper with an amount on it |
 
 **Why five:** at 320 px each label of the bottom bar has 58 px. The five fit. Seven would have 41 px, and "Clients", "Quotes", "Projects" and "Invoices" would be cut off. (Tested)
 
@@ -145,6 +145,7 @@ Everything that can be opened has an address: `#/projects/leads`, `#/project/p_�
 | **Report** | From, to, client, project, billable; by project, task or day. Time and worth | Print, CSV | A sentence |
 | **Quotes, Invoices** | Number, client, state, day, amount, with totals. In groups by state, what needs somebody first: no filter to be found. Invoices begin with what does not fit together, then late, open, drafts, and what is not billed yet. (Built) | New quote, New invoice | What could be quoted or billed |
 | **Expenses** | Who was paid, what for, day, kind, project, amount, by month; to bill, on which invoice, or your own. (Built) | Add expense | What an expense is, and the button |
+| **Year** | One year: what came in, what was spent, what is left; by month, by kind of cost, by client. What was billed, and the tax on it, beside it. By the day money moved, tax included. (Built) | Print, Spreadsheet (CSV) with every payment and expense | What will stand here |
 | **Paper** | One spec, quote or invoice: written on the left, as the client will see it on the right | Send. Until there is a mail service: Give it to … | – |
 | **Outbox** | Waiting, possibly sent, failed | Send now | "Nothing is waiting." |
 | **Settings** | As now, and **Business** (built: name, address, email, phone, website, tax number, tax, how long a quote is valid, its terms, paper size; later numbering, days to pay, texts of emails). **Connections** gets Email and Payments | – | What is missing for a paper is asked for there, not only here |

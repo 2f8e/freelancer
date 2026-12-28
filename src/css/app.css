@@ -35,8 +35,13 @@
 .fl-figures dt { color: var(--pf-muted); font: 600 12px/16px var(--pf-font); }
 .fl-figures dd { margin: 0; font: 600 18px/26px var(--pf-font); font-variant-numeric: tabular-nums; }
 .fl-figures [data-strong="true"] dd { color: var(--pf-accent); }
+.fl-year { display: flex; align-items: center; gap: 8px; }
+.fl-year strong { min-width: 48px; font: 600 18px/26px var(--pf-font); font-variant-numeric: tabular-nums; text-align: center; }
 .fl-line-from { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .fl-set-head { margin: 12px 0 0; font: 600 16px/24px var(--pf-font); }
+@media (max-width: 380px) {
+  [data-test="views-finances"] > button { gap: 4px; padding: 0 2px; } /* four views, and two of them may count */
+}
 /* ---- papers ---- */
 .fl-sheets { display: flex; flex-direction: column; gap: 16px; }
 .fl-size { display: none; }

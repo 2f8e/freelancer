@@ -6,12 +6,13 @@ import { emptyData } from '../../../src/core/format.js'
 import { createStore } from '../../../src/core/store.js'
 import { SCHEMA } from '../../../src/core/version.js'
 import { mergeData } from '../../../src/core/merge.js'
-import { addInvoice, correctInvoice, issue, linesFor, renewExpense, settleElsewhere } from '../../../src/parts/bill-actions.js'
+import { addInvoice, addPayment, correctInvoice, issue, linesFor, renewExpense, settleElsewhere } from '../../../src/parts/bill-actions.js'
 import { bookOf, expenseOn, moneyNeeds, moneyOf, troubles, unbilled, workByClient, workOn } from '../../../src/parts/bill-read.js'
 import { addClient, addWork, removeClient, removeWork } from '../../../src/parts/crm-actions.js'
 import { tracesOf } from '../../../src/parts/crm-read.js'
 import { removePaper } from '../../../src/parts/paper-actions.js'
 import { linesOf } from '../../../src/parts/paper-read.js'
+import { monthsOf, moneyCsv, yearOf, yearsOf } from '../../../src/parts/spend-read.js'
 import { addExpense, billedOn, removeExpense, setExpenseProject } from '../../../src/parts/spend-actions.js'
 
 const t = suite('spend')
@@ -173,5 +174,37 @@ function begun() {
   const { store } = begun()
   t.eq([moneyNeeds(store, '2027-01-31').bill.length, moneyNeeds(store, '2027-02-01').bill.length], [0, 1], 'once the month is over, an expense that is not billed needs somebody')
   t.eq(bookOf(store).spent.size, 0, 'nothing is written into it')
+}
+
+// ---- the year, by the day money moved ----
+{
+  const { store, client, shop, train, font, own } = begun()
+  set(store, 'ws', { taxRate: 10000 })
+  set(store, font, { day: '2026-12-31', category: 'Software' })
+  const id = bill(store, client, shop)
+  const { version, serial } = issue(store, id, HOW)
+  t.eq([yearOf(store, 2027).came, yearOf(store, 2027).billed, yearOf(store, 2027).tax], [0, 13695, 1245], 'what was only billed did not come in')
+  addPayment(store, id, { day: '2027-01-25', amount: 10000, way: 'Check' })
+  addPayment(store, id, { day: '2028-01-02', amount: 3695 })
+  const year = yearOf(store, 2027)
+  t.eq([year.came, year.spent, year.left], [10000, 10450, -450], 'a payment in the next year counts there, and so does what was spent the year before')
+  t.eq([yearOf(store, 2026).spent, yearOf(store, 2028).came, yearsOf(store, 2027)], [4000, 3695, [2026, 2028]], 'each in its own')
+  t.eq(year.months, [{ month: '2027-01', came: 10000, spent: 10450 }], 'by month')
+  t.eq(year.kinds, [{ kind: 'Travel', spent: 8450, n: 1 }, { kind: '', spent: 2000, n: 1 }], 'by kind of cost, the most first')
+  t.eq(year.clients, [{ client, name: 'Smith Bakery', came: 10000, n: 1 }], 'by client')
+  const csv = moneyCsv(year.list).split('\r\n')
+  t.eq([csv.length, csv[2], csv[3]], [5, '2027-01-12,expense,Amtrak,"Train to the bakery\nand back",Travel,-84.50,USD,,Shop,Card,,' + serial + ',' + train, '2027-01-25,income,Smith Bakery,,,100.00,USD,' + serial + ',,Check,,,' + year.list[2].id], 'a table for whoever does the books')
+  addPayment(store, id, { day: '2027-02-01', amount: -10000 })
+  t.eq([yearOf(store, 2027).came, yearOf(store, 2027).months.length], [0, 2], 'money that went back')
+  correctInvoice(store, version, HOW)
+  t.eq([yearOf(store, 2027).billed, yearOf(store, 2027).tax], [0, 0], 'a credit note takes it off what was billed, and its tax')
+  t.eq(yearOf(store, 2028).clients.map((one) => [one.name, one.came]), [['Smith Bakery', 3695]], 'the payment follows to the invoice that takes its place, and stays in its year')
+  removeClient(store, client, { projects: true })
+  t.eq([yearOf(store, 2028).came, yearOf(store, 2027).spent], [3695, 10450], 'without the client the year is the same')
+  set(store, own, { day: null })
+  t.eq([yearOf(store, 2027).spent, yearOf(store, 2027).undated], [8450, 1], 'what has no day is in no year, and is counted')
+  set(store, 'ws', { currency: 'EUR' })
+  t.eq([yearOf(store, 2028).came, yearOf(store, 2028).others], [0, [{ currency: 'USD', came: 3695 }]], 'currencies are never added up')
+  t.eq(monthsOf(store, store.list('expense'), '2027').map((one) => [one.title, one.list.length]), [['January', 1], ['December 2026', 1], ['Without a day', 1]], 'the list by month')
 }
 t.done()

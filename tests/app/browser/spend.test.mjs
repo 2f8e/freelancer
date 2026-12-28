@@ -125,6 +125,45 @@ const stories = {
     t.eq(await page.evaluate(() => window.planfile.store.list('expense').length), 1, 'and Undo brings it back')
     t.eq(page.errors, [], 'no error in the console')
   },
+
+  'the year, on a phone': async () => {
+    const page = await open({ width: 320, height: 640, touch: true })
+    const T = on(page)
+    const tap = async (name) => {
+      await page.locator(q(name) + ':visible').first().tap()
+      await settled(page)
+    }
+    const { web } = await seed(page)
+    await tap('page-finances')
+    await tap('viewtab-finances-year')
+    t.eq([await T('none').locator('h2, h3, strong, p').first().textContent(), await T('year-back').isDisabled(), await T('year-on').isDisabled(), await fits(page)], ['Nothing moved in ' + year, true, true, true], 'a year with nothing in it says what will stand here')
+    await page.evaluate(({ web, year }) => {
+      const { store } = window.planfile
+      store.tx('Seed', (t) => {
+        t.create('expense', { day: year + '-01-02', amount: 129900, payee: 'Laptop Outlet', category: 'Equipment' })
+        t.create('expense', { day: year + '-01-01', amount: 4000, payee: 'Type House', category: 'Software', project: web, billable: true })
+        t.create('expense', { day: year - 1 + '-11-05', amount: 7000, payee: 'Harbor Mobile', category: 'Phone and internet' })
+      })
+    }, { web, year })
+    await settled(page)
+    t.eq([await T('year-money').locator('dd').allTextContents(), await T('group-title').allTextContents(), await T('row-title').allTextContents(), await fits(page)], [['$0', '$1,339', '-$1,339'], ['By month', 'What you spent'], ['January', 'Equipment', 'Software'], true], 'what was spent adds up by month and by kind')
+    const [file] = await Promise.all([page.waitForEvent('download'), tap('year-csv')])
+    t.eq(file.suggestedFilename(), 'Money ' + year + '.csv', 'and goes out as a table')
+    await page.evaluate(() => {
+      const { store } = window.planfile
+      const ago = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10)
+      const copy = (day, due) => ({ serial: null, due, until: due, client: null, corrects: null, currency: 'USD', billing: 'fixed', taxRate: null, day, items: [{ id: 'q_x', text: 'Work', sum: 100, price: 100 }], totals: { net: 100, tax: 0, total: 100 }, to: { name: 'Harbor Bakery' }, paper: { subject: 'Work', blocks: [], from: { name: 'S', lines: [] }, to: { name: 'Harbor Bakery', lines: [] }, facts: [], columns: [], title: 'Paper', foot: '' } })
+      store.tx('Seed', (t) => {
+        for (const kind of ['quote', 'invoice']) t.create('version', { document: t.create('document', { kind, title: 'Work' }), kind, number: 1, at: ago(60) + 'T12:00:00.000Z', title: 'Work', layout: 1, copy: copy(ago(60), ago(30)) })
+      })
+    })
+    await settled(page)
+    const tabs = page.locator('[data-test^="viewtab-finances-"]')
+    t.eq([await tabs.allTextContents(), await tabs.evaluateAll((all) => all.every((el) => Array.from(el.children).every((kid) => kid.scrollWidth <= kid.clientWidth + 1)))], [['Quotes1', 'Invoices1', 'Expenses', 'Year'], true], 'four views fit, also when two of them count')
+    await tap('year-back')
+    t.eq([await T('year-name').textContent(), await T('year-money').locator('dd').nth(1).textContent(), await T('year-back').isDisabled()], [String(year - 1), '$70', true], 'the year before')
+    t.eq(page.errors, [], 'no error in the console')
+  },
 }
 for (const [name, story] of Object.entries(stories)) {
   try {
