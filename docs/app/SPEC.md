@@ -8,7 +8,7 @@ Begun on 2026-12-28. A freelancer's whole business in one file: clients and lead
 
 | | Decision | From |
 | --- | --- | --- |
-| 1 | The combined app is begun now, with boards and time first. *Row 10 changed the order. Whether boards still come is open* (DESIGN.md, section 14) | Decided 2026-12-28 |
+| 1 | The combined app is begun now, with boards and time first. *Row 10 changed the order. Boards stay in* (decided the same day) | Decided 2026-12-28 |
 | 2 | It is in `2f8e/freelancer`. "Freelancer" as the name people see is a working name | The folder: decided 2026-12-28 |
 | 3 | It bills from the USA, by the hour or at a fixed price, project by project | Decided 2026-12-26 |
 | 4 | It stands on the skeleton, as Time and Canvas do | Follows from Time (2026-12-26) |
@@ -34,7 +34,7 @@ Begun on 2026-12-28. A freelancer's whole business in one file: clients and lead
 
 | What | Blocks | Where it is put right |
 | --- | --- | --- |
-| **The skeleton does not keep the moves of cards.** Planfile does (`6ad01e4`), and the skeleton's `docs/UPSTREAM.md` says it has to come before an app shows cards in lists. Until then a card moved here leaves a gap in Planfile's timeline | Boards, if they come (milestone 9) | The skeleton |
+| **The skeleton does not keep the moves of cards.** Planfile does (`6ad01e4`), and the skeleton's `docs/UPSTREAM.md` says it has to come before an app shows cards in lists. Until then a card moved here leaves a gap in Planfile's timeline | Milestone 8 | The skeleton |
 | **Parts have no home that two apps can take them from.** See below | Milestone 4 | The skeleton (DESIGN.md, section 11, number 13) |
 | **Time has no pages yet.** They are written once, for both apps | Milestone 4 | DESIGN.md, section 11 |
 | **Planfile does not refuse another app of its family.** Its `update-app` would put Freelancer into a board's file, or the other way round, without a question | A release | Planfile |
@@ -79,13 +79,14 @@ Each leaves something that works.
 | 5 | **Papers,** beginning with the trial of the PDF (DESIGN.md, section 8): spec and quote, preview, PDF, print, versions, accepting | A spec becomes a quote and the quote a project with tasks and budget, with nothing typed twice. What was sent stays as it was, whatever is changed or undone |
 | 6 | **Sending:** the first mail service, the Send window, the outbox | A quote arrives with its PDF. Without a connection it waits and then goes out once. A connection cut in the middle never sends twice by itself |
 | 7 | **Invoices:** what to bill, numbers, payments, credit notes, reminders, expenses | IRS Publication 583 has been read first. No number is ever changed silently, and no hour is billed twice without a notice |
-| 8 | **Ready for others:** a copy without the business data, pictures, release | A shared copy holds no rate, client or invoice |
-| 9 | **If wanted:** payment links, Gmail and Outlook, bringing in contacts from CSV, and boards as one more way to look at tasks, unless they are wanted earlier (DESIGN.md, section 14) | Each fits into a place that is there already |
+| 8 | **Boards,** as in Planfile, as a view under Projects | A file of Planfile looks and works here as it does there. A board belongs to a project, and time can be started on a card |
+| 9 | **Export, and release:** papers as PDF, lists and hours as CSV, a project as a document, the data as JSON | What goes to somebody else holds what was chosen and nothing more |
+| 10 | **Afterwards:** payment links, Gmail and Outlook, bringing in contacts from CSV | Each fits into a place that is there already |
 
 No milestone replaces a screen of an earlier one. A place whose screens are not there yet is not shown.
 
 ## 6. Questions
 
-The questions about the design are in DESIGN.md, section 14. Whether Planfile moves onto the skeleton only matters for boards now.
+The answers about the design are in DESIGN.md, section 14. Planfile itself stays as it is (decided 2026-12-28: only Planfile is released, everything else may be changed), so its board is taken over from the tag on the skeleton and brought up to date here.
 
 1. **What is it called?** To be settled before the first release: the name is in the page and in the note at the top of every file. The word in the file, `freelancer`, cannot be changed once real files exist.

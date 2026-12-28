@@ -48,10 +48,10 @@ Five places. The same names in the same order on every screen size.
 | Place | Views inside it | What it is for |
 | --- | --- | --- |
 | **Today** | – | What needs you now, today's time, what is owed |
-| **Projects** | Leads · Open · Done | All work, by where it stands |
+| **Projects** | Leads · Open · Done · Boards | All work, by where it stands, and the boards that belong to it |
 | **Clients** | – | Everyone you work for, or might |
 | **Time** | Week · Entries · Report | Hours: enter, correct, add up |
-| **Money** | Quotes · Invoices · Expenses | Every paper with an amount on it |
+| **Finances** | Quotes · Invoices · Expenses | Every paper with an amount on it |
 
 **Why five:** at 320 px each label of the bottom bar has 58 px. The five fit. Seven would have 41 px, and "Clients", "Quotes", "Projects" and "Invoices" would be cut off. (Tested)
 
@@ -68,12 +68,13 @@ Five places. The same names in the same order on every screen size.
 │   Leads   2 │  ┌──────┬────────┬──────────────┬────────────┬───────────┐ │
 │   Open    5 │  │ Lead │ Spec   │ Quote        │ Work       │ Invoices  │ │
 │   Done      │  │      │ agreed │ accepted v2  │ 12 of 40 h │ 1 overdue │ │
-│ Clients     │  └──────┴────────┴──────────────┴────────────┴───────────┘ │
-│ Time        │  Invoice 2027-014 is 5 days late.  [Send a reminder] [Enter a payment] │
+│   Boards    │  └──────┴────────┴──────────────┴────────────┴───────────┘ │
+│ Clients     │                                                            │
+│ Time        │  Invoice 2027-A014 is 5 days late.  [Send a reminder] [Enter a payment] │
 │   Week      │                                                            │
 │   Entries   │  … the step that is open …              │ Activity         │
 │   Report    │                                         │ today  Quote sent│
-│ Money       │                                         │ Mon    Call      │
+│ Finances    │                                         │ Mon    Call      │
 │   Quotes  1 │                                         │                  │
 │   Invoices 3│                                         │                  │
 │   Expenses  │                                         │                  │
@@ -90,7 +91,7 @@ Every view is in sight without opening anything. The numbers count what needs at
 ├────────────────────────┤   │ Online shop            │
 │ Quotes│Invoices│Expens.│   │ Open · fixed $4,800    │
 │ ┌────────────────────┐ │   │ 5 days late            │
-│ │2027-014    $1,240  │ │   │ [ Send a reminder    ] │
+│ │2027-A014    $1,240  │ │   │ [ Send a reminder    ] │
 │ │Smith · 5 days late │ │   │ Lead                 › │
 │ └────────────────────┘ │   │ Spec      agreed     › │
 │ …                      │   │ Quote     accepted   › │
@@ -220,7 +221,9 @@ One window says what will happen, and one press does it: the project opens, each
 
 ### Numbers
 
-`2027-014`, given when the version is made. A counter that only grows keeps one device from giving a number twice, also after Undo (`docs/API.md`) or restoring an older state (tested). If two devices were offline and both gave out the same number, both stay, and a notice asks which one to put right. **A number is never changed silently.** A device that issues without the others can have a mark of its own, such as `B2027-003` (Settings, Business).
+Given when the version is made. A counter that only grows keeps one device from giving a number twice, also after Undo (`docs/API.md`) or restoring an older state (tested).
+
+**At least three computers write into the same workspace.** (Decided) So a number says which of them gave it: `2027-A014` from the first, `2027-B003` from the second. Each has its own counter, and they can issue at the same time without a connection. A computer gets its letter when it issues for the first time, the next one that no other has, and Settings, Business shows which letter is whose. If two took the same letter while both were offline and gave out the same number, both papers stay, and a notice asks which one to put right. **A number is never changed silently.**
 
 ## 7. Sending
 
@@ -281,7 +284,7 @@ One window says what will happen, and one press does it: the project opens, each
 - `version`, `payment` and `message` belong to nothing, so deleting something else never takes them along.
 - Ids of more than one letter work. (Tested)
 - A project that is done or lost is also `archived`, in the same step, so that Time stops offering it.
-- Boards and cards that came in from a Planfile file are kept, and the app says that they are there. Whether they get a screen is question 1. If so, it is a way to look at the tasks in a project's step Work, beside the list, and the five places stay as they are.
+- **Boards are in.** (Decided) They are the view Boards under Projects, and a board that belongs to a project also opens from its step Work, beside the list of tasks. They look and work as in Planfile. Nothing else of the app is made of boards.
 
 ### When two devices did something at once
 
@@ -416,13 +419,13 @@ const answer = await ctx.services.run('Email', 'send', message) // { ok } | { re
 **Other risks**
 
 - Time lists leads among its projects, since it does not know `state`. It loses nothing.
-- Anyone who gets the file can read every rate, note and invoice. "Save a copy with only …" has to come before the app is released to others.
+- Anyone who gets the file can read every rate, note and invoice. What goes to others is an export (section 14), never the file itself, and the app says so where the file is saved or shared.
 - IRS Publication 583 is read before the first invoice is built. This is no accounting and no tax advice.
 
-## 14. Questions
+## 14. Answered on 2026-12-28
 
-1. **Do you still want the boards in here,** as one way to look at a project's tasks, or not at all? The first plan began with them. What you said was that nothing should be squeezed into them, not that they should go. The design holds either way, so this can wait.
-2. **"Money" for quotes, invoices and expenses?** On a computer all three are in sight below it. On a phone they are one press away. "Invoices" would just fit as well, but would hide the quotes.
-3. **Is the app for you only, or for others as well later?** For others, the copy without business data moves forward.
-4. **Which mail service do you use, or would you?** It would be the first one built.
-5. **How many devices will issue invoices?** With one, numbers need no mark.
+1. **Boards are in.** They are a view under Projects (section 3).
+2. **"Finances",** not "Money".
+3. **The mail service** is still to be chosen among those with a free tier that lasts (section 7).
+4. **For others there are export formats,** not a second kind of workspace: PDF for papers, CSV for lists and hours, a whole project as a document, and the data as JSON.
+5. **Three computers or more** use one workspace, so numbers say who gave them (section 6).
