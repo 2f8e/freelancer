@@ -58,6 +58,7 @@ export function reportOf(store, projectId, chosen, { today, now }) {
   const entries = want.time === 'none' ? [] : [...all.entries, ...(want.unbillable ? all.others : [])].sort((a, b) => byText(a.day || '', b.day || '') || byText(a.start || '', b.start || '') || byText(a.id, b.id))
   const hoursToo = entries.length > 0
   const moneyToo = (want.amounts && entries.some((one) => one.worth)) || (want.expenses && all.expenses.length > 0) || (want.invoices && all.invoices.length > 0)
+  const sumsOnly = hoursToo && moneyToo ? { names: ['', 'Amount'] } : {} // a table without hours does not speak of them
   const cells = (hours, money) => [...(hoursToo ? [hours] : []), ...(moneyToo ? [money] : [])]
   const part = (title, some) => {
     if (some.length > 0) blocks.push({ kind: 'heading', text: title }, ...some)
@@ -74,22 +75,23 @@ export function reportOf(store, projectId, chosen, { today, now }) {
     const worth = (some) => (want.amounts && some.some((one) => one.worth) ? cash(some.reduce((sum, one) => sum + (one.worth || 0), 0)) : '')
     const sum = (some) => some.reduce((seconds, one) => seconds + one.seconds, 0)
     const items = []
+    const total = worth(entries)
+    const names = moneyToo && !total ? { names: ['Hours', ''] } : {}
     if (want.time === 'entry') {
-      for (const one of entries) items.push({ kind: 'item', text: doneWords(one) || one.taskName || 'Work', detail: [one.day && paperDay(one.day), doneWords(one) && one.taskName, !one.billable && 'not billed'].filter(Boolean).join(' \u00b7 '), cells: cells(long(one.seconds), worth([one])) })
+      for (const one of entries) items.push({ kind: 'item', text: doneWords(one) || one.taskName || 'Work', detail: [one.day && paperDay(one.day), doneWords(one) && one.taskName, !one.billable && 'not billed'].filter(Boolean).join(' \u00b7 '), cells: cells(long(one.seconds), worth([one])), ...names })
     } else {
       const tasks = new Map()
       for (const one of entries) tasks.set(one.taskName, [...(tasks.get(one.taskName) || []), one])
       for (const [name, some] of Array.from(tasks).sort((a, b) => (a[0] === '') - (b[0] === '') || byText(a[0].toLowerCase(), b[0].toLowerCase()))) {
         const free = sum(some.filter((one) => !one.billable))
-        items.push({ kind: 'item', text: name || (tasks.size > 1 ? 'Other work' : 'Work'), detail: free ? long(free) + ' of it not billed' : '', cells: cells(long(sum(some)), worth(some)) })
+        items.push({ kind: 'item', text: name || (tasks.size > 1 ? 'Other work' : 'Work'), detail: free ? long(free) + ' of it not billed' : '', cells: cells(long(sum(some)), worth(some)), ...names })
       }
     }
-    const total = worth(entries)
     part('Time', [...items, { kind: 'totals', rows: [{ label: 'Total hours', value: long(sum(entries)), strong: true }, ...(total ? [{ label: 'Total', value: total, strong: true }] : [])] }])
   }
   if (want.expenses && all.expenses.length > 0) {
     part('Expenses', [
-      ...all.expenses.map((rec) => ({ kind: 'item', text: v(rec, 'text') || v(rec, 'payee') || v(rec, 'category') || 'Expense', detail: [v(rec, 'day') && paperDay(v(rec, 'day')), v(rec, 'text') && v(rec, 'payee')].filter(Boolean).join(' \u00b7 '), cells: cells('', cash(v(rec, 'amount') || 0)) })),
+      ...all.expenses.map((rec) => ({ kind: 'item', text: v(rec, 'text') || v(rec, 'payee') || v(rec, 'category') || 'Expense', detail: [v(rec, 'day') && paperDay(v(rec, 'day')), v(rec, 'text') && v(rec, 'payee')].filter(Boolean).join(' \u00b7 '), cells: cells('', cash(v(rec, 'amount') || 0)), ...sumsOnly })),
       { kind: 'totals', rows: [{ label: 'Total expenses', value: cash(all.expenses.reduce((sum, rec) => sum + (v(rec, 'amount') || 0), 0)), strong: true }] },
     ])
   }
@@ -98,7 +100,7 @@ export function reportOf(store, projectId, chosen, { today, now }) {
       const state = billState(one, today).now
       const { mine, whole } = shareOf(store, one, projectId)
       const words = { open: 'to be paid by ' + paperDay(one.due), part: cash(one.paid, one.currency) + ' paid', late: 'was to be paid by ' + paperDay(one.due), paid: 'paid', over: 'paid', back: 'taken back' }[state]
-      return { kind: 'item', text: 'Invoice ' + (one.serial || 'without a number'), detail: [paperDay(one.day), words, !whole && 'this project\u2019s part, before tax'].filter(Boolean).join(' \u00b7 '), cells: cells('', cash(whole ? one.billed - one.credited : mine, one.currency)) }
+      return { kind: 'item', text: 'Invoice ' + (one.serial || 'without a number'), detail: [paperDay(one.day), words, !whole && 'this project\u2019s part, before tax'].filter(Boolean).join(' \u00b7 '), cells: cells('', cash(whole ? one.billed - one.credited : mine, one.currency)), ...sumsOnly }
     }))
   }
   if (want.notes) {

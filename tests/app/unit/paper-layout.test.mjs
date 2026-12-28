@@ -42,6 +42,13 @@ for (const size of Object.keys(SIZES)) {
 // way: leave layout 1 as it is, and give the change the next number.
 const print = (size) => createHash('sha256').update(JSON.stringify(layOut(PAPER, size))).digest('hex').slice(0, 16)
 t.eq([LAYOUT, print('letter'), print('a4')], [1, '4cd9f842598bfdd9', '37fd43428264e8f7'], 'layout 1 is as it was released')
+{
+  // a paper with two tables, of which the second has no hours: its head leaves that name out, also on the next page
+  const row = (more) => ({ kind: 'item', text: 'Work', detail: '', cells: ['1 h', '$90.00'], ...more })
+  const two = layOut({ title: 'Report', from: { name: 'A', lines: [] }, to: { name: 'B', lines: [] }, columns: ['Hours', 'Amount'], blocks: [{ kind: 'heading', text: 'Time' }, row(), { kind: 'heading', text: 'Expenses' }, ...Array.from({ length: 40 }, () => row({ cells: ['', '$9.00'], names: ['', 'Amount'] }))] })
+  const heads = (name) => two.pages.map((page) => page.ops.filter((op) => op.text === name).length)
+  t.eq([heads('Hours'), heads('Amount')], [[1, 0, 0], [2, 1, 1]], 'a table can leave out the name of a column it has nothing in')
+}
 
 {
   const pdf = pdfOf(layOut(PAPER, 'letter'), { title: 'Quote', author: 'Swift Studio', at: '2027-01-04T15:00:00.000Z' }, [])

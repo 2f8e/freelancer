@@ -15,7 +15,7 @@ import { loseIt, newFollowUp } from './make.js'
 import { mountPaperEdit } from './paper-edit.js'
 import { paperState, worthWords } from './paper-list.js'
 import { acceptIt, declineIt, giveItOut, openBusiness, quoteFor } from './paper-make.js'
-import { drawSheets, printer, savePdf } from './paper-out.js'
+import { drawSheets, largerButton, printer, savePdf } from './paper-out.js'
 import { count, todayOf } from './time-common.js'
 
 export function mountPaper(ctx, at) {
@@ -47,11 +47,7 @@ export function mountPaper(ctx, at) {
     const seg = h('div', { class: 'pf-seg', role: 'group', 'aria-label': 'Version', test: 'paper-versions' })
     const words = h('p', { class: 'fl-dim', test: 'preview-words' })
     const sheets = h('div', { class: 'fl-sheets', test: 'preview' })
-    const size = button('Larger', { class: 'pf-btn fl-size', test: 'preview-size', icon: 'search', 'aria-pressed': 'false', onclick: () => {
-      const large = !sheets.classList.contains('fl-large')
-      sheets.classList.toggle('fl-large', large)
-      size.setAttribute('aria-pressed', String(large))
-    } })
+    const size = largerButton(sheets, 'preview-size')
     let drawn = ''
     let drawnSeg = ''
     const el = h('div', { class: 'pf-stack fl-preview' }, h('div', { class: 'fl-adds' }, button('Save as PDF', { class: 'pf-btn', test: 'paper-pdf', icon: 'download', onclick: () => save() }), button('Print', { class: 'pf-btn', test: 'paper-print', icon: 'print', onclick: () => paper.print() }), size), seg, words, sheets)

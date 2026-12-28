@@ -309,7 +309,7 @@ Built in 2026.12.7. Four things are handed to others, and each has its button wh
 | --- | --- | --- |
 | **A paper** as PDF | On its page | What stands on it |
 | **A project** as a document: PDF, print or text | "Report for somebody else…" below the project's steps and in its menu | Who, for whom and about what, always. Everything else is a tick. Cards and billable hours are on at first; prices, expenses, invoices, notes, what was asked and hours that are not billed are off. The preview is the document |
-| **A list** as CSV | "Spreadsheet" on each list, and in the menu of a board | What the filter shows, all of it. Days as days, amounts as plain numbers with their currency, one column that finds the record again. No notes, nothing that was asked for, no reason why work was lost |
+| **A list** as CSV | "Spreadsheet" on each list; on the list of boards for their cards, and in the menu of one board | What the filter shows, all of it. Days as days, amounts as plain numbers with their currency, one column that finds the record again. Nothing that was noted about a client, a project or a card, nothing that was asked for, no reason why work was lost. An entry of time and a payment keep the words written on them |
 | **The data** as JSON | Settings, Export | Every record that is there, with all fields |
 
 - **Nothing is remembered of what was ticked.** What one client may see is not what the next one may.

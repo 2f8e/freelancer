@@ -10,6 +10,7 @@ import { addCards } from './board/actions.js'
 import { aboutLine } from './common.js'
 import { bookedAt, count, projectOptions, todayOf } from './time-common.js'
 import { addProject } from '../parts/time-actions.js'
+import { csvButton } from './export.js'
 
 /** `about`: the page it was asked for on; on that of a project the board is for that project. */
 export function newBoard(ctx, about) {
@@ -88,6 +89,7 @@ export function mountBoards(ctx) {
   return listPage(ctx, {
     test: 'boards', title: 'Boards',
     action: { label: 'New board', icon: 'plus', test: 'boards-new', run: () => newBoard(ctx) },
+    others: [csvButton(ctx, 'boards-csv', 'cards')],
     filters: [{ id: 'which', label: 'Which', usual: 'open', options: [{ id: 'open', label: 'In use' }, { id: 'archived', label: 'Archived' }] }],
     read: ({ which }) => ({ groups: [{ id: 'all', rows: boardsIn(store, { archived: which === 'archived' }).map((rec) => boardRow(ctx, rec)) }] }),
     empty: ({ which }) => (which === 'archived'

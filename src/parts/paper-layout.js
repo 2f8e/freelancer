@@ -117,6 +117,7 @@ function wrap(text, width, size, style = {}, plain = false) {
  *   columns            the names of the columns with numbers, [] for none
  *   blocks             [{ kind: 'heading', text } | { kind: 'text', text } | { kind: 'item', text, detail, cells }
  *                       | { kind: 'totals', rows: [{ label, value, strong }] } | { kind: 'sign', labels }]
+ *                      `names` of an item: what stands above its table instead of `columns`, '' for one it has nothing in
  *   foot               at the lower edge of every page, left of its number
  * → { layout, width, height, pages: [{ ops, foreign }] }. An op is { text, x, y, w, size, bold, italic, gray }, y being
  *   the line the letters stand on, from the top, or { rule: true, x, y, w, gray, thick }. `foreign`: the page has letters
@@ -211,10 +212,10 @@ export function layOut(paper, size = 'letter') {
   const names = Math.max(inner - numbers, inner * 0.3)
   const ends = wide.map((_, i) => right - wide.slice(i + 1).reduce((sum, w) => sum + w + GAP, 0))
 
-  const tableHead = { h: 20, before: 0, keep: true, table: 'head', draw(at) {
-    columns.forEach((name, i) => say(name, 0, at + 9, 8, { bold: true, gray: SOFT, to: ends[i] }))
+  const tableHead = (names = columns) => ({ h: 20, before: 0, keep: true, table: 'head', draw(at) {
+    names.forEach((name, i) => name && say(clean(name), 0, at + 9, 8, { bold: true, gray: SOFT, to: ends[i] }))
     rule(EDGE, at + 15, inner, 0.5)
-  } }
+  } })
 
   function textFlow(text, out) {
     let gap = 0
@@ -280,8 +281,10 @@ export function layOut(paper, size = 'letter') {
         if (before && before.kind === 'heading') gap = 2
       } else if (block.kind === 'item') {
         const first = !before || before.kind !== 'item'
-        if (first && columns.length > 0) out.push({ ...tableHead })
+        if (first && columns.length > 0) out.push(tableHead(block.names))
+        const from = out.length
         itemFlow(block, out, first)
+        for (const one of out.slice(from)) one.names = block.names
         if (!first) gap = 0
         else if (before && before.kind === 'heading') gap = 4
       } else if (block.kind === 'totals') {
@@ -328,8 +331,9 @@ export function layOut(paper, size = 'letter') {
     if (!fresh() && (y + one.before + one.h > bottom || (y + need > bottom && need <= room))) {
       page()
       if (one.table === 'row' && columns.length > 0) {
-        tableHead.draw(y)
-        y += tableHead.h
+        const names = tableHead(one.names)
+        names.draw(y)
+        y += names.h
         headed = true
       }
     } else if (!fresh()) y += one.before

@@ -29,7 +29,7 @@ const stories = {
       await page.evaluate((to) => window.__ctx.go(to), path)
       await settled(page)
     }
-    for (const [path, name, start, rows] of [['clients', 'clients', 'client,contact,', 2], ['projects/leads', 'leads', 'project,client,', 2], ['projects/open', 'work', 'project,client,', 2], ['finances/quotes', 'quotes', 'client,title,', 3], ['finances/invoices', 'invoices', 'number,type,', 2], ['finances/expenses', 'expenses', 'date,payee,', 2]]) {
+    for (const [path, name, start, rows] of [['clients', 'clients', 'client,contact,', 2], ['projects/leads', 'leads', 'project,client,', 2], ['projects/open', 'work', 'project,client,', 2], ['finances/quotes', 'quotes', 'client,title,', 3], ['finances/invoices', 'invoices', 'number,type,', 2], ['finances/expenses', 'expenses', 'date,payee,', 2], ['projects/boards', 'boards', 'board,project,', 3]]) {
       await at(path)
       const got = await file(page, () => T(name + '-csv').tap())
       t.eq([lines(got)[0].replace('\ufeff', '').startsWith(start), lines(got).length, got.name.endsWith('.csv')], [true, rows, true], path + ' has its button, which saves the list')
@@ -42,7 +42,12 @@ const stories = {
     await settled(page)
     t.eq(await T('clients-csv').isVisible(), false, 'nor one that its filter leaves empty')
 
-    await at('project/p_1/work')
+    // the way in, from the first screen
+    await at('today')
+    await T('page-projects').tap()
+    await T('viewtab-projects-open').tap()
+    await T('row-open').first().tap()
+    await T('tab-work').tap()
     await T('end-report').tap()
     await T('report-window').waitFor()
     t.eq(await tight(page, 'report-window'), [[], false, false], 'the window of a report fits the phone, and everything can be pressed')
@@ -55,6 +60,8 @@ const stories = {
     await settled(page)
     t.eq([await T('report-pdf').isDisabled(), await T('report-says').textContent().then((said) => said.startsWith('There is nothing in it yet'))], [true, true], 'an empty one cannot be handed over, and says why')
     await T('report-time-entry').tap()
+    await T('report-larger').tap()
+    t.eq(await T('report-preview').evaluate((el) => el.scrollWidth > el.clientWidth && document.scrollingElement.scrollWidth <= innerWidth), true, 'a page can be made large enough to read')
     const pdf = await file(page, () => T('report-pdf').tap())
     t.eq([pdf.name, pdf.text.startsWith('%PDF-'), await T('report-window').count()], ['Project report Website, Smith.pdf', true, 1], 'it is saved as a PDF, and the window stays for another')
     await page.keyboard.press('Escape')
@@ -109,6 +116,9 @@ const stories = {
         window.dispatchEvent(new Event('afterprint'))
       }
     })
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }))
+    await T('report-copy').click()
+    t.eq(await T('toast').last().textContent().then((words) => words.includes('does not allow copying')), true, 'a browser that cannot copy says what to do instead')
     await T('report-print-it').click()
     await page.waitForFunction(() => window.__printed)
     t.eq([await page.evaluate(() => window.__printed), await page.locator('.fl-print').count()], [[true], 0], 'printed is the report alone, and nothing of it stays behind')
@@ -137,7 +147,9 @@ const stories = {
   },
 
   'a file that can only be read': async () => {
-    const page = await b.open({ text: sampleFile(b.html).replace(/"schema":\d+/, '"schema":99') })
+    // written by a newer version, and somebody has a quote whose paper is gone
+    const text = sampleFile(b.html).replace(/"schema":\d+/, '"schema":99').split('\n').map((line) => (line.includes('"id":"vs_1"') ? line.replace('"document":"d_2"', '"document":"d_gone"') : line)).join('\n')
+    const page = await b.open({ text })
     const T = (name) => page.locator(q(name))
     t.eq(await page.evaluate(() => window.planfile.store.readonly), true, 'this file was written by a newer version')
     const at = async (path) => {
@@ -157,6 +169,9 @@ const stories = {
     await page.evaluate(() => window.__ctx.hooks.openSettings('export'))
     t.ok(JSON.parse(utf8(await file(page, () => T('export-json').click()))).records.project.length > 0, 'and all the data')
     await page.keyboard.press('Escape')
+    await at('finances/quotes')
+    await page.locator('[data-id="vs_1"] [data-test="row-open"]').click()
+    t.ok((await file(page, () => T('sent-pdf').click())).text.startsWith('%PDF-'), 'and a quote whose paper is gone')
     await at('document/d_3/preview')
     t.ok((await file(page, () => T('paper-pdf').click())).text.startsWith('%PDF-'), 'and an invoice as a PDF')
     t.eq(page.errors, [], 'no error in the console')

@@ -157,16 +157,16 @@ export function expensesCsv(store, expenses) {
   ])
 }
 
-/** The cards of a board in use, list by list. What is archived and what is only a pattern for new cards is left out. */
-export function cardsCsv(store, board) {
+/** The cards of these boards, list by list. What is archived and what is only a pattern for new cards is left out. */
+export function cardsCsv(store, boards) {
   const v = (rec, field) => store.value(rec, field)
   const names = (ids) => (Array.isArray(ids) ? ids : []).map((id) => store.get(id)).filter(Boolean).map((rec) => nameOf(store, rec)).join('; ')
   const times = timeByCard(store)
-  const list = store.children(board.id, 'list').filter((rec) => v(rec, 'archived') !== true)
-    .flatMap((on) => store.children(on.id, 'card').filter((card) => v(card, 'archived') !== true && v(card, 'template') !== true).map((card) => ({ on, card, checks: store.children(card.id, 'check') })))
+  const list = boards.flatMap((board) => store.children(board.id, 'list').filter((rec) => v(rec, 'archived') !== true).map((on) => ({ board, on })))
+    .flatMap(({ board, on }) => store.children(on.id, 'card').filter((card) => v(card, 'archived') !== true && v(card, 'template') !== true).map((card) => ({ board, on, card, checks: store.children(card.id, 'check') })))
   return sheet(list, [
-    ['board', () => text(boardName(store, board))],
-    ['project', () => text(projectOf(store, board) && nameOf(store, projectOf(store, board)))],
+    ['board', ({ board }) => text(boardName(store, board))],
+    ['project', ({ board }) => text(projectOf(store, board) && nameOf(store, projectOf(store, board)))],
     ['list', ({ on }) => text(v(on, 'name'))],
     ['card', ({ card }) => text(v(card, 'title'))],
     ['done', ({ card }) => yes(v(card, 'done'))],

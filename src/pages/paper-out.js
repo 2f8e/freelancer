@@ -2,7 +2,7 @@
 // layout the preview uses, so all three are the same.
 import { layOut } from '../parts/paper-layout.js'
 import { pdfOf } from '../parts/paper-pdf.js'
-import { h } from '../shell/dom.js'
+import { button, h } from '../shell/dom.js'
 import { drawSheet, pictureSheet } from '../shell/sheet.js'
 
 export const pagesOf = (copy) => layOut(copy.paper, copy.size)
@@ -10,6 +10,16 @@ export const pagesOf = (copy) => layOut(copy.paper, copy.size)
 export function drawSheets(copy) {
   const sheet = pagesOf(copy)
   return sheet.pages.map((page, i) => drawSheet(sheet, page.ops, 'Page ' + (i + 1) + ' of ' + sheet.pages.length))
+}
+
+/** The button that makes the pages in `sheets` large enough to read on a phone; elsewhere they are, and it is not there. */
+export function largerButton(sheets, test) {
+  const size = button('Larger', { class: 'pf-btn fl-size', test, icon: 'search', 'aria-pressed': 'false', onclick: () => {
+    const large = !sheets.classList.contains('fl-large')
+    sheets.classList.toggle('fl-large', large)
+    size.setAttribute('aria-pressed', String(large))
+  } })
+  return size
 }
 
 /** What the file is called: "Quote Online shop, Smith Bakery, version 2". */

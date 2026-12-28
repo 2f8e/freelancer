@@ -18,7 +18,7 @@ import { openFields } from '../shell/forms.js'
 import { pickButton } from '../shell/picker.js'
 import { menuItem } from '../shell/popover.js'
 import { WORKSPACE, quiet } from '../shell/settingspages.js'
-import { drawSheets, printOnce, savePdf } from './paper-out.js'
+import { drawSheets, largerButton, printOnce, savePdf } from './paper-out.js'
 import { count, currencyOf, todayOf, weekStartOf } from './time-common.js'
 
 // ---- lists as spreadsheets ----
@@ -30,7 +30,7 @@ const LISTS = {
   quotes: { name: 'Quotes', one: 'quote', many: 'quotes', make: (ctx, list) => quotesCsv(ctx.store, list, todayOf(ctx)) },
   invoices: { name: 'Invoices', one: 'invoice or credit note', many: 'invoices and credit notes', make: (ctx) => invoicesCsv(ctx.store, todayOf(ctx)) },
   expenses: { name: 'Expenses', one: 'expense', many: 'expenses', make: (ctx, list) => expensesCsv(ctx.store, list) },
-  cards: { name: 'Cards', one: 'card', many: 'cards', make: (ctx, board) => cardsCsv(ctx.store, board) },
+  cards: { name: 'Cards', one: 'card', many: 'cards', make: (ctx, list) => cardsCsv(ctx.store, list) },
   time: { name: 'Time', one: 'entry', many: 'entries', make: (ctx, list) => ({ csv: csvOf(list, currencyOf(ctx)), rows: list.filter((one) => !one.running).length }) },
   money: { name: 'Income and expenses', one: 'payment or expense', many: 'payments and expenses', make: (ctx, list) => ({ csv: moneyCsv(list), rows: list.length }) },
 }
@@ -49,7 +49,7 @@ export const csvButton = (ctx, test, what, { name = '', when = (rows) => rows.le
   label: 'Spreadsheet', icon: 'download', test, always: true, when, run: (rows) => saveList(ctx, what, rows.map((row) => ctx.store.get(row.id)).filter(Boolean), name),
 })
 export const hasInvoices = (ctx) => bookOf(ctx.store).invoices.size > 0
-export const saveCards = (ctx, board) => saveList(ctx, 'cards', board, boardName(ctx.store, board))
+export const saveCards = (ctx, board) => saveList(ctx, 'cards', [board], boardName(ctx.store, board))
 
 // ---- a project as a document ----
 
@@ -122,13 +122,16 @@ export function openReport(ctx, projectId) {
   const pdf = button('Save as PDF', { class: 'pf-btn pf-primary', test: 'report-pdf', icon: 'download', onclick: run('Save as PDF', (copy) => saved(ctx, savePdf(ctx, copy, new Date(ctx.now()).toISOString()))) })
   const print = button('Print', { class: 'pf-btn', test: 'report-print-it', icon: 'print', onclick: run('Print', (copy) => printOnce(ctx, copy)) })
   const text = button('Copy as text', { class: 'pf-btn', test: 'report-copy', icon: 'copy', onclick: run('Copy as text', async (copy) => {
-    await navigator.clipboard.writeText(reportText(copy)).catch(() => {
+    try {
+      await navigator.clipboard.writeText(reportText(copy))
+    } catch (err) {
       throw new Error('the browser does not allow copying. Save it as a PDF instead.')
-    })
+    }
     ctx.layers.toast('Copied. Paste it into an email or a chat.', { key: 'export' })
   }) })
   const says = h('p', { class: 'fl-dim', test: 'report-says', 'aria-live': 'polite' })
   const sheets = h('div', { class: 'fl-sheets', test: 'report-preview' })
+  const larger = largerButton(sheets, 'report-larger')
   let drawn = ''
   function paint() {
     if (!store.get(projectId)) return
@@ -148,7 +151,7 @@ export function openReport(ctx, projectId) {
     drawn = key
     fill(sheets, empty ? null : drawSheets(copy))
   }
-  const el = h('div', { class: 'pf-stack' }, period.el, time.el, h('div', { class: 'fl-ticks', role: 'group', 'aria-label': 'What is in it' }, ticks.map((one) => one.el)), h('div', { class: 'fl-adds' }, pdf, print, text), says, sheets)
+  const el = h('div', { class: 'pf-stack' }, period.el, time.el, h('div', { class: 'fl-ticks', role: 'group', 'aria-label': 'What is in it' }, ticks.map((one) => one.el)), h('div', { class: 'fl-adds' }, pdf, print, text, larger), says, sheets)
   openFields(ctx, projectId, { test: 'report-window', title: 'Report on ' + nameOf(store, store.get(projectId)), size: 'wide', fields: [{ el, paint }] })
 }
 
@@ -192,7 +195,7 @@ function exportPage(ctx, tools) {
   return {
     kids: [
       h('h4', { class: 'fl-set-head' }, 'Lists as spreadsheets'),
-      quiet('A CSV file opens in Excel, Numbers and Google Sheets. It holds the whole list; the same button on a list\u2019s own page saves what its filters show. Your notes are in none of them.'),
+      quiet('A CSV file opens in Excel, Numbers and Google Sheets. It holds the whole list; the same button on a list\u2019s own page saves what its filters show. What you noted about clients, projects and cards is left out; time and payments keep the words written on them.'),
       h('div', { class: 'fl-adds' }, lists.map((one) => one.el)), none, board.el,
       h('h4', { class: 'fl-set-head' }, 'A project as a document'),
       quiet('What was done and how long it took, as a PDF, on paper or as text. You choose what is in it, and see it before it goes out.'),

@@ -135,6 +135,7 @@ const ALWAYS = ['zzbusiness', 'zzclient', 'zzcontact', 'zzmymail', 'zzmyphone', 
   t.eq(rows(report(store, project, { amounts: true, unbillable: true }), 'item'), [['zztask', ['1 h', '$90.00']], ['Other work', ['2:10 h', '$135.00']]], 'time that is not billed adds hours and no amount')
   t.eq(report(store, project, {}).paper.columns, ['Hours'], 'there is no column for what nobody asked for')
   t.eq(report(store, project, { expenses: true, time: 'none' }).paper.columns, ['Amount'], 'nor one for hours without hours')
+  t.eq(report(store, project, { expenses: true }).paper.blocks.filter((block) => block.kind === 'item').map((block) => [block.text, block.names || null]), [['zztask', ['Hours', '']], ['Other work', ['Hours', '']], ['zzexpense', ['', 'Amount']]], 'nor does a table name a column that only another one has')
   const some = report(store, project, { first: '2027-01-15', last: '2027-01-31', time: 'entry', expenses: true, notes: true })
   t.eq([says(some).filter((word) => ['zzentry', 'zzlate', 'zzexpense', 'zzcall'].includes(word)), some.paper.facts], [['zzlate'], [['Date', 'Jan 20, 2027'], ['Days', 'Jan 15, 2027 to Jan 31, 2027']]], 'days leave out what is outside of them, and the paper says which')
   t.eq(report(store, project, { amounts: true }).paper.facts[1], ['Rate', '$90.00 an hour'], 'the rate stands on it only with the amounts')
@@ -166,9 +167,9 @@ function billed(store, client, projects, day = TODAY) {
   t.eq(markers(projectsCsv(store, projectsIn(store, 'open')).csv).filter((word) => /asked|lost|note/.test(word)), [], 'without what was asked for and why it was lost')
   const [own] = table(expensesCsv(store, store.list('expense', { where: { payee: 'zzpayee' } })))
   t.eq([own.date, own.payee, own.amount, own.currency, own.project, own.client, own.billable, own.billed_on], ['2027-01-11', 'zzpayee', '50.00', 'USD', 'zzproject', 'zzclient', 'yes', ''], 'an expense')
-  const cards = table(cardsCsv(store, store.get(board)))
+  const cards = table(cardsCsv(store, [store.get(board)]))
   t.eq(cards.map((row) => [row.list, row.card, row.due, row.labels, row.people, row.estimate, row.checks_done, row.checks]), [['zzlist', 'zzcard', '2027-01-25', 'zzlabel', 'zzmember', '3', '1', '1']], 'the cards of a board, without those that were put away')
-  t.eq(markers(cardsCsv(store, store.get(board)).csv).filter((word) => /desc|comment|check/.test(word)), [], 'and without what was written on them')
+  t.eq(markers(cardsCsv(store, [store.get(board)]).csv).filter((word) => /desc|comment|check/.test(word)), [], 'and without what was written on them')
   t.eq(table(projectsCsv(store, [store.get(theirs)])).length, 1, 'only the records that were handed over')
 }
 
