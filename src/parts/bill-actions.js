@@ -60,7 +60,7 @@ const span = (entries) => {
 /** One line for each rate: a paper somebody can check has one rate on a line. */
 const hourLines = (project, entries, text, detail) => byRate(entries).map((one) => ({ role: 'item', project, bills: 'time', text: text(one.entries), detail: detail(one.entries), minutes: one.minutes, price: one.rate, times: Object.fromEntries(one.entries.map((entry) => [entry.id, entry.seconds])) }))
 function timeLines(work, entries, detail, several) {
-  if (detail === 'entry') return entries.flatMap((entry) => hourLines(work.project, [entry], () => entry.note || entry.taskName || work.name, () => (entry.day ? paperDay(entry.day) : null)))
+  if (detail === 'entry') return entries.flatMap((entry) => hourLines(work.project, [entry], () => entry.note || entry.cardTitle || entry.taskName || work.name, () => (entry.day ? paperDay(entry.day) : null)))
   if (detail === 'one') return hourLines(work.project, entries, () => (several ? work.name : 'Work on ' + work.name), span)
   const tasks = new Map()
   for (const entry of entries) tasks.set(entry.taskName, (tasks.get(entry.taskName) || []).concat(entry))

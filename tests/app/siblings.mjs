@@ -2,7 +2,8 @@
 //
 //   node tests/app/siblings.mjs [folder that holds skeleton, time and planfile]
 //
-// 1. The parts taken from other apps (parts.json), and the one file that is a copy, are still what they are there.
+// 1. The parts taken from other apps (parts.json), the board of Planfile, and the one file that is a copy, are still
+//    what they are there.
 // 2. The real tools of Time and Planfile change a file of Freelancer, and lose nothing in it.
 // 3. A file made by the real Planfile and one made by the real Time come into one, with nothing missing.
 // It only reads the other repositories; what it writes is in a temporary folder.
@@ -27,6 +28,8 @@ for (const [part, { files }] of Object.entries(json(join(ROOT, 'parts.json')).ta
   t.eq(Object.keys(files).sort(), json(join(beside, from, 'parts.json')).gives[part].slice().sort(), 'the part "' + part + '" has the files that ' + from + ' gives')
   t.eq(Object.keys(files).filter((path) => !same(path, join(from, path))), [], 'and each of them is as it is there')
 }
+const { port } = await import('./board-port.mjs')
+t.eq(Array.from(port(join(beside, 'planfile'))).filter(([path, text]) => readFileSync(join(ROOT, path), 'utf8') !== text).map(([path]) => path), [], 'the board, its styles and its tests are what tests/app/board-port.mjs makes of Planfile')
 t.ok(same('src/commands/board.js', 'skeleton/src/commands/index.js'), 'src/commands/board.js is that of the skeleton')
 
 const dir = mkdtempSync(join(tmpdir(), 'freelancer-'))

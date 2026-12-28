@@ -1,5 +1,6 @@
 // The page of a project, from the first call to the end. Its steps are its parts; those that are not built yet are not
 // shown (docs/app/SPEC.md, section 5).
+import { mountProjectBoards } from './boards.js'
 import { backToLead, finishProject, removeWork, reopenProject, startWork } from '../parts/crm-actions.js'
 import { clientOf, nameOf, nextFollowUp, stateOf } from '../parts/crm-read.js'
 import { billState, invoicesOn, workOn, worthBilling } from '../parts/bill-read.js'
@@ -70,7 +71,7 @@ export function mountProject(ctx, at) {
 
   /** The tasks and the time are the skeleton of the work; whom it is for and what it costs stand between them. */
   function mountWork() {
-    const parts = [mountTasks(ctx, at.id), card(people(), billingFields(ctx, at.id)), mountProjectTime(ctx, at.id), mountProjectExpenses(ctx, at.id), seldom()]
+    const parts = [mountTasks(ctx, at.id), mountProjectBoards(ctx, at.id), card(people(), billingFields(ctx, at.id)), mountProjectTime(ctx, at.id), mountProjectExpenses(ctx, at.id), seldom()]
     return { el: h('div', { class: 'pf-stack' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) }
   }
 

@@ -22,7 +22,7 @@ const apply = (files, name, ops) => {
   if (got.code !== 0) throw new Error(got.out)
 }
 
-t.eq(TYPE_ORDER, ['workspace', 'member', 'label', 'sprint', 'board', 'list', 'card', 'check', 'comment', 'link', 'view', 'customer', 'project', 'task', 'time', 'activity', 'contact', 'document', 'expense', 'line', 'payment', 'series', 'version'], 'the types of the board come first, then those of Time, then its own, each by name: the order in which Time writes them')
+t.eq(TYPE_ORDER, ['workspace', 'member', 'label', 'sprint', 'board', 'list', 'card', 'check', 'comment', 'link', 'view', 'move', 'customer', 'project', 'task', 'time', 'activity', 'contact', 'document', 'expense', 'line', 'payment', 'series', 'version'], 'the types of the board come first, then those of Time, then its own, each by name: the order in which Time writes them')
 t.eq([null, 'time', 'freelancer'].map((app) => extractParts(as(app, mine)).app), [null, 'time', 'freelancer'], 'a file says which app it holds')
 
 // ---- a file of another member ----
@@ -43,14 +43,14 @@ for (const app of [null, 'time']) {
   }
 }
 
-// ---- a type that Freelancer does not know yet: Planfile keeps each move of a card since 2026.12.7 ----
+// ---- a type that Freelancer does not know: another app of the family may have one before it does ----
 {
-  const move = { id: 'e_1', type: 'move', c: get(mine, 'c_1').c, card: 'c_1', from: 'l_1', to: 'l_1' }
+  const own = { id: 'zz_1', type: 'sticker', c: get(mine, 'c_1').c, card: 'c_1', from: 'l_1', to: 'l_1' }
   const text = extractDataText(mine)
-  const files = { w: mine.replace(text, () => text.replace('"records":[', () => '"records":[\n' + JSON.stringify(move) + ',')) }
-  t.eq(!TYPES.move && tool(files, ['validate', 'w']).code, 0, 'a file with a type that is not known is valid')
+  const files = { w: mine.replace(text, () => text.replace('"records":[', () => '"records":[\n' + JSON.stringify(own) + ',')) }
+  t.eq(!TYPES.sticker && tool(files, ['validate', 'w']).code, 0, 'a file with a type that is not known is valid')
   apply(files, 'w', [{ op: 'update', id: 'c_1', fields: { title: 'Again' } }])
-  t.eq([get(files.w, 'e_1'), data(files.w).quarantine.length], [move, 0], 'and what it does not know is saved as it was')
+  t.eq([get(files.w, 'zz_1'), data(files.w).quarantine.length], [own, 0], 'and what it does not know is saved as it was')
 }
 
 // ---- time stands by itself ----

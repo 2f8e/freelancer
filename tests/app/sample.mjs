@@ -32,5 +32,5 @@ export const SAMPLE = [
   { op: 'create', type: 'expense', id: 'ex_1', fields: { day: '2027-01-12', amount: 8450, payee: 'Railway with a long name for a small phone', text: 'Train to the bakery', category: 'Travel', way: 'Card', receipt: 'Folder 2027', project: 'p_1', projectName: 'Website', billable: true } },
 ]
 
-/** Callbacks under an "on…" key in src/pages that are parameters: each was read and is a function (tests/lib/source-audit.mjs). */
-export const CALLBACKS = {}
+/** Callbacks under an "on…" key in src/pages that are parameters: each was read and is a function (tests/lib/source-audit.mjs). These are of the board, and stand in Planfile's list as well. */
+export const CALLBACKS = { 'archive.js': ['close'], 'labels.js': ['onBack'] }

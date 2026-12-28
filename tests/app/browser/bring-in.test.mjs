@@ -28,7 +28,7 @@ const first = async () => {
   // an empty file, on a small phone
   const page = await b.open({ text: html, width: 320, height: 640, touch: true })
   const T = on(page)
-  t.eq([await T('none').locator('button').allTextContents(), await T('held').isVisible(), await T('bring-card').isVisible()], [['New lead', 'New project', 'New client', 'Bring in a file\u2026'], false, false], 'an empty file begins with the first steps, and one is to bring in what somebody has')
+  t.eq([await T('none').locator('button').allTextContents(), await T('bring-card').isVisible()], [['New lead', 'New project', 'New client', 'Bring in a file\u2026'], false], 'an empty file begins with the first steps, and one is to bring in what somebody has')
   const box = await T('today-bring').boundingBox()
   t.ok(box.y + box.height <= 640 - 56 && box.height >= 40 && box.x >= 0 && box.x + box.width <= 320, 'its button is in sight without scrolling, and large enough for a thumb', JSON.stringify(box))
   await T('today-bring').tap()
@@ -40,7 +40,7 @@ const first = async () => {
   await T('bring-go').tap()
   await T('bring-sheet').waitFor({ state: 'detached' })
   await settled(page)
-  t.eq([await T('held-boards').textContent(), await T('workspace-name').textContent(), await T('bring-card-title').textContent()], ['1 board with 1 card.', 'Relaunch', 'Do you track your hours in Time?'], 'it is there, the workspace has its name, and the page asks for the other half')
+  t.eq([await page.evaluate(() => ['board', 'card'].map((type) => window.planfile.store.list(type).length)), await T('workspace-name').textContent(), await T('bring-card-title').textContent()], [[1, 1], 'Relaunch', 'Do you track your hours in Time?'], 'it is there, the workspace has its name, and the page asks for the other half')
   t.eq(await page.evaluate((was) => window.planfile.store.get('m_9').c === was, JSON.parse(extractDataText(planfile)).records.find((rec) => rec.id === 'm_9').c), true, 'a comment still says when it was written')
   await page.locator(q('toast') + ' button', { hasText: 'Undo' }).tap()
   await settled(page)

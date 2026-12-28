@@ -8,6 +8,8 @@ import { bool, date, instant, int, oneOf, ref, str, text } from '../core/kinds.j
 export const CRM = Object.freeze({
   name: 'crm',
   adds: {
+    // what the work on a board is for; the time spent on its cards is booked there
+    board: { project: ref('project') },
     // payDays: days to pay an invoice. rate: cents per hour, what a new project of theirs begins with
     customer: { address: text, email: str, phone: str, website: str, notes: text, source: str, payDays: int, rate: int },
     // state: what a person decided. A project that is done or lost is also archived, so that Time stops offering it.

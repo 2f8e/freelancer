@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026.12.6
+
+Not released yet.
+
+- **Boards** under Projects, as Planfile has them: lists and cards to drag, labels, people, dates, checklists, comments, covers, estimates, templates, the archive, several cards at once, the filter and the timeline. A file of Planfile that was brought in has its boards here.
+- **A board belongs to a project** and stands on its step Work. New board and New card are in "+ New", and Search finds both.
+- **The timer starts on a card,** for the project of its board. A card says how long it took, and an invoice with every entry names the card.
+- **Cards whose day has come** stand on Today.
+- Labels, people, the unit of estimates and the clean-up of the archive are in Settings.
+- Time spent on a card says on which one: in lists, on the timer and in the CSV file.
+
 ## 2026.12.5
 
 Not released yet.

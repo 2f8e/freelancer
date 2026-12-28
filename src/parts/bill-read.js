@@ -164,7 +164,7 @@ const settledBefore = (store, project, entry, day) => {
 /**
  * What could be billed, project by project: [{ key, project (null: deleted), name, client (its id, or null), state, entries,
  * expenses, price, minutes, sum, unpriced, since }].
- *   entries   the time nobody was billed for: { id, seconds, rate, day, task, taskName, note, usual }. Not usual: it is
+ *   entries   the time nobody was billed for: { id, seconds, rate, day, task, taskName, note, cardTitle, usual }. Not usual: it is
  *             covered by a fixed price or belongs to work that was lost, so it is offered and not proposed
  *   expenses  what was paid for them and is billable: { id, amount, day, payee, text, usual }
  *   price     { whole, before, left } of a fixed price of which something is left, else null
@@ -198,7 +198,7 @@ export function unbilled(store) {
     if (own === null && (fixed || !project)) continue // the price covers it, or nobody knows any more what it was worth
     const rate = own !== null ? own : v(project, 'rate') ?? null
     const work = workOf(id, entry)
-    work.entries.push({ id: entry.id, seconds, rate, day, task: v(entry, 'task'), taskName: v(entry, 'taskName') || '', note: v(entry, 'note') || '', usual: !fixed && work.state !== 'lost' })
+    work.entries.push({ id: entry.id, seconds, rate, day, task: v(entry, 'task'), taskName: v(entry, 'taskName') || '', note: v(entry, 'note') || '', cardTitle: v(entry, 'cardTitle') || '', usual: !fixed && work.state !== 'lost' })
   }
   for (const expense of store.list('expense')) {
     const id = v(expense, 'project')

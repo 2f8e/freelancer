@@ -12,7 +12,7 @@ export const APP = Object.freeze({
   holder: 'list, board or project', // "has lost the list, board or project it belongs to"
   // The note at the top of every file, for whoever opens it as text (src/core/guide.js puts it together).
   guide: Object.freeze({
-    about: 'clients, projects, quotes and time, in one HTML file that saves itself',
+    about: 'clients, projects, boards, money and time in one HTML file',
     examples: `
   {"id":"b_site","type":"board","name":"Website"}
   {"id":"l_todo","type":"list","board":"b_site","name":"To do"}
@@ -33,7 +33,7 @@ export const APP = Object.freeze({
   rate is in cents per hour, budget in minutes, day is where the person was. A time is worth something only with
   billable and a rate of its own.
   A project has a rate, or "billing":"fixed" and a price in cents.`,
-    others: 'member, label, sprint, check, comment, link, view, payment, series, expense.\n  A version is a copy of a paper that was given to somebody: never change one.\n  Planfile and Time share this format',
+    others: 'member, label, sprint, check, comment, link, view, move,\n  payment, series, expense.\n  A version is a copy of a paper that was given to somebody: never change one.\n  Planfile and Time share this format',
     tool: `
 THE SAFE WAY TO CHANGE IT is the command-line tool, in the source of this app:
   node tools/planfile.mjs report FILE --from 2027-01-01

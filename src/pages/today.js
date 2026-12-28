@@ -1,18 +1,22 @@
 // The page "Today": what needs somebody now, with the button that does it, and the time of today with its timer. Below
 // them, the boards that are in the file, and the way to bring in another one: nobody looks in a menu for what they have not heard of.
 import { aboutOf, clientOf, lastTouch, nameOf, needsYou } from '../parts/crm-read.js'
+import { boardName, cardName, cardsDue, projectOf } from '../parts/board-home.js'
 import { moneyNeeds } from '../parts/bill-read.js'
 import { agoWords, dayWords } from '../parts/time-days.js'
 import { h } from '../shell/dom.js'
 import { createList, pageHead } from '../shell/listpage.js'
+import { setCardDone } from './board/actions.js'
 import { chooser, openBringIn } from './bring-in.js'
 import { dueState, followWords, pathOf } from './common.js'
 import { finishFollowUp, openNote } from './feed.js'
 import { newClient, newFollowUp, newLead, newProject } from './make.js'
-import { count, todayOf } from './time-common.js'
+import { todayOf } from './time-common.js'
 import { billRow, mountOwed, troubleRow, workRow } from './bill-list.js'
 import { paperRow } from './paper-list.js'
 import { mountTimeToday } from './time-today.js'
+
+const MOST_CARDS = 5
 
 export function mountToday(ctx) {
   const { store } = ctx
@@ -42,6 +46,22 @@ export function mountToday(ctx) {
       act: { label: 'Plan next step', run: () => newFollowUp(ctx, { type: 'project', id: rec.id }) },
     }
   }
+  /** Cards whose day has come. A board that was left alone may have a hundred: then the boards say how many. */
+  function cardRows() {
+    const due = cardsDue(store, todayOf(ctx))
+    const rows = due.slice(0, MOST_CARDS).map(({ card, board }) => ({
+      id: card.id,
+      title: cardName(store, card),
+      line: [projectOf(store, board) && nameOf(store, projectOf(store, board)), boardName(store, board)].filter(Boolean).join(' \u00b7 '),
+      state: dueState(ctx, card),
+      open: () => ctx.hooks.timeOpenCard(card.id),
+      act: { label: 'Done', run: () => ctx.act('Mark card done', () => {
+        if (setCardDone(store, card.id, true, { now: ctx.now })) ctx.sayUndo('Card done', 'card')
+      }) },
+    }))
+    const more = due.length - rows.length
+    return more > 0 ? [...rows, { id: 'more-cards', title: more + ' more', line: 'Every board says how many of its cards are overdue', path: 'projects/boards' }] : rows
+  }
   /** Nothing is in the file yet: the first steps are all there is to show. */
   const isNew = () => ['customer', 'project', 'activity', 'document', 'board', 'card', 'time'].every((type) => store.list(type).length === 0)
   const list = createList(ctx, { // what is needed first; when that is nothing, it is said in few words, and the time follows
@@ -52,6 +72,7 @@ export function mountToday(ctx) {
       return { groups: [
         { id: 'trouble', title: 'Look at this', rows: trouble.map((one) => troubleRow(ctx, one)) },
         { id: 'due', title: 'Follow-ups', rows: due.map(followRow) },
+        { id: 'cards', title: 'Cards', rows: cardRows() },
         { id: 'late', title: 'Late invoices', rows: late.map((one) => billRow(ctx, one)) },
         { id: 'bill', title: 'Work not billed', rows: bill.map((one) => workRow(ctx, one)) },
         { id: 'quotes', title: 'Quotes without an answer', rows: quotes.map(({ doc }) => ({ ...paperRow(ctx, doc), act: store.get(store.value(doc, 'project') || '-') ? { label: 'Plan a follow-up', run: () => newFollowUp(ctx, { type: 'project', id: store.value(doc, 'project') }) } : null })) },
@@ -63,26 +84,20 @@ export function mountToday(ctx) {
       const began = !isNew()
       const [lead, client, project] = [{ label: 'New lead', test: 'today-new-lead', icon: 'plus', run: () => newLead(ctx) }, { label: 'New client', test: 'today-client', run: () => newClient(ctx) }, { label: 'New project', test: 'today-project', run: () => newProject(ctx) }]
       return began
-        ? { title: 'Nothing needs you today', text: 'Here stand follow-ups when their day has come, leads that nothing is planned for, quotes that nobody answered, and invoices that are late.', actions: [{ label: 'Plan a follow-up', test: 'today-follow', icon: 'plus', run: () => newFollowUp(ctx) }] }
+        ? { title: 'Nothing needs you today', text: 'Here stand follow-ups and cards when their day has come, leads that nothing is planned for, quotes that nobody answered, and invoices that are late.', actions: [{ label: 'Plan a follow-up', test: 'today-follow', icon: 'plus', run: () => newFollowUp(ctx) }] }
         : { title: 'Begin with the work you have', text: 'A lead is work somebody asked about, a project is agreed. Or bring in a file of Planfile or Time.', actions: [lead, project, client, { label: 'Bring in a file\u2026', test: 'today-bring', icon: 'folder', run: () => openBringIn(ctx) }] }
     },
   })
 
-  const boards = h('p', { test: 'held-boards' })
   const time = mountTimeToday(ctx)
   const money = mountOwed(ctx)
-  const held = h('section', { class: 'pf-card', test: 'held' }, h('h2', null, 'Also in this file'), boards, h('p', { class: 'fl-dim' }, 'Kept safe here. Their pages are still being built: until then Planfile opens this file as well.'))
   const title = h('h2', { test: 'bring-card-title' })
   const words = h('p', { test: 'bring-card-words' })
   const bring = h('section', { class: 'pf-card', test: 'bring-card' }, title, words, h('div', { class: 'pf-fs-actions' }, chooser('Choose a file\u2026', 'bring-card-file', (file) => openBringIn(ctx, file), true)))
-  const el = h('div', { class: 'pf-page', test: 'today-page' }, h('div', { class: 'pf-page-in' }, head.el, list.el, time.el, h('div', { class: 'fl-cards' }, money.el, bring, held)))
+  const el = h('div', { class: 'pf-page', test: 'today-page' }, h('div', { class: 'pf-page-in' }, head.el, list.el, time.el, h('div', { class: 'fl-cards' }, money.el, bring)))
 
   function paintFile() {
-    const [nBoards, nCards] = [store.list('board').length, store.list('card').length]
-    const [hasBoards, hasTime] = [nBoards + nCards > 0, store.list('time').length > 0]
-    boards.textContent = count(nBoards, 'board', 'boards') + ' with ' + count(nCards, 'card', 'cards') + '.'
-    boards.hidden = !hasBoards
-    held.hidden = !hasBoards
+    const [hasBoards, hasTime] = [store.list('board').length > 0, store.list('time').length > 0]
     bring.hidden = ctx.frozen() || isNew()
     const [heading, text] = !hasBoards && !hasTime
       ? ['Do you use Planfile or Time?', 'Bring in your boards or your hours, with their customers and projects.']

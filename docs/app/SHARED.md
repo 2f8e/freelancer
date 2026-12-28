@@ -19,4 +19,25 @@ The last one also says whether the originals have gone on since, and lets the re
 
 What the screens of Time ask of this app stands at the top of `src/pages/time-common.js`; `forTime` in `src/pages/index.js` answers: which projects time can be booked on, what stands beside their names, and which rate a new one begins with.
 
-One file is still copied by hand: `src/commands/board.js` is the skeleton's `src/commands/index.js` (the outline that `export --md` prints). The pages of the board come with milestone 8.
+One file is still copied by hand: `src/commands/board.js` is the skeleton's `src/commands/index.js` (the outline that `export --md` prints).
+
+## The board
+
+The board is Planfile's, and Planfile is not built on the skeleton. So a script makes it from Planfile's source: the modules (`src/pages/board/`), the styles (`src/css/parts/board-*.css`) and the tests that need no browser (`tests/app/unit/board-*.test.mjs`, `tests/app/board-fixtures.mjs`).
+
+```sh
+node tests/app/board-port.mjs ../planfile            # writes them; says how many are new
+node tests/app/board-port.mjs ../planfile --check    # only says what is not as it would be written
+```
+
+**Nobody edits those files.** What has to be different is an entry in the script, with the reason beside it: other imports, class names that mean something else here (`pf-card`, `pf-list`), the rows of the shortcuts, the way to the timeline. An entry that no longer finds its place stops the script, so a change in Planfile cannot be lost without a word. A mistake in the board is put right in Planfile first. `tests/app/siblings.mjs` compares all of it.
+
+What this app adds is in files of its own: `src/pages/board.js` (the page, and the one stage that all boards use), `board-time.js` (the timer on a card), `boards.js` (the lists of boards, New board, New card, Search), `board-settings.js`, and `src/parts/board-home.js` (project, time and due cards).
+
+| In Planfile | Here |
+| --- | --- |
+| Switching boards in the top bar, "Manage boards" | Projects › Boards, and the step Work of a project |
+| Members in Settings | People, so that nobody takes them for clients or contacts |
+| Archive and the unit of estimates in Settings | Boards in Settings |
+| Undo, saving, the sheet of shortcuts, Search with `/` | The skeleton's, as on every page |
+| The look "Panels", colour themes, the side bar of boards | Left out: this app has a frame of its own |

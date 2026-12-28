@@ -138,6 +138,8 @@ Everything that can be opened has an address: `#/projects/leads`, `#/project/p_â
 | **Project: Quote** | The quotes of the project. More than one is normal: extra work gets its own | Make a quote | From the spec, from an earlier quote, or empty |
 | **Project: Work** | Tasks with estimate and time used, client and billing, entries, expenses. (Built) | Start the timer | Add a task |
 | **Project: Invoices** | Price, billed, paid, left to bill. The invoices. (Built. While work is under way the timer stays the first button of the project, and "Make an invoice" with the amount stands beside it) | Make an invoice | What could be billed, with the amount |
+| **Boards** | Name, project and client, how many cards are open and overdue. Filter: archived. (Built) | New board | What a board is, and the button |
+| **Board** | Planfile's board and timeline below its name, its project and its menu. (Built) | Add a card | Three lists to begin with |
 | **Clients** | Name, contact, open projects, owed. Filter: owes, quiet for long | New client | Add one, or bring in a file |
 | **Client** | Contacts, projects, papers, time not billed, messages, notes, what to bill them by | New project for them | â€“ |
 | **Week** | Days by projects, totals on both edges. On a phone one day at a time | Add time | Start the timer |
@@ -152,7 +154,7 @@ Everything that can be opened has an address: `#/projects/leads`, `#/project/p_â
 
 ## 5. What the screens are made of
 
-This is what keeps the interface from being built three times. **Five kinds of screen and twelve pieces.** Each is written once. Settings and the file window are the skeleton's and stay as they are.
+This is what keeps the interface from being built three times. **Six kinds of screen and twelve pieces.** Each is written once. Settings and the file window are the skeleton's and stay as they are.
 
 ### Kinds of screen
 
@@ -163,6 +165,7 @@ This is what keeps the interface from being built three times. **Five kinds of s
 | **Paper** | Editor and preview side by side, Edit and Preview as buttons when narrow; state, versions, Send | Spec, quote, invoice, credit note |
 | **Form** | A window with few fields, one of them required, and "More" for the rest | New anything, payment, expense, time entry, follow-up, Accept, What to bill, Send |
 | **Week** | The grid of days | Time only |
+| **Board** | One row with the way back, the project and "â‹¯", then the name; below it the board, which has the rest of the window and scrolls by itself. The page does not scroll. On a phone one list fills the width | A board. (Built) |
 
 ### Pieces
 
@@ -324,7 +327,9 @@ Gmail and Outlook need a sign-in, which has to be looked into first. All of them
 - `version`, `payment` and `message` belong to nothing, so deleting something else never takes them along.
 - Ids of more than one letter work. (Tested)
 - A project that is done or lost is also `archived`, in the same step, so that Time stops offering it.
-- **Boards are in.** (Decided) They are the view Boards under Projects, and a board that belongs to a project also opens from its step Work, beside the list of tasks. They look and work as in Planfile. Nothing else of the app is made of boards.
+- **Boards are in.** (Decided) They are the view Boards under Projects, and a board that belongs to a project also opens from its step Work, beside the list of tasks. They look and work as in Planfile, because they are its modules and styles. Nothing else of the app is made of boards. (Built)
+- **What a board has here that Planfile's has not:** its project (a field that is only added), Start timer, Stop timer and Add time on every card, and the time that was spent. With an open project the timer starts at once, at its rate; without one the window asks what for. A shortcut that the board and the app both have, such as `s`, is the board's while one is on show; `/` is Search everywhere, and `f` filters the cards.
+- **A card whose day has come stands on Today,** with Done. Five at most, then how many more: a board that was left alone is no reason to bury the invoices.
 
 - **What was put away in Time counts here.** A project archived there is finished, a lead archived there is lost, and one that is brought back there is open again. (Built)
 - **Somebody who asks to be removed is erased, not only deleted.** A deleted record keeps all it said for 90 days, so that it can be brought back. Erasing empties it first, also what had been deleted before, and takes the name out of the time spent. The app then says which copies it cannot reach. (Built)

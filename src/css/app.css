@@ -42,6 +42,29 @@
 @media (max-width: 380px) {
   [data-test="views-finances"] > button { gap: 4px; padding: 0 2px; } /* four views, and two of them may count */
 }
+/* ---- a board: its name in a row, and below it the board, which scrolls by itself ---- */
+.fl-board { --pf-focus-board: #ffffff; display: flex; flex-direction: column; overflow: hidden; }
+.fl-board-head { flex: none; padding: 8px 16px 10px; }
+.fl-board-top { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.fl-board-top > .pf-up { flex: 0 1 auto; margin-bottom: 0; }
+.fl-board-top > .fl-board-project { flex: 0 1 auto; flex-direction: row; align-items: center; gap: 8px; width: auto; min-width: 72px; margin-left: auto; }
+.fl-board-project > span:last-child { width: auto; min-width: 0; max-width: 240px; min-height: 0; padding: 4px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) {
+  .fl-board-head { padding: 4px 12px 6px; }
+  .fl-board-desc { display: none; } /* the room is for the board; "About this board" has it */
+}
+@media (pointer: coarse) {
+  .fl-board-project > span:last-child { padding: 10px; }
+}
+.fl-board-desc { margin: 0; overflow: hidden; color: var(--pf-muted); text-overflow: ellipsis; white-space: nowrap; }
+.fl-board > .pf-notice { flex: none; margin: 0 16px 12px; }
+.fl-board > .pf-stage { background: var(--pf-board); }
+/* what only a screen reader says, as in the rows of the timeline */
+.pf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fl-board-slot { display: contents; }
+.fl-board .pf-filter-open { color: var(--pf-on-board); }
+.fl-board .pf-filter-open:hover { background: var(--pf-glass); }
+.fl-card-time[data-running="true"] { background: var(--pf-ok-soft); color: var(--pf-ok); }
 /* ---- papers ---- */
 .fl-sheets { display: flex; flex-direction: column; gap: 16px; }
 .fl-size { display: none; }
