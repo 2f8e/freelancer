@@ -28,6 +28,7 @@ The board is Planfile's, and Planfile is not built on the skeleton. So a script 
 ```sh
 node tests/app/board-port.mjs ../planfile            # writes them; says how many are new
 node tests/app/board-port.mjs ../planfile --check    # only says what is not as it would be written
+node tests/app/board-port.mjs ../planfile --dropped  # the styles that name a class of the board and were left out: read them
 ```
 
 **Nobody edits those files.** What has to be different is an entry in the script, with the reason beside it: other imports, class names that mean something else here (`pf-card`, `pf-list`), the rows of the shortcuts, the way to the timeline. An entry that no longer finds its place stops the script, so a change in Planfile cannot be lost without a word. A mistake in the board is put right in Planfile first. `tests/app/siblings.mjs` compares all of it.

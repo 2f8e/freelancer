@@ -449,13 +449,13 @@ const answer = await ctx.services.run('Email', 'send', message) // { ok } | { re
 
 ## 12. What is settled and what is not
 
-**Expensive to change later, so settled before the first screen:** the five places, the five kinds of screen, addresses, the project as the thread, one record for all papers, versions, and the forms in section 11.
+**Expensive to change later, so settled before the first screen:** the five places, the kinds of screen, addresses, the project as the thread, one record for all papers, versions, and the forms in section 11.
 
 **Cheap to change at any time:** words, colours, order of columns, what Today shows first, side bar width, shortcuts, texts, the order of the views, a new view.
 
 **How it stays that way**
 
-- A screen is one of the five kinds. A test reads `src/pages` and refuses one that builds its own list, tabs or window.
+- A screen is one of the six kinds. A test reads `src/pages` and refuses one that builds its own list, tabs or window.
 - Each screen has its test from the first page on, at 320 px by touch and on a computer by keyboard, and somebody looks at the picture.
 - The stories in section 10 become tests that run from end to end, each as soon as its last screen exists.
 

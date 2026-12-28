@@ -1,6 +1,6 @@
 // The page of a project, from the first call to the end. Its steps are its parts; those that are not built yet are not
 // shown (docs/app/SPEC.md, section 5).
-import { mountProjectBoards } from './boards.js'
+import { boardsIn } from '../parts/board-home.js'
 import { backToLead, finishProject, removeWork, reopenProject, startWork } from '../parts/crm-actions.js'
 import { clientOf, nameOf, nextFollowUp, stateOf } from '../parts/crm-read.js'
 import { billState, invoicesOn, workOn, worthBilling } from '../parts/bill-read.js'
@@ -15,6 +15,7 @@ import { dueState, followWords, reachWords, stateMarkOf } from './common.js'
 import { finishFollowUp, mountFeed } from './feed.js'
 import { loseIt, newContact, newFollowUp } from './make.js'
 import { mountPeople } from './people.js'
+import { mountProjectBoards } from './boards.js'
 import { billStep, mountProjectBills } from './bill-list.js'
 import { billIt, enterPayment, remindOf } from './bill-make.js'
 import { mountPapers, stepState } from './paper-list.js'
@@ -43,9 +44,10 @@ export function mountProject(ctx, at) {
   function remove() {
     const { path } = HOME[stateOf(store, store.get(at.id))]
     const kept = paidOut(store, at.id) > 0
+    const boards = [false, true].some((archived) => boardsIn(store, { archived, project: at.id }).length > 0)
     removeWork(store, at.id)
     ctx.go(path)
-    ctx.sayUndo('Project deleted. ' + (kept ? 'Time and expenses stay' : 'The time spent stays'), 'project')
+    ctx.sayUndo('Project deleted. ' + (boards ? 'Its boards stay, and so does the time spent' + (kept ? ' and expenses' : '') : kept ? 'Time and expenses stay' : 'The time spent stays'), 'project')
   }
   /** What is seldom done stands below everything else, but in sight. */
   function seldom() {

@@ -139,10 +139,100 @@ const stories = {
     // on another page the keys are not the board's
     await page.evaluate(() => window.__ctx.go('time/week'))
     await settled(page)
-    const before = await all(page, 'card')
-    await press('n', 'Control+a', 'Delete', 'c')
-    await page.keyboard.press('Escape')
-    t.eq(await all(page, 'card'), before, 'on another page the keys of the board do nothing')
+    await press('t', 'b')
+    t.eq([await page.evaluate(() => window.__ctx.state.get('view')), await where(page)], ['board', 'time/week'], 'on another page the keys of the board do nothing')
+    await press('a')
+    t.eq(await T('new-time').isVisible(), true, 'and those of the app are back')
+    await press('Escape', 'Escape')
+    await press('?')
+    t.eq((await page.evaluate(() => Array.from(document.querySelectorAll('.pf-pop, [role="dialog"]')).map((el) => el.textContent).join(' '))).includes('Show the timeline, or the board'), false, 'nor are they in the list of shortcuts')
+    return page
+  },
+
+  'a card is opened from Today, Search and Entries, on a phone': async () => {
+    const page = await open({ width: 320, height: 640, touch: true })
+    const T = on(page)
+    const tap = async (target) => {
+      await (typeof target === 'string' ? page.locator(q(target) + ':visible').first() : target).tap()
+      await settled(page)
+    }
+    const { web } = await seed(page)
+    const ids = await page.evaluate((web) => {
+      const ids = {}
+      window.planfile.store.tx('Boards', (t) => {
+        ids.board = t.create('board', { name: 'Spring update', project: web })
+        const list = t.create('list', { board: ids.board, name: 'To do' })
+        ids.card = t.create('card', { list, title: 'Opening hours', due: '2026-01-02' })
+        t.create('card', { list, title: 'Photos' })
+        t.create('time', { project: web, projectName: 'Website care', card: ids.card, cardTitle: 'Opening hours', day: window.__ctx.now ? new Date().toLocaleDateString('sv') : '', minutes: 30 })
+      })
+      return ids
+    }, web)
+    await settled(page)
+    const ways = {
+      Today: async () => {
+        await tap('page-today')
+        await tap(T('needs').locator(q('row-title'), { hasText: 'Opening hours' }))
+      },
+      Search: async () => {
+        await tap('page-today')
+        await tap('search')
+        await T('find-input').fill('Opening')
+        await settled(page)
+        await tap(page.locator('.pf-find-row', { hasText: 'Opening hours' }).filter({ hasText: 'Spring update' }))
+      },
+      Entries: async () => {
+        await tap('page-time')
+        await tap('viewtab-time-entries')
+        await tap('row-title')
+        await tap('time-open-card')
+      },
+    }
+    const shows = async () => [await T('card-dialog').isVisible(), (await T('card-dialog').isVisible()) && (await T('dialog-title').textContent()), await where(page), await fits(page)]
+    const good = [true, 'Opening hours', 'board/' + ids.board, true]
+    const views = {
+      'as it is': {},
+      'while the timeline is on': { view: 'timeline' },
+      'while a filter hides it': { filter: { text: 'Photos' } },
+    }
+    for (const [how, state] of Object.entries(views)) {
+      for (const [from, go] of Object.entries(ways)) {
+        await page.evaluate((state) => window.__ctx.state.set({ view: 'board', filter: null, ...state }), state)
+        await go()
+        t.eq(await shows(), good, from + ' opens the card ' + how)
+        await tap('dialog-close')
+        t.eq([await T('card-dialog').isVisible(), await where(page)], [false, 'board/' + ids.board], 'and closed, its board is there')
+      }
+    }
+    await page.evaluate((id) => (window.__ctx.state.set({ filter: null }), window.planfile.store.tx('x', (t) => t.update(id, { archived: true }))), ids.board)
+    await ways.Entries()
+    t.eq([...(await shows()).slice(0, 3)], good.slice(0, 3), 'a card of an archived board can still be read')
+    await tap('dialog-close')
+    t.eq(await T('board-notice').isVisible(), true, 'and the page says that the board is in the archive')
+    return page
+  },
+
+  'a board that is not there any more': async () => {
+    const page = await open({ width: 1280, height: 800 })
+    const T = on(page)
+    await seed(page)
+    await page.evaluate(() => window.__ctx.go('projects/boards'))
+    await settled(page)
+    await T('boards-first').click()
+    await T('new-board-name').fill('Mistake')
+    await T('new-board-go').click()
+    await settled(page)
+    const at = await where(page)
+    await page.keyboard.press('Control+z')
+    await settled(page)
+    t.eq([(await all(page, 'board')).length, await T('app-screen').isVisible(), await T('board-page').isVisible()], [0, true, false], 'Undo on its page takes the new board away, and its page with it')
+    const said = await page.locator('.pf-main').textContent()
+    t.ok(said.trim().length > 0, 'something sensible is shown instead', said.slice(0, 200))
+    await page.evaluate(() => window.__ctx.go('today'))
+    await settled(page)
+    await page.evaluate((path) => window.__ctx.go(path), at)
+    await settled(page)
+    t.eq([await T('board-page').isVisible(), (await page.locator('.pf-main').textContent()).trim().length > 0], [false, true], 'an address that leads nowhere says so')
     return page
   },
 
@@ -217,6 +307,16 @@ const stories = {
     await T('new-card-title').fill('Call the printer')
     await click('new-card-go')
     t.eq([(await where(page)).startsWith('board/'), (await cardsIn(page))['To do']], [true, ['Call the printer']], 'with one, the card goes onto its first list and is shown')
+    const { web } = await page.evaluate(() => ({ web: window.planfile.store.list('project')[0].id }))
+    await page.evaluate((id) => window.__ctx.go('project/' + id + '/work'), web)
+    await settled(page)
+    await click('new')
+    await click('make-card')
+    t.eq([await T('new-board').isVisible(), await T('new-board-project').inputValue()], [true, 'Website care'], 'on a project without a board, a card begins with its board, and not on that of somebody else')
+    await page.keyboard.press('Escape')
+    await page.evaluate(() => window.history.back())
+    await page.waitForTimeout(200)
+    await settled(page)
     await T('card-tile').first().focus()
     await page.keyboard.press('s')
     await settled(page)

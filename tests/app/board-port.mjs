@@ -144,15 +144,20 @@ const flat = (rule) => rule.at + '|' + rule.select + '|' + rule.body.replace(/\/
 /** The selectors of a rule: split at the commas that are not inside brackets. */
 const selectors = (select) => select.split(/,\s*(?![^(]*\))/)
 
-function styled(css, have, used) {
+/** Selectors that were left out although they name a class of the board: `--dropped` prints them, to be read. */
+const dropped = []
+
+function styled(css, have, used, mine) {
   let out = ''
-  for (const rule of rulesOf(renamed(css))) {
+  // The filter stands on the board here, not in the top bar: what it says about pointing at it and focus goes along.
+  for (const rule of rulesOf(renamed(css).replace(/\.pf-top (?=\.pf-filter(?:\[data-|-field:focus))/g, '.fl-board '))) {
     if (rule.open) out += rule.open
     else if (rule.close) out = /\{\s*$/.test(out) ? out.replace(/(?:\/\*[^*]*\*\/\s*)?@[^{}]*\{\s*$/, '') : out.trimEnd() + '\n}'
     else if (rule.select.startsWith('@')) out += rule.head + rule.body
     else {
       if (have.has(flat(rule))) continue
       const kept = selectors(rule.select).filter((one) => !NOT_HERE.test(one) && Array.from(one.matchAll(/\.(pf-[\w-]+)/g)).every(([, name]) => used.has(name)))
+      for (const one of selectors(rule.select)) if (!kept.includes(one) && Array.from(one.matchAll(/\.(pf-[\w-]+)/g)).some(([, name]) => mine.has(name))) dropped.push((rule.at ? rule.at + ' ' : '') + one + ' ' + rule.body.replace(/\s+/g, ' '))
       if (!kept.length) continue
       const head = kept.length === selectors(rule.select).length ? rule.head : rule.head.slice(0, rule.head.length - rule.head.trimStart().length) + (rule.at ? '  ' : '') + kept.join(', ') + ' '
       out += (kept.length === selectors(rule.select).length ? head : head.replace(/^(\s*) {2}/, '$1')) + rule.body
@@ -166,11 +171,12 @@ export function port(planfile) {
   const read = (path) => readFileSync(join(planfile, path), 'utf8')
   const files = new Map()
   for (const name of MODULES) files.set('src/pages/board/' + name + '.js', renamed(moved(edited(name, read('src/app/board/' + name + '.js')), '../../')).replaceAll('docs/BOARD.md', "Planfile's docs/BOARD.md").replaceAll('src/app/board/', 'src/pages/board/'))
+  const mine = new Set(Array.from([...files.values()].join('\n').matchAll(/(?<![\w-])pf-[\w-]+/g), ([one]) => one))
   const js = [...files.values(), ...readdirSync(join(ROOT, 'src/shell')).map((name) => readFileSync(join(ROOT, 'src/shell', name), 'utf8'))].join('\n')
   const used = new Set([...PAGE, ...Array.from(js.matchAll(/(?<![\w-])pf-[\w-]+/g), ([one]) => one)])
   const have = new Set()
   for (const name of readdirSync(join(ROOT, 'src/css')).filter((one) => one.endsWith('.css') && one !== 'app.css')) for (const rule of rulesOf(readFileSync(join(ROOT, 'src/css', name), 'utf8'))) if (rule.select) have.add(flat(rule))
-  STYLES.forEach((name, i) => files.set('src/css/parts/board-' + String(i + 1).padStart(2, '0') + '-' + name + '.css', styled(read('src/css/' + name + '.css'), have, used).replaceAll('docs/BOARD.md', "Planfile's docs/BOARD.md").replaceAll('src/app/board/', 'src/pages/board/')))
+  STYLES.forEach((name, i) => files.set('src/css/parts/board-' + String(i + 1).padStart(2, '0') + '-' + name + '.css', styled(read('src/css/' + name + '.css'), have, used, mine).replaceAll('docs/BOARD.md', "Planfile's docs/BOARD.md").replaceAll('src/app/board/', 'src/pages/board/')))
   for (const name of [...TESTS.map((one) => one + '.test'), 'fixtures']) {
     const from = name === 'fixtures' ? 'tests/lib/fixtures.mjs' : 'tests/unit/' + name + '.mjs'
     files.set(name === 'fixtures' ? 'tests/app/board-fixtures.mjs' : 'tests/app/unit/board-' + name.replace(/^m\d+-/, '') + '.mjs', name === 'fixtures' ? read(from) : tested(name, read(from)))
@@ -193,6 +199,7 @@ function tested(name, text) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2)
   const files = port(resolve(args.find((one) => !one.startsWith('--')) || join(ROOT, '..', 'planfile')))
+  if (args.includes('--dropped')) console.log(dropped.join('\n'))
   const other = Array.from(files).filter(([path, text]) => !existsSync(join(ROOT, path)) || readFileSync(join(ROOT, path), 'utf8') !== text).map(([path]) => path)
   if (args.includes('--check')) {
     console.log(other.length ? 'Not as Planfile has it:\n' + other.join('\n') : 'The board is as Planfile has it: ' + files.size + ' files')

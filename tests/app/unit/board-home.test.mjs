@@ -60,6 +60,10 @@ const texts = () => {
 }
 t.eq(new Set(texts()), new Set(['Photos']), 'an invoice entry by entry says which card it was')
 
+set(photos, { title: 'Photos of the shop' })
+t.eq(new Set(texts()), new Set(['Photos of the shop']), 'by its name of today, as the lists have it')
+set(photos, { title: 'Photos' })
+
 deleteBoard(store, board)
 t.eq([boardsIn(store).length, workOn(store, shop).entries.length, new Set(texts())], [0, 2, new Set(['Photos'])], 'a deleted board leaves the time and its words')
 while (store.canUndo && boardsIn(store).length === 0) store.undo()

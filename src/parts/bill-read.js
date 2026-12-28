@@ -16,6 +16,12 @@ const push = (map, key, one) => (map.has(key) ? map.get(key).push(one) : map.set
 /** When a field of a record was written last. */
 const stampOf = (rec, field) => (rec.fu && rec.fu[field]) || rec.c
 
+/** What a task or card is called now, as the lists of Time have it; once it is gone, what the entry kept. */
+function named(store, entry, field, name, kept) {
+  const rec = store.value(entry, field) === null ? undefined : store.get(store.value(entry, field))
+  return (rec ? store.value(rec, name) : store.value(entry, kept)) || ''
+}
+
 const known = new WeakMap() // store → { version, book }: worked out once for each state of the workspace
 /**
  * The whole book:
@@ -198,7 +204,7 @@ export function unbilled(store) {
     if (own === null && (fixed || !project)) continue // the price covers it, or nobody knows any more what it was worth
     const rate = own !== null ? own : v(project, 'rate') ?? null
     const work = workOf(id, entry)
-    work.entries.push({ id: entry.id, seconds, rate, day, task: v(entry, 'task'), taskName: v(entry, 'taskName') || '', note: v(entry, 'note') || '', cardTitle: v(entry, 'cardTitle') || '', usual: !fixed && work.state !== 'lost' })
+    work.entries.push({ id: entry.id, seconds, rate, day, task: v(entry, 'task'), taskName: named(store, entry, 'task', 'name', 'taskName'), note: v(entry, 'note') || '', cardTitle: named(store, entry, 'card', 'title', 'cardTitle'), usual: !fixed && work.state !== 'lost' })
   }
   for (const expense of store.list('expense')) {
     const id = v(expense, 'project')

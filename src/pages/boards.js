@@ -38,14 +38,14 @@ function listOptions(ctx, boardId) {
 }
 export function newCard(ctx, about) {
   const { store } = ctx
-  const board = about && about.type === 'board' ? about.id : about && about.type === 'project' ? (boardsIn(store, { project: about.id })[0] || {}).id : null
+  const board = about && about.type === 'board' ? about.id : about && about.type === 'project' ? (boardsIn(store, { project: about.id })[0] || {}).id || null : null
   const all = listOptions(ctx, board)
-  if (!all.length) return newBoard(ctx, about) // a card needs a list to lie in: the board comes first
+  if (!all.length || (about && about.type === 'project' && !board)) return newBoard(ctx, about) // a card needs a list to lie in, and that of a project lies on its board
   openForm(ctx, {
     test: 'new-card', title: 'New card', submit: 'Add card',
     fields: [
       { id: 'title', label: 'What is to be done?', required: 'A card needs a title.' },
-      { id: 'list', label: 'List', kind: 'pick', placeholder: 'Choose a list', value: all[0], required: 'Choose the list it goes on.', options: () => listOptions(ctx, board) },
+      { id: 'list', label: 'List', kind: 'pick', placeholder: 'Choose a list', value: { ...all[0], label: all[0].label + (store.list('board').length > 1 ? ' \u00b7 ' + all[0].line : '') }, required: 'Choose the list it goes on.', options: () => listOptions(ctx, board) },
     ],
     run({ title, list }) {
       const target = store.get(list.id)

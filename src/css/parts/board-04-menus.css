@@ -37,9 +37,12 @@
 .pf-filter-btn { gap: 6px; height: 32px; padding: 0 10px; background: var(--pf-glass); color: var(--pf-on-board); }
 .pf-filter-btn:hover { background: var(--pf-glass-hover); }
 .pf-filter-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--pf-board-solid); color: var(--pf-on-board); font: 700 11px/18px var(--pf-font); font-variant-numeric: tabular-nums; text-align: center; }
-.pf-filter-field[data-on="true"], .pf-filter-btn[data-on="true"], .pf-filter-btn[data-on="true"]:hover, .pf-filter[data-on="true"] .pf-filter-open { background: var(--pf-on-board); color: var(--pf-board-solid); }
+/* A filter that is on is never quiet: its control turns to the inverse of the bar it sits on. */
+.pf-filter-field[data-on="true"], .pf-filter-btn[data-on="true"], .pf-filter-btn[data-on="true"]:hover, .pf-filter[data-on="true"] .pf-filter-open, .fl-board .pf-filter[data-on="true"] .pf-filter-open:hover { background: var(--pf-on-board); color: var(--pf-board-solid); }
 .pf-filter-field:focus-within, .pf-filter-field[data-on="true"]:focus-within { background: var(--pf-field); color: var(--pf-text); box-shadow: inset 0 0 0 2px var(--pf-focus); }
 .pf-filter-field:focus-within .pf-filter-input::placeholder { color: var(--pf-muted); opacity: 1; }
+.fl-board .pf-filter-field:focus-within .pf-icon-btn:hover { background: var(--pf-hover); }
+.fl-board .pf-filter-field:focus-within :focus-visible { outline-color: var(--pf-focus); }
 
 @media (pointer: coarse) {
   .pf-menu-wrap { min-height: 40px; }
@@ -59,8 +62,10 @@
   .pf-filter[data-open] .pf-filter-input { font-size: 16px; }
   .pf-filter[data-open] .pf-filter-input::placeholder { color: var(--pf-muted); opacity: 1; }
   .pf-filter[data-open] .pf-filter-x { width: 36px; height: 36px; }
+  .fl-board .pf-filter[data-open] .pf-filter-x:hover { background: var(--pf-hover); }
   .pf-filter[data-open] .pf-filter-btn { height: 40px; padding: 0 12px; background: var(--pf-hover); color: var(--pf-text); }
   .pf-filter[data-open] .pf-filter-btn[data-on="true"] { background: var(--pf-accent); color: var(--pf-on-accent); }
   .pf-filter[data-open] .pf-filter-btn[data-on="true"] .pf-filter-count { background: var(--pf-on-accent); color: var(--pf-accent); }
   .pf-filter-btn > span:first-of-type { display: none; }
+  .fl-board .pf-filter[data-open] :focus-visible { outline-color: var(--pf-focus); }
 }

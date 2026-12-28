@@ -62,8 +62,8 @@
 /* what only a screen reader says, as in the rows of the timeline */
 .pf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fl-board-slot { display: contents; }
-.fl-board .pf-filter-open { color: var(--pf-on-board); }
-.fl-board .pf-filter-open:hover { background: var(--pf-glass); }
+.fl-board .pf-filter { color: var(--pf-on-board); }
+.fl-board .pf-filter .pf-icon-btn:hover { background: var(--pf-glass); }
 .fl-card-time[data-running="true"] { background: var(--pf-ok-soft); color: var(--pf-ok); }
 /* ---- papers ---- */
 .fl-sheets { display: flex; flex-direction: column; gap: 16px; }

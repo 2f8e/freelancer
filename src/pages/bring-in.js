@@ -80,7 +80,7 @@ export function openBringIn(ctx, picked) {
       if (plan.fresh.length > what.join.length) await file.mergeFrom(recordsFor(plan, what))
       bringIn(store, plan, what)
       const words = wordsOf(plan, what)
-      return () => ctx.sayUndo('Brought in ' + (list(words) || 'what was deleted') + ' from ' + quote(from.fileName), 'bring-in')
+      return () => ctx.sayUndo('Brought in ' + (list(words) || 'what was deleted') + ' from ' + quote(from.fileName) + (plan.fresh.some((rec) => rec.type === 'board') ? '. Boards are under Projects' : ''), 'bring-in')
     })
   const merge = () =>
     go(async () => {
