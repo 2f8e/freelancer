@@ -90,6 +90,8 @@
 }
 @container (max-width: 340px) {
   .fl-node { left: -40px; width: 80px; }
+  .fl-hub { width: 72px; height: 72px; }
+  .fl-hub strong { font-size: 24px; line-height: 26px; }
 }
 .fl-home .pf-fs-actions { margin-top: 12px; }
 .fl-adds { display: flex; flex-wrap: wrap; gap: 8px; }

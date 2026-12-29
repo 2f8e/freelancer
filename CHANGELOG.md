@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.20
+
+Not released yet.
+
+- **On a narrow phone** the projects at the sides of the round stand clear of the middle and its ring.
+
 ## 2026.12.19
 
 Not released yet.

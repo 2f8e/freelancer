@@ -117,8 +117,8 @@ const stories = {
       parts.forEach((a, i) => parts.slice(i + 1).forEach((c) => {
         if (a.of === c.of) return
         const hub = [a, c].find((one) => one.of.matches('.fl-hub'))
-        if (hub) { // the middle is round: what counts is how near to it the other comes
-          const [other, r, mx, my] = [hub === a ? c.box : a.box, hub.box.width / 2, (hub.box.left + hub.box.right) / 2, (hub.box.top + hub.box.bottom) / 2]
+        if (hub) { // the middle is round, with a ring of what waits 11 px around it: what counts is how near to that the other comes
+          const [other, r, mx, my] = [hub === a ? c.box : a.box, hub.box.width / 2 + 11, (hub.box.left + hub.box.right) / 2, (hub.box.top + hub.box.bottom) / 2]
           if (Math.hypot(Math.max(other.left - mx, 0, mx - other.right), Math.max(other.top - my, 0, my - other.bottom)) < r - 1) found.add('the middle / ' + (hub === a ? c : a).says.split(',')[0])
           return
         }

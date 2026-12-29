@@ -87,7 +87,7 @@ export function mountRound(ctx, { pick, begin }) {
     const [rx, ry] = [Math.min(cx - (big ? 62 : 34), 460), cy - (big ? 20 : 26)]
     const at = (deg, a, b) => [round(cx + a * Math.cos((deg * Math.PI) / 180)), round(cy + b * Math.sin((deg * Math.PI) / 180))]
     const arc = (from, to, a, b) => 'M' + at(from, a, b).join(' ') + 'A' + round(a) + ' ' + round(b) + ' 0 0 1 ' + at(to, a, b).join(' ')
-    const hubSize = big ? 72 : 44
+    const hubSize = hub.offsetWidth / 2
     const shapes = []
     const now = stagesOf(store, todayOf(ctx))
     const waits = new Map() // project → the first thing that waits about it
