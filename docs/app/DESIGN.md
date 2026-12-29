@@ -573,6 +573,16 @@ The first interface worked, and felt "like it's from when Trello was born": ever
 - **Expenses** (`src/pages/spend.js`): an expense is on an invoice, can go on one, or is your own. A press on a kind, here or on the overview, searches for it.
 - **Year** (`src/pages/year.js`): what the drawings show stands as numbers in the table below, by quarter, since taxes are often paid by quarter. The app adds up and gives no advice about tax.
 
+### Projects, as they are built
+
+`src/pages/projects.js`, counted in `src/parts/work-read.js`.
+
+- **The state of a project is the stage Home draws** (`stagesOf`), so the two never say different things: under way, to bill, owed, late. A finished one says "Finished", and offers the invoice when not all of it is billed.
+- **What asks for something stands first:** a step that is due, money that is late, work that wants an invoice; then by name.
+- **"To bill" is what the step Invoices of the project says,** before tax. What is owed is never added to it.
+- **Four time budgets** stand above the list, those nearest their end first; without a budget there is no such card. On a phone they stand below the list.
+- The draft had leads and quotes in this list as well. They stay in Sales, as said above, and "Still to come" is therefore "To bill". "Finished" and "Lost" are buttons above the same list.
+
 ### The project, as it is built
 
 A **Record** (section 5), from the first call to the last payment (`src/pages/project.js`).

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.16
+
+Not released yet.
+
+- **Projects are a table** with where each stands, what comes next, its time against the budget and what is not billed yet. What asks for something stands first, and its row has the button for it: make an invoice, start or stop the timer. Search it, or sort it by any heading.
+- **Above it** stand what is under way, what you worked this week, what is not billed, and the time budgets that are nearest their end. A press on any of it leads to what is behind it.
+- **The menu of a project** in the list leads to its boards, adds time, plans the next step and finishes it.
+
 ## 2026.12.15
 
 - **The page of a project shows how far it is.** Its steps, from the lead to the last invoice, say what became of each and are ticked off when they are over, and the work shows how much of its time is used.

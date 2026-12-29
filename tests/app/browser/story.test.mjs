@@ -127,7 +127,7 @@ const stories = {
     await tap('page-work')
     await tap('viewtab-work-projects')
     await tap('work-which-lost')
-    t.eq([await T('row-facts').textContent(), await fits(page)], ['Too expensive', true], 'it is kept, with the reason')
+    t.eq([await page.locator(q('row-facts') + ' [data-col="line"]:visible').textContent(), await fits(page)], ['Jones \u00b7 Too expensive', true], 'it is kept, with the reason')
     await tap('row-more')
     await tap('done-again')
     await tap('work-which-open')

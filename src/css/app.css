@@ -31,6 +31,8 @@
 @media (max-width: 760px) {
   .fl-over { order: 2; }
 }
+/* time budgets stand beside each other as far as there is room */
+.fl-budgets > .pf-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 4px 20px; }
 /* ---- the round ---- */
 .fl-round { position: relative; flex: 1; min-height: 470px; }
 .pf-draw-ring, .pf-draw-ring-waits, .pf-draw-wait, .pf-draw-line { fill: none; stroke-linecap: round; }
