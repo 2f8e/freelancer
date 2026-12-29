@@ -4,6 +4,7 @@ import { agreeSpec, removePaper, takeAnswerBack } from '../parts/paper-actions.j
 import { missingInBill } from '../parts/bill-actions.js'
 import { billCopy, invoiceOf } from '../parts/bill-read.js'
 import { clientOf, KIND, numbered, toWhom } from '../parts/paper-copy.js'
+import { paperCopy } from '../parts/pay.js'
 import { linesOf, missingIn, papersIn, standOf, worthOf } from '../parts/paper-read.js'
 import { nameOf } from '../parts/crm-read.js'
 import { beenWords, dayWords } from '../parts/time-days.js'
@@ -39,7 +40,7 @@ export function mountPaper(ctx, at) {
     if (!rec) return null
     const { versions, last, changed } = standOf(store, rec, todayOf(ctx))
     const picked = versions.find((one) => one.id === looking) || (changed ? null : last)
-    return { version: picked, versions, changed, copy: picked ? store.value(picked, 'copy') : billCopy(store, rec, { today: todayOf(ctx) }) }
+    return { version: picked, versions, changed, copy: picked ? paperCopy(store, picked) : billCopy(store, rec, { today: todayOf(ctx) }) }
   }
   const paper = printer(ctx, () => (doc() ? shownNow().copy : null))
   const save = () => ctx.act('Save as PDF', () => {

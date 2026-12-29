@@ -6,6 +6,7 @@ import { button, fill, h } from '../shell/dom.js'
 import { recordField } from '../shell/pieces.js'
 import { keepSeries, mySeries } from './bill-make.js'
 import { daysSmart } from './common.js'
+import { paySetting } from './pay.js'
 import { todayOf } from './time-common.js'
 
 const numberSmart = (from) => ({
@@ -32,10 +33,11 @@ export function billFields(ctx) {
   const name = recordField(ctx, { id, field: 'computer', label: 'What you call this computer', what: 'name of this computer', test: 'set-biz-computer', placeholder: 'Laptop, office\u2026', value: () => (mine().series ? store.value(mine().series, 'name') : null), save: (words) => keep({ name: words }) })
   const says = h('p', { class: 'fl-dim', test: 'set-biz-serial' })
   const others = h('div', { class: 'pf-stack', test: 'set-biz-series' })
+  const online = paySetting(ctx)
   let drawn = ''
-  const el = h('section', { class: 'pf-stack' }, h('h2', { class: 'fl-set-head' }, 'Invoices'), days.el, how.el, h('div', { class: 'pf-pair' }, next.el, name.el), says, others)
+  const el = h('section', { class: 'pf-stack' }, h('h2', { class: 'fl-set-head' }, 'Invoices'), days.el, how.el, online.el, h('div', { class: 'pf-pair' }, next.el, name.el), says, others)
   function paint() {
-    for (const one of [days, how, next, name]) one.paint()
+    for (const one of [days, how, online, next, name]) one.paint()
     const now = mine()
     says.textContent = 'The next invoice from this computer is ' + serialAfter(now, todayOf(ctx)) + '. Every computer has a letter of its own, so that two never give the same number, also without a connection.'
     const rest = seriesOf(store).filter((one) => one.series && one.letter !== now.letter)

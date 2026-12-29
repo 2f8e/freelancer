@@ -1,5 +1,6 @@
 // The page "Taxes" of Finance (docs/app/DESIGN.md, section 15, "Tax time"): what to set aside, what to pay by when, which line of the tax
 // return a cost goes to, and one file with all of it for the accountant. It knows no country: that is src/parts/tax-*.js.
+import { paperCopy } from '../parts/pay.js'
 import { FOLDER } from '../parts/receipt.js'
 import { takenBack } from '../parts/paper-read.js'
 import { yearsOf } from '../parts/spend-read.js'
@@ -106,7 +107,7 @@ async function pack(ctx, year) {
   }
   for (const { name, text } of tablesOf(store, now)) zip.add(name, new TextEncoder().encode(text))
   for (const version of papers) {
-    const { name, bytes } = pdfBytes(store.value(version, 'copy'), at)
+    const { name, bytes } = pdfBytes(paperCopy(store, version), at)
     zip.add('Invoices/' + name.replace(/\//g, ' '), bytes)
   }
   const receipts = paths.length - gone.length

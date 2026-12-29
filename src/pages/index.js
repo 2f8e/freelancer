@@ -23,6 +23,7 @@ import { mountClient, mountClients } from './clients.js'
 import { aboutLine, kindWords, markOf, pathOf } from './common.js'
 import { mountEmails, openMail, sendVersion, unsentMails } from './mail.js'
 import { mountMail } from './mail-out.js'
+import { mountPay } from './pay-out.js'
 import { newClient, newFollowUp, newLead, newNote, newProject } from './make.js'
 import { mountPaper } from './paper.js'
 import { mountQuotes, paperState, quotesWaiting } from './paper-list.js'
@@ -98,7 +99,7 @@ export const SCREEN = {
     ] },
     { id: 'finance', label: 'Finance', icon: 'wallet', words: 'money finances', views: [
       { id: 'overview', label: 'Overview', icon: 'chart', words: 'income costs cash flow profit money dashboard bank statement import ofx qfx csv', mount: mountFinance },
-      { id: 'invoices', label: 'Invoices', icon: 'bill', words: 'bills payments owed paid overdue numbers credit notes export csv spreadsheet', mount: mountInvoices, count: (ctx) => moneyNeeds(ctx.store, todayOf(ctx)).late.length },
+      { id: 'invoices', label: 'Invoices', icon: 'bill', words: 'bills payments pay online card stripe link owed paid overdue numbers credit notes export csv spreadsheet', mount: mountInvoices, count: (ctx) => moneyNeeds(ctx.store, todayOf(ctx)).late.length },
       { id: 'repeating', label: 'Repeating', icon: 'repeat', words: 'recurring monthly subscription retainer hosting maintenance plan', mount: mountRepeats, count: (ctx) => repeatsDue(ctx.store, todayOf(ctx)).length },
       { id: 'expenses', label: 'Expenses', icon: 'wallet', words: 'costs spending receipts purchases paid import export csv spreadsheet', mount: mountExpenses },
       { id: 'year', label: 'Year', icon: 'calendar', words: 'income profit tax totals sums report export csv spreadsheet print accountant bookkeeping', mount: mountYear },
@@ -144,7 +145,7 @@ export const SCREEN = {
     expense: { icon: 'wallet', fields: ['payee', 'text', 'category', 'receipt', 'projectName'], title: expenseTitle, line: expenseLine, path: () => 'finance/expenses', open: (ctx, rec) => openExpense(ctx, rec.id) },
   },
   services: SERVICES,
-  features: [forTime, billedTime, mountTimer, mountMail, sendingLater, repeatingLater, extraLater, mountBringIn, mountExport, mountBoardStage],
+  features: [forTime, billedTime, mountTimer, mountPay, mountMail, sendingLater, repeatingLater, extraLater, mountBringIn, mountExport, mountBoardStage],
   state: { ...BOARD_STATE, usual: { ...(BOARD_STATE.usual || {}), accent: 'orange' } },
   tabs: [...FIRST_TABS, workspaceTab(timeSettings, 'currency money week monday sunday timer forgotten'), BUSINESS_TAB, ...BOARD_TABS, EXPORT_TAB, HISTORY_TAB, ...LAST_TABS],
   diagnostics: mountDiagnostics,

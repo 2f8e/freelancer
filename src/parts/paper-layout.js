@@ -116,11 +116,12 @@ function wrap(text, width, size, style = {}, plain = false) {
  *   subject            what it is about
  *   columns            the names of the columns with numbers, [] for none
  *   blocks             [{ kind: 'heading', text } | { kind: 'text', text } | { kind: 'item', text, detail, cells }
- *                       | { kind: 'totals', rows: [{ label, value, strong }] } | { kind: 'sign', labels }]
+ *                       | { kind: 'totals', rows: [{ label, value, strong }] } | { kind: 'sign', labels }
+ *                       | { kind: 'pay', text, link }: where it is paid online, with the address written out]
  *                      `names` of an item: what stands above its table instead of `columns`, '' for one it has nothing in
  *   foot               at the lower edge of every page, left of its number
  * → { layout, width, height, pages: [{ ops, foreign }] }. An op is { text, x, y, w, size, bold, italic, gray }, y being
- *   the line the letters stand on, from the top, or { rule: true, x, y, w, gray, thick }. `foreign`: the page has letters
+ *   the line the letters stand on, from the top, or { rule: true, x, y, w, gray, thick }. One with `link` leads there. `foreign`: the page has letters
  *   that the fonts of a PDF reader lack
  */
 export function layOut(paper, size = 'letter') {
@@ -135,7 +136,7 @@ export function layOut(paper, size = 'letter') {
   // ---- drawing ----
 
   const put = (runs, x, base, at, gray = INK) => {
-    for (const run of runs) ops.push({ text: run.text, x: round(x + run.x), y: round(base), w: round(run.w), size: at, bold: !!run.bold, italic: !!run.italic, gray })
+    for (const run of runs) ops.push({ text: run.text, x: round(x + run.x), y: round(base), w: round(run.w), size: at, bold: !!run.bold, italic: !!run.italic, gray, ...(run.link ? { link: run.link } : {}) })
   }
   const say = (text, x, base, at, { bold = false, gray = INK, to = null } = {}) => {
     const w = widthOf(text, at, bold)
@@ -304,6 +305,15 @@ export function layOut(paper, size = 'letter') {
           },
         }))
         gap = 0
+      } else if (block.kind === 'pay') {
+        const label = clean(block.text) + ': '
+        const from = widthOf(label, BODY, true)
+        const address = wrap(clean(block.link), inner - from, BODY, { link: block.link }, true)
+        address.forEach((line, n) => out.push({ h: BODY * LEAD, before: 0, keep: n < address.length - 1, draw(at) {
+          if (n === 0) say(label, EDGE, at + BODY, BODY, { bold: true })
+          put(line, EDGE + from, at + BODY, BODY)
+        } }))
+        gap = 20
       } else if (block.kind === 'sign') {
         out.push({ h: 50, before: 0, keep: false, draw(at) {
           const w = (inner - GAP * (block.labels.length - 1)) / block.labels.length

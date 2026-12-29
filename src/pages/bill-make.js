@@ -6,6 +6,7 @@ import { readShare } from '../parts/bill-words.js'
 import { APP } from '../parts/app.js'
 import { clientOf, nameOf } from '../parts/crm-read.js'
 import { timesOf } from '../parts/paper-copy.js'
+import { paperCopy } from '../parts/pay.js'
 import { beenWords, dayWords, spanWords } from '../parts/time-days.js'
 import { entryView } from '../parts/time-report.js'
 import { amount, hours } from '../parts/time-words.js'
@@ -187,7 +188,7 @@ export const pickedSeries = (ctx, now) => (now.series && now.series.id !== 'new'
 export const HANDS = [{ id: 'pdf', label: 'PDF' }, { id: 'print', label: 'On paper' }]
 /** What was given out is saved or printed. → the words that say so */
 export function handOver(ctx, version, how, who) {
-  const copy = ctx.store.value(version, 'copy')
+  const copy = paperCopy(ctx.store, version)
   if (how === 'print') setTimeout(function later() {
     printOnce(ctx, copy) // once the window is gone
   }, 0)

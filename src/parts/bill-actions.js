@@ -7,7 +7,7 @@ import { hoursDetail } from './bill-words.js'
 import { clientOf, contactFor, numbered, timesOf, titleOfPaper } from './paper-copy.js'
 import { LAYOUT } from './paper-layout.js'
 import { acceptedOf, answeredCopy, isExtra, partsBilled } from './extra-read.js'
-import { mayHaveCome } from './mail-read.js'
+import { leftByMail, mayHaveCome } from './mail-read.js'
 import { givenOut, isBack, linesOf, missingIn } from './paper-read.js'
 import { paperDay, paperMoney } from './paper-words.js'
 import { secondsOf } from './time-count.js'
@@ -197,7 +197,7 @@ export function whyNotBack(store, versionId, came = (rec) => mayHaveCome(store, 
   const doc = store.get(store.value(version, 'document') || '-')
   if (!doc) return 'its draft is not there any more'
   const mails = store.list('message', { where: { version: versionId } })
-  if (store.value(version, 'handed') || !mails.some((rec) => store.value(rec, 'kind') === 'paper')) return 'it was given to them without an email'
+  if (!leftByMail(store, version)) return 'it was given to them without an email'
   if (mails.some((rec) => came(rec))) return 'its email may have come'
   if (mails.some((rec) => !['cancelled', 'failed'].includes(store.value(rec, 'state')))) return 'its email still waits'
   if (store.list('payment', { where: { document: doc.id } }).length > 0) return 'something was paid for it'

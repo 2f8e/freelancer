@@ -50,6 +50,8 @@ export function mailOf(store, versionId) {
   const all = mailsOf(store, { version: versionId }).filter((rec) => store.value(rec, 'kind') === 'paper')
   return all.find((rec) => store.value(rec, 'state') === 'sent') || all.find((rec) => store.value(rec, 'state') !== 'cancelled') || all[0] || null
 }
+/** Whether a version was given out by email, in one step with it (they have one stamp then), and in no other way since. One that was saved or printed first is with them already. */
+export const leftByMail = (store, version) => !store.value(version, 'handed') && store.list('message', { where: { version: version.id } }).some((rec) => store.value(rec, 'kind') === 'paper' && rec.c === version.c)
 /** When somebody was last reminded of an invoice by email, in milliseconds, or null. */
 export const mailedReminder = (store, docId) => store.list('message', { where: { document: docId } }).filter((rec) => store.value(rec, 'kind') === 'reminder' && store.value(rec, 'state') === 'sent').reduce((last, rec) => Math.max(last || 0, Date.parse(store.value(rec, 'doneAt') || store.value(rec, 'at')) || 0) || null, null)
 

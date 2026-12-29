@@ -1,4 +1,5 @@
 // Papers in lists: the quotes under Sales, and the specs or quotes of one project as a step of it.
+import { paperCopy } from '../parts/pay.js'
 import { restorePaper } from '../parts/paper-actions.js'
 import { clientOf } from '../parts/paper-copy.js'
 import { isBack, orphanVersions, papersIn, standOf, worthOf } from '../parts/paper-read.js'
@@ -58,7 +59,7 @@ export function paperRow(ctx, doc) {
 /** What somebody has, as a window: it can be read, saved and printed also when the paper itself is gone. */
 export function openCopy(ctx, version) {
   const { store } = ctx
-  const copy = store.value(version, 'copy')
+  const copy = paperCopy(store, version)
   openFields(ctx, version.id, {
     test: 'sent-copy', title: copy.paper.title + (copy.serial ? ' ' + copy.serial : ', version ' + store.value(version, 'number')),
     fields: [...(isBack(store, version) ? [{ el: h('p', { class: 'fl-dim', test: 'sent-back' }, 'Taken back, never sent. Its number is not used again.'), paint() {} }] : []), { el: h('div', { class: 'fl-sheets', test: 'sent-sheets' }, drawSheets(copy)), paint() {} }],

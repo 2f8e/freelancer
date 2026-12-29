@@ -101,6 +101,8 @@ function start({ cancelled = true, mail = true } = {}) {
   }
   const own = start({ mail: false })
   t.ok(whyNotBack(own.store, own.version) !== '', 'nor when it was given out without an email: then they were handed it')
+  cancelMail(own.store, keepMail(own.store, own.version, LETTER, ONE))
+  t.ok(whyNotBack(own.store, own.version) !== '', 'and an email that came later, and was cancelled, does not change that')
 }
 
 // ---- an email that may have come, and what became of it later ----

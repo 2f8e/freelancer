@@ -7,6 +7,7 @@ import { arrivedMail, handedOver, keepMail, putMail } from '../parts/mail-action
 import { mailOf, mailsOf, OLD_MS, readEmails } from '../parts/mail-read.js'
 import { mailField, mailFor, mailValues } from '../parts/mail-words.js'
 import { giveOut } from '../parts/paper-actions.js'
+import { openOn, paperCopy, unplaced } from '../parts/pay.js'
 import { businessName, clientOf, contactFor, KIND, numbered, saysOf, toWhom } from '../parts/paper-copy.js'
 import { isBack, mayStillGo, standOf } from '../parts/paper-read.js'
 import { dayOf } from '../parts/time-count.js'
@@ -20,6 +21,8 @@ import { emailSmart, many, markOf } from './common.js'
 import { mailMark } from './mail-marks.js'
 import { openCopy } from './paper-list.js'
 import { drawSheets, fileName, savePdf } from './paper-out.js'
+import { connectPay } from './pay-out.js'
+import { linkOnPaper, payPart } from './pay.js'
 import { todayOf } from './time-common.js'
 
 const NO_COPY = { type: 'text', mode: 'email', read: readEmails, show: (text) => text }
@@ -47,7 +50,7 @@ function attached(copy, when) {
 /**
  * The window. `spec`: { test, title, kind (of the paper, or 'reminder'), copy() as it would be or is, hows: the ways beside email, told(how, now), final(how)
  * the words of the button, extra: fields asked for in every way, was: an email to begin with, other(how, now) does it without email, make(now, mail) writes
- * version and email down and gives the email's id, ready(now) what is kept before the ten seconds, same() }
+ * version and email down and gives the email's id, pay: for an invoice, what payPart (pay.js) wants to know, ready(now) what is kept before the ten seconds, same() }
  */
 function openSend(ctx, spec) {
   const { store } = ctx
@@ -56,12 +59,15 @@ function openSend(ctx, spec) {
   const copy = spec.copy()
   const { contact, client, address } = spec.who
   const open = spec.kind === 'reminder' ? spec.open : null
-  const words = mailFor(spec.kind, store.value(store.get('ws'), mailField(spec.kind)), mailValues(copy, { business: businessName(store), open }))
+  let sheet = null
+  const pay = spec.pay ? payPart(ctx, { currency: copy.currency, ...spec.pay, was: spec.was, close: () => sheet.close() }) : null
+  const words = mailFor(spec.kind, store.value(store.get('ws'), mailField(spec.kind)), mailValues(copy, { business: businessName(store), open, pay: !!pay && pay.on }))
+  if (pay && pay.there) words.text = pay.text({ pay: true }, words.text)
   const was = spec.was || { to: address, cc: null, ...words }
   const byMail = (now) => now.how === 'email' && !!service
   const whose = contact || client
   const short = (to) => (to.length > 20 ? to.slice(0, 15) + '\u2026' : to) // the whole of it stands in the field, and the button has to fit a phone
-  openForm(ctx, {
+  sheet = openForm(ctx, {
     test: spec.test, title: spec.title,
     submit: (now) => (now.how !== 'email' ? spec.final(now.how) : service ? 'Send' + (now.to ? ' to ' + short(now.to) : '') : 'Connect email\u2026'),
     fields: [
@@ -72,19 +78,20 @@ function openSend(ctx, spec) {
       ...(whose ? [{ id: 'keep', label: 'Keep this address for ' + nameOf(store, whose), kind: 'check', value: !address, when: (now) => byMail(now) && !!now.to && now.to !== address }] : []),
       { id: 'subject', label: 'Subject', value: was.subject, required: 'Say what it is about.', when: byMail },
       { id: 'text', label: 'What you write', kind: 'long', value: was.text, required: 'Write a word or two.', when: (now) => byMail(now) || now.how === 'copy' },
+      ...(pay ? pay.fields(byMail) : []),
       ...(spec.more || []),
       attached(spec.copy, byMail),
       { id: 'cc', label: 'Copy to', kind: 'smart', value: was.cc, more: true, when: byMail, ...NO_COPY },
     ],
     // What was sent stands in the file afterwards. Without one, only this browser would know
-    told: (now) => [spec.told(now.how, now, !!service), byMail(now) && !/^(linked|error)$/.test(ctx.planfile.file.status.state) && 'This page is not connected to its file yet. Connect it, so that the file knows what was sent.'].filter(Boolean).join(' '),
+    told: (now) => [spec.told(now.how, now, !!service), pay && pay.told(now, byMail(now)), byMail(now) && !/^(linked|error)$/.test(ctx.planfile.file.status.state) && 'This page is not connected to its file yet. Connect it, so that the file knows what was sent.'].filter(Boolean).join(' '),
     async run(now) {
       if (now.how === 'email' && !service) return void later(() => connectEmail(ctx))
       if (now.how !== 'email') return spec.other(now)
       if (now.keep && whose) store.tx('Edit email address', (t) => t.update(whose.id, { email: now.to }))
       if (spec.ready) spec.ready(now)
       const name = (contact || client) && nameOf(store, contact || client)
-      const letter = { kind: spec.kind === 'reminder' ? 'reminder' : 'paper', toName: name || null, to: now.to, cc: now.cc, subject: now.subject, text: now.text }
+      const letter = { kind: spec.kind === 'reminder' ? 'reminder' : 'paper', toName: name || null, to: now.to, cc: now.cc, subject: now.subject, text: pay ? pay.text(now, now.text) : now.text, pay: !!pay && pay.on && now.pay === true }
       const before = spec.same ? spec.same() : ''
       mail.begin({ to: name || now.to, about: spec.about, same: () => (spec.same ? spec.same() : '') === before, make: () => spec.make(now, letter) })
     },
@@ -111,6 +118,10 @@ export function sendPaper(ctx, id) {
   const guess = bill ? serialAfter(seriesFor(store, mySeries(ctx)), day) : null
   const noPay = kind === 'invoice' && !store.value(store.get('ws'), 'howToPay')
   const how = () => ({ today: todayOf(ctx), now: ctx.now() })
+  const draftSum = () => {
+    const { totals, paid } = billCopy(store, doc(), { today: todayOf(ctx) })
+    return totals.total - paid
+  }
   const keepPay = (now) => {
     if (now.howToPay) store.tx('Edit how to pay', (t) => t.update('ws', { howToPay: now.howToPay }))
   }
@@ -128,15 +139,18 @@ export function sendPaper(ctx, id) {
   openSend(ctx, {
     test: bill ? 'issue' : 'give', title: 'Send it to ' + who, kind, about: id, who: peopleOf(store, doc()),
     copy: () => billCopy(store, doc(), { today: todayOf(ctx), number, serial: guess }),
+    pay: kind === 'invoice' ? { cents: draftSum(), paper: true } : null,
     hows: [...HANDS, { id: 'none', label: 'They have it' }],
     final: () => (bill || number === 1 ? 'Make it final' : 'Make version ' + number + ' final'),
     told: (way, now, service) => [bill && 'Number ' + serial(now), way === 'email' ? service && TEN : bill ? 'It stays as it is from then on.' : 'What they get is kept as it is now, whatever you change later.'].filter(Boolean).join('. '),
     extra: [...(noPay ? [{ id: 'howToPay', label: 'How do they pay you?', kind: 'long', placeholder: 'Bank and account number, or who a check is made out to' }] : []), ...(bill ? seriesFields(ctx) : [])],
-    other(now) {
+    async other(now) {
       keepPay(now)
-      const version = store.get(make(now))
+      const id = make(now)
+      const without = now.pay && now.how !== 'none' ? await linkOnPaper(ctx, id) : ''
+      const version = store.get(id)
       const given = store.value(version, 'serial')
-      ctx.layers.toast(handOver(ctx, version, now.how, who) || (given ? KIND[kind] + ' ' + given + ' is final.' : KIND[kind] + ' for ' + who + ': version ' + number + ' is kept.'), { key: 'paper' })
+      ctx.layers.toast((handOver(ctx, version, now.how, who) || (given ? KIND[kind] + ' ' + given + ' is final.' : KIND[kind] + ' for ' + who + ': version ' + number + ' is kept.')) + without, { key: 'paper' })
     },
     ready: keepPay,
     same: () => (doc() ? saysOf(billCopy(store, doc(), { today: todayOf(ctx) })) + standOf(store, doc(), todayOf(ctx)).versions.length : 'gone'),
@@ -151,7 +165,7 @@ export function sendPaper(ctx, id) {
 export function sendVersion(ctx, versionId, mailId = null) {
   const { store } = ctx
   const version = store.get(versionId)
-  const copy = store.value(version, 'copy')
+  const copy = paperCopy(store, version)
   const doc = store.get(store.value(version, 'document') || '-') || null
   const old = mailId ? store.get(mailId) : null
   const who = copy.to.contact || copy.to.name || 'your client'
@@ -159,7 +173,8 @@ export function sendVersion(ctx, versionId, mailId = null) {
   openSend(ctx, {
     test: 'resend', title: 'Send ' + (copy.serial || KIND[store.value(version, 'kind')].toLowerCase()) + ' to ' + who, kind: reminder ? 'reminder' : store.value(version, 'kind'), about: doc ? doc.id : null, open: null,
     who: peopleOf(store, doc, copy), copy: () => copy, extra: [],
-    was: old && { to: store.value(old, 'to'), cc: store.value(old, 'cc'), subject: store.value(old, 'subject'), text: store.value(old, 'text') },
+    was: old && { to: store.value(old, 'to'), cc: store.value(old, 'cc'), subject: store.value(old, 'subject'), text: store.value(old, 'text'), pay: store.value(old, 'pay') },
+    pay: store.value(version, 'kind') === 'invoice' ? { cents: openOn(store, version), version } : null,
     hows: HANDS, final: (way) => (way === 'print' ? 'Print' : 'Save as PDF'),
     told: (way, now, service) => (way !== 'email' ? 'It is what they have, or should have: nothing about it changes.' : service ? TEN : ''),
     other(now) {
@@ -180,15 +195,16 @@ export function remindOf(ctx, docId) {
   const { store } = ctx
   const one = invoiceOf(store, docId)
   if (!one) return
-  const copy = store.value(one.last, 'copy')
+  const copy = paperCopy(store, one.last)
   openSend(ctx, {
     test: 'remind', title: 'Remind ' + (one.to || 'them') + ' of ' + one.serial, kind: 'reminder', about: docId, open: one.open, who: peopleOf(store, one.doc, copy), copy: () => copy, extra: [],
+    pay: { cents: openOn(store, one.last), version: one.last },
     hows: [{ id: 'copy', label: 'Copy the text' }], final: () => 'Copy it',
     more: [{ id: 'pdf', label: 'Save the invoice as a PDF as well, to attach it', kind: 'check', value: true, when: (now) => now.how === 'copy' }],
     told: (way, now, service) => (way === 'copy' ? 'Copy it into an email of your own. That they were reminded is noted.' : service ? TEN : ''),
     async other(now) {
       try {
-        await window.navigator.clipboard.writeText(now.text || '')
+        await window.navigator.clipboard.writeText(unplaced(now.text) || '')
       } catch (err) {
         throw new Error('the browser does not allow copying. Select the text and press Ctrl+C.')
       }
@@ -230,6 +246,14 @@ export function mailNext(ctx, rec) {
   }
   if (!mayStillGo(store, rec)) return { text: 'The email to ' + to + ' does not go out: this invoice was taken back.', tone: 'plain', actions: [cancel] }
   if (!mail.mine(rec)) return { text: 'The email to ' + to + ' waits on ' + other + '. It goes out when the app is open there. If you send it from here, ' + other + ' could still send it as well.', tone: 'warn', actions: mail.ready() ? [{ ...again('Send from here instead', 'mail-here') }, cancel] : [cancel] }
+  const lack = mail.linkless(rec)
+  if (lack) {
+    const none = !ctx.hooks.pay.ready()
+    return { text: 'Not sent to ' + to + ' yet, since there is no link to pay online: ' + lack.why + '.' + (lack.refused || none ? '' : ' It is tried again by itself, while the app is open.'), tone: 'warn', actions: [
+      none ? { label: 'Connect Stripe\u2026', test: 'mail-pay-connect', run: () => connectPay(ctx) } : { ...again('Try again', 'mail-again') },
+      { label: 'Send it without', test: 'mail-without', quiet: true, run: () => ctx.act('Send email', () => mail.without(rec.id)) }, cancel,
+    ] }
+  }
   const old = ctx.now() - Date.parse(v('at')) >= OLD_MS
   if (mail.over()) return { text: 'Not sent to ' + to + ' yet: ' + (mail.why(rec) || 'your sign-in has ended') + '. ' + (old ? 'Sign in again first.' : 'Sign in again, and it goes out.'), tone: 'warn', actions: [connect, cancel] }
   const why = mail.why(rec)

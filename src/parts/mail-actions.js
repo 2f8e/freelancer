@@ -2,6 +2,7 @@
 import { PlanfileError } from '../core/errors.js'
 import { attemptOf } from './mail-read.js'
 import { isBack } from './paper-read.js'
+import { placed, unplaced } from './pay.js'
 
 const refuse = (message) => new PlanfileError('E_VALIDATION', message)
 const iso = (now) => new Date(now).toISOString()
@@ -24,11 +25,17 @@ export function putMail(t, store, versionId, mail, { device, now }) {
   const projects = Array.from(new Set((copy.items || []).map((one) => one.project).filter(Boolean)))
   return t.create('message', {
     kind: mail.kind || 'paper', version: versionId, document: store.value(version, 'document'), customer: store.value(version, 'customer'), project: store.value(version, 'project') || (projects.length === 1 && store.get(projects[0]) ? projects[0] : null),
-    toName: mail.toName || null, to: mail.to, cc: mail.cc || null, subject: mail.subject || null, text: mail.text || null, state: 'waiting', device: device.id, deviceName: device.name, at: iso(now), attempt: 1,
+    toName: mail.toName || null, to: mail.to, cc: mail.cc || null, subject: mail.subject || null, text: mail.text || null, state: 'waiting', device: device.id, deviceName: device.name, at: iso(now), attempt: 1, pay: mail.pay === true,
   })
 }
 export const keepMail = (store, versionId, mail, how) => store.tx('Write email', (t) => putMail(t, store, versionId, mail, how), { final: true })
 
+/** The address where it can be paid takes its place in the text; without one the email leaves without a word of it. `old`: the
+ * address of an earlier try. */
+export function linkMail(store, id, link, old = null) {
+  const text = store.value(live(store, id), 'text')
+  change(store, link ? 'Payment link' : 'Email without a payment link', id, link ? { text: placed(text, link, old) } : { text: unplaced(text, old), pay: false })
+}
 /** It is about to go out. From here on it counts as sent or not known, until an answer is there. */
 export const beginMail = (store, id, now) => change(store, 'Send email', id, { tried: attemptOf(store, live(store, id)), triedAt: iso(now), doubt: store.value(live(store, id), 'doubt') || attemptOf(store, live(store, id)) })
 /** What became of it. `said`: { state: 'sent' | 'failed' | 'unsure', service, answer, at } */
@@ -45,7 +52,7 @@ export function askAgain(store, id, { device, now, mail = null }) {
   const rec = live(store, id)
   if (store.value(rec, 'state') === 'sent') throw refuse('it was sent already')
   standing(store, store.get(store.value(rec, 'version') || '-'))
-  change(store, 'Send email again', id, { ...(mail ? { to: mail.to, toName: mail.toName || null, cc: mail.cc || null, subject: mail.subject || null, text: mail.text || null } : {}), state: 'waiting', attempt: attemptOf(store, rec) + 1, device: device.id, deviceName: device.name, at: iso(now), answer: null })
+  change(store, 'Send email again', id, { ...(mail ? { to: mail.to, toName: mail.toName || null, cc: mail.cc || null, subject: mail.subject || null, text: mail.text || null, pay: mail.pay === true } : {}), state: 'waiting', attempt: attemptOf(store, rec) + 1, device: device.id, deviceName: device.name, at: iso(now), answer: null })
 }
 export const cancelMail = (store, id) => change(store, 'Cancel email', live(store, id).id, { state: 'cancelled' })
 /** They said that it came. */

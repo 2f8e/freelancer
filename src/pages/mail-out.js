@@ -9,10 +9,11 @@
 //   - without an answer nobody knows, and only a person can have it sent again
 // ctx.hooks.mail is what the pages use: see mountMail.
 import { APP } from '../parts/app.js'
-import { askAgain, beginMail, cancelMail, settleMail } from '../parts/mail-actions.js'
-import { attemptOf, goesByItself, mailState, mailsOf, mayHaveCome } from '../parts/mail-read.js'
+import { askAgain, beginMail, cancelMail, linkMail, settleMail } from '../parts/mail-actions.js'
+import { attemptOf, goesByItself, leftByMail, mailState, mailsOf, mayHaveCome } from '../parts/mail-read.js'
 import { businessName } from '../parts/paper-copy.js'
 import { mayStillGo } from '../parts/paper-read.js'
+import { hasPlace, paperCopy } from '../parts/pay.js'
 import { button, h } from '../shell/dom.js'
 import { browserStorage } from '../shell/state.js'
 import { mySeries } from './bill-make.js'
@@ -62,6 +63,8 @@ function browserName() {
  *   why(rec)                  why it still waits, in words, or ''
  *   over()                    whether the sign-in to the service has ended, so that nothing goes out before somebody signs in again
  *   came(rec)                 whether it may have reached them, as the file and this browser know it
+ *   linkless(rec)             whether it waits for a payment link, and may go without one: { why, refused } or null
+ *   without(id)               let it go without one
  *   mine(rec)                 whether it is this browser that sends it
  *   begin({ to, make, same, done })  send something in ten seconds. make() then writes the version and the email down and gives the
  *                             id of the email. same(): false when what was shown is not what is there any more
@@ -77,6 +80,7 @@ export function mountMail(ctx) {
   const live = new Set() // what this page is sending now
   const pressed = new Set() // what somebody wants to go out now, however old it is
   const reasons = new Map() // why the last try brought nothing
+  const linkless = new Map() // emails that have no payment link yet, and why
   let over = false // the sign-in has ended: asking every minute would not bring it back
   let pending = null
   let timer = 0
@@ -127,11 +131,32 @@ export function mountMail(ctx) {
     const version = store.get(store.value(rec, 'version') || '-')
     if (!version) throw new Error('what it is to bring along is not there any more')
     const v = (field) => store.value(rec, field) || ''
-    return { fromName: businessName(store), replyTo: store.value(store.get('ws'), 'email') || '', toName: v('toName'), to: v('to'), cc: v('cc').split(', ').filter(Boolean), subject: v('subject'), text: v('text'), files: [pdfFile(store.value(version, 'copy'), store.value(version, 'at'))] }
+    return { fromName: businessName(store), replyTo: store.value(store.get('ws'), 'email') || '', toName: v('toName'), to: v('to'), cc: v('cc').split(', ').filter(Boolean), subject: v('subject'), text: v('text'), files: [pdfFile(paperCopy(store, version), store.value(version, 'at'))] }
+  }
+  /** Its payment link comes first: into the text, and onto the paper when nobody has that yet. → whether it can go */
+  async function linked(rec) {
+    const version = store.get(store.value(rec, 'version') || '-')
+    if (!store.value(rec, 'pay') || !version) return true
+    const old = store.value(version, 'payLink')
+    const paper = leftByMail(store, version) && !mailsOf(store, { version: version.id }).some((one) => ctx.hooks.mail.came(one))
+    const got = await ctx.hooks.pay.make(version.id, { paper, again: pressed.has(rec.id) })
+    const now = store.get(rec.id)
+    if (!now) return false
+    if (!got.link && !got.none) {
+      linkless.set(rec.id, got)
+      if (got.refused) pressed.delete(rec.id) // only a press asks again
+      return false
+    }
+    linkless.delete(rec.id)
+    const text = store.value(now, 'text') || ''
+    const stale = old && old !== got.link && text.includes(old) ? old : null
+    if (got.none || hasPlace(text) || stale) linkMail(store, rec.id, got.link || null, stale)
+    return true
   }
   async function send(id) {
+    if (!store.get(id) || !wanted(store.get(id)) || !(await linked(store.get(id)))) return // another tab was faster, or Stripe has no link for it
     const rec = store.get(id)
-    if (!rec || !wanted(rec)) return // another tab was faster
+    if (!rec || !wanted(rec)) return
     const n = attemptOf(store, rec)
     let letter
     try {
@@ -166,6 +191,7 @@ export function mountMail(ctx) {
     note(id, { n, at: ctx.now(), said: all })
     pressed.delete(id)
     reasons.delete(id)
+    linkless.delete(id)
     const rec = store.get(id)
     if (!rec) return
     settleMail(store, id, all)
@@ -264,6 +290,12 @@ export function mountMail(ctx) {
 
   ctx.hooks.mail = {
     ready: () => services.of('Email'), device, stateOf, mine, begin, takeBack,
+    linkless: (rec) => (store.value(rec, 'pay') && linkless.get(rec.id)) || null,
+    without(id) {
+      linkless.delete(id)
+      linkMail(store, id, null)
+      ctx.hooks.mail.again(id)
+    },
     over: () => over && !!services.of('Email'),
     came: (rec) => mayHaveCome(store, rec) || inDoubt(noteOf(rec.id)),
     pending: () => pending && { to: pending.to, about: pending.about, left: Math.max(1, Math.ceil((pending.until - ctx.now()) / 1000)) },

@@ -1,4 +1,4 @@
-// Brevo, Mailgun, Gmail and Outlook (src/services/): what each is asked, and what is made of its answers. SMTP2GO is in mail.test.mjs.
+// Brevo, Mailgun, Gmail, Outlook and Stripe (src/services/): what each is asked, and what is made of its answers. SMTP2GO is in mail.test.mjs.
 // The network is played, with the answers their pages describe. None of them was tried with an account (docs/app/DESIGN.md, section 7).
 import { execFileSync } from 'node:child_process'
 import { suite } from '../../lib/assert.mjs'
@@ -168,6 +168,46 @@ for (const one of SIGN) {
   asked.length = 0
   const big = await services.run('Email', 'send', { ...LETTER, files: [{ ...LETTER.files[0], base64: 'A'.repeat(4.2 * 1024 * 1024) }] })
   t.eq([only(big), /3 MB/.test(big.why), asked.length], ['refused', true, 0], 'outlook: a paper that is too large is refused before anything leaves')
+}
+
+// ---- Stripe ----
+{
+  const KEY = 'rk_live_0123456789abcdef'
+  let answer = () => ({ status: 200, body: { object: 'list', data: [] } })
+  const { services, asked } = door((one) => answer(one))
+  const connect = (key = KEY) => services.connect('stripe', { key })
+  t.ok(/can do everything/.test((await connect('sk_live_1')).why) && /begins with/.test((await connect('pk_live_1')).why) && asked.length === 0, 'Stripe: a key that can do everything is refused before it leaves this page')
+  answer = () => ({ status: 401, body: { error: { type: 'invalid_request_error', message: 'Invalid API Key provided: rk_live_*cdef' } } })
+  t.ok(/does not know this key/.test((await connect()).why), 'Stripe: a key it does not know')
+  answer = ({ url }) => (url.includes('sessions') ? { status: 403, body: { error: { message: 'no' } } } : { status: 200, body: { data: [] } })
+  t.ok(/Checkout Sessions/.test((await connect()).why), 'Stripe: a permission that is missing is named')
+  answer = () => ({ status: 200, body: { data: [] } })
+  asked.length = 0
+  t.eq([(await connect()).ok, asked.map((one) => one.method), asked[0].headers.Authorization], [true, ['GET', 'GET'], 'Bearer ' + KEY], 'Stripe: both permissions are looked at, and nothing is changed')
+  const WHAT = { key: 'k1', cents: 480000, currency: 'USD', name: 'Invoice 2027-A001: Shop', invoice: '2027-A001', version: 'vs_1' }
+  answer = () => ({ status: 200, body: { id: 'plink_1', url: 'https://buy.stripe.com/abc', active: true } })
+  asked.length = 0
+  t.eq(await services.run('Payments', 'link', WHAT), { id: 'plink_1', url: 'https://buy.stripe.com/abc', ok: true, service: 'Stripe' }, 'Stripe: a link')
+  t.eq([asked.length, asked[0].url, asked[0].headers['Idempotency-Key'], asked[0].body['line_items[0][price_data][unit_amount]'], asked[0].body['line_items[0][price_data][currency]'], asked[0].body['restrictions[completed_sessions][limit]'], asked[0].body['metadata[version]']], [1, 'https://api.stripe.com/v1/payment_links', 'k1', '480000', 'usd', '1', 'vs_1'], 'Stripe: for this amount, to be paid once')
+  await services.run('Payments', 'link', { ...WHAT, cents: 500000, currency: 'JPY' })
+  t.eq(asked[1].body['line_items[0][price_data][unit_amount]'], '5000', 'Stripe: 5,000 yen are 5000 there, and not 500000')
+  await services.run('Payments', 'link', { ...WHAT, cents: 500000, currency: 'UGX' })
+  t.eq(asked[2].body['line_items[0][price_data][unit_amount]'], '500000', 'Stripe: shillings of Uganda are counted in hundredths all the same')
+  for (const [cents, currency] of [[500050, 'JPY'], [50, 'ISK'], [1000, 'KWD']]) t.eq([only(await services.run('Payments', 'link', { ...WHAT, cents, currency })), asked.length], ['refused', 3], 'Stripe: ' + cents + ' ' + currency + ' is refused before it is asked')
+  answer = () => ({ status: 400, body: { error: { message: 'The amount is below the minimum for ' + KEY } } })
+  t.eq((await services.run('Payments', 'link', WHAT)).why, 'The amount is below the minimum for \u2022\u2022\u2022', 'Stripe: refused in its words, without the key')
+  for (const [name, body] of [['no answer', null], ['an address that is none', { status: 200, body: { id: 'x', url: 'javascript:1' } }]]) {
+    answer = () => body
+    t.eq(only(await services.run('Payments', 'link', WHAT)), 'unknown', 'Stripe: ' + name)
+  }
+  const at = Math.floor(new Date(2027, 0, 25, 12).getTime() / 1000)
+  answer = () => ({ status: 200, body: { data: [{ id: 'cs_1', payment_status: 'paid', amount_total: 480000, currency: 'usd', created: at }, { id: 'cs_2', payment_status: 'unpaid', amount_total: 480000, currency: 'usd', created: at }, { id: 'cs_3', payment_status: 'paid', amount_total: 5000, currency: 'jpy', created: at }] } })
+  t.eq((await services.run('Payments', 'paid', { id: 'plink_1' })).paid, [{ id: 'cs_1', cents: 480000, currency: 'USD', day: '2027-01-25' }, { id: 'cs_3', cents: 500000, currency: 'JPY', day: '2027-01-25' }], 'Stripe: only what is paid counts, in our cents')
+  t.ok(asked.at(-1).method === 'GET' && asked.at(-1).url.endsWith('payment_link=plink_1'), 'Stripe: asked for one link')
+  answer = () => null
+  t.eq(only(await services.run('Payments', 'paid', { id: 'plink_1' })), 'down', 'Stripe: not reached is not "nothing was paid"')
+  answer = () => ({ status: 200, body: { id: 'plink_1', active: false } })
+  t.eq([only(await services.run('Payments', 'off', { id: 'plink_1' })), asked.at(-1).body.active], ['ok', 'false'], 'Stripe: switched off')
 }
 
 // ---- a whole email, read by another program ----

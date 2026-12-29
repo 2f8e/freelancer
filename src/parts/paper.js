@@ -49,12 +49,12 @@ export const PAPER = Object.freeze({
     // with commas. device: the browser that sends it, and nobody else, with its name. attempt: how often somebody asked for it to be
     // sent. tried, triedAt: the last of these that was begun: after that nobody knows whether it arrived until state says so (mail-read.js).
     // service, answer: who took it, and what they said. doubt: the first try after which it may have come, 0 when all were refused.
-    // It belongs to nothing, as a version
+    // pay: it leaves with a link to pay online, which takes the place of [link] in the text. It belongs to nothing, as a version
     message: {
       prefix: 'ms', parent: null, ordered: false,
       fields: {
         kind: oneOf(['paper', 'reminder'], 'paper'), version: ref('version'), document: ref('document'), customer: ref('customer'), project: ref('project'), toName: str, to: str, cc: str, subject: str, text,
-        state: oneOf(['waiting', 'sent', 'failed', 'unsure', 'cancelled'], 'waiting'), device: str, deviceName: str, at: instant, attempt: int, tried: int, triedAt: instant, doubt: int, doneAt: instant, service: str, answer: text,
+        state: oneOf(['waiting', 'sent', 'failed', 'unsure', 'cancelled'], 'waiting'), device: str, deviceName: str, at: instant, attempt: int, tried: int, triedAt: instant, doubt: int, doneAt: instant, service: str, answer: text, pay: bool,
       },
     },
     // Money that came in for an invoice, or went back: then it is below zero. origin: as with an expense. It belongs to nothing, as a version
@@ -84,10 +84,12 @@ export const PAPER = Object.freeze({
     template: { prefix: 'tp', parent: null, ordered: false, fields: { kind: oneOf(['spec', 'quote'], 'quote'), name: str, billing: oneOf(['fixed', 'hourly'], 'fixed'), lines: json } },
     // serial: the number of an invoice or a credit note. number: which one of its document. layout: the one it is drawn with (paper-layout.js). copy: all that stands on it
     // (paper-copy.js). handed: when it was given to them without an email. back: when an invoice that never left was taken back (paper-read.js, takenBack).
+    // payLink: where it can be paid online (pay.js), payId: what the service calls that, payCents: for how much, payOff: since when it is switched off,
+    // payWas: the ids of those before it. payOn: the link that stands on the paper they have.
     // It belongs to nothing, so it stays when its document, project or client is deleted
     version: {
       prefix: 'vs', parent: null, ordered: false,
-      fields: { document: ref('document'), kind: oneOf(['spec', 'quote', 'invoice', 'credit'], 'spec'), number: int, at: instant, title: str, serial: str, customer: ref('customer'), project: ref('project'), layout: int, copy: json, handed: instant, back: instant },
+      fields: { document: ref('document'), kind: oneOf(['spec', 'quote', 'invoice', 'credit'], 'spec'), number: int, at: instant, title: str, serial: str, customer: ref('customer'), project: ref('project'), layout: int, copy: json, handed: instant, back: instant, payOn: str, payLink: str, payId: str, payCents: int, payOff: instant, payWas: str },
     },
   },
   contains: { document: [['line', 'document']], expense: [['receipt', 'expense']], project: [['document', 'project']] },
@@ -112,6 +114,6 @@ export const PAPER = Object.freeze({
     minutes: 'length', optional: 'optional mark', number: 'number', layout: 'layout', copy: 'copy',
     payDays: 'days to pay', howToPay: 'how to pay', due: 'last day to pay', corrects: 'invoice it corrects', bills: 'what it bills', times: 'time it bills', untaxed: 'mark for no tax', amount: 'amount', way: 'way it was paid', letter: 'letter', hourly: 'mark for a price per hour', last: 'last number', serial: 'number', payee: 'who was paid', category: 'category', receipt: 'place of the receipt', path: 'place in the folder', size: 'size', origin: 'mark of the line it came from', expense: 'expense it bills', included: 'time a retainer includes', extra: 'mark for extra work', addedPrice: 'what it added to the price', addedBudget: 'time it added', priceBefore: 'price it was added to', lines: 'what stands on it', first: 'first day', every: 'how often it comes', covers: 'which time it is for', through: 'last one dealt with', skipped: 'those left out', takes: 'line it takes back', replaces: 'invoice it replaces',
     mailSpec: 'words of an email with a spec', mailQuote: 'words of an email with a quote', mailInvoice: 'words of an email with an invoice', mailCredit: 'words of an email with a credit note', mailReminder: 'words of a reminder',
-    toName: 'who gets it', to: 'address', cc: 'copies', subject: 'subject', deviceName: 'device that sends it', attempt: 'number of tries', doneAt: 'when it was sent', service: 'mail service'
+    toName: 'who gets it', to: 'address', cc: 'copies', subject: 'subject', deviceName: 'device that sends it', attempt: 'number of tries', doneAt: 'when it was sent', service: 'mail service', pay: 'mark for a link to pay', payLink: 'payment link', payCents: 'amount of the payment link'
   },
 })

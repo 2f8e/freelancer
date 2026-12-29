@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.32
+
+Not released yet.
+
+- **Clients can pay an invoice online,** with Stripe. Connect it once, and an invoice leaves with a link of its own: in the email, on the PDF and on paper. It takes one payment, of exactly what is open. When they pay, the app enters it by itself while it is open.
+- **"Pay online" on the page of an invoice:** make a link for one that is out already, copy it, ask Stripe now, or switch it off. A check that comes in, or a credit note, switches the link off by itself. A reminder brings the link along.
+- When Stripe cannot make a link, the email waits and says why, and you can send it without. Stripe keeps a fee of each payment; the app does not know it, so enter it as an expense.
+- This is new and was built from Stripe's documentation. Send yourself a small invoice first, and pay it.
+- "Take it back" is no longer offered for an invoice that was saved as a PDF or printed when it was made final, and whose email was cancelled later: they may have it.
+
 ## 2026.12.31
 
 Not released yet.

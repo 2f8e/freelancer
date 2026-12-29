@@ -14,6 +14,7 @@ import { correctIt, creditPart, enterPayment, openPayment } from './bill-make.js
 import { figures } from './bill-list.js'
 import { remindOf, sendPaper } from './mail.js'
 import { openCopy } from './paper-list.js'
+import { payCard } from './pay.js'
 import { projectHome } from './projects.js'
 import { count, currencyOf, todayOf } from './time-common.js'
 
@@ -67,6 +68,7 @@ export function mountBill(ctx, docId) {
   const cash = (cents) => amount(cents, (one() && one().currency) || currencyOf(ctx))
   const sums = figures('bill-money')
   const pay = button('Enter a payment', { class: 'pf-btn', test: 'bill-pay-more', icon: 'plus', onclick: () => enterPayment(ctx, docId) })
+  const online = payCard(ctx, docId)
   const changed = notice('bill-changed')
   const payments = createList(ctx, {
     test: 'bill-payments',
@@ -83,12 +85,13 @@ export function mountBill(ctx, docId) {
   const correct = button('Correct\u2026', { class: 'pf-btn', test: 'bill-correct', icon: 'pen', onclick: () => correctIt(ctx, docId) })
   const part = button('Credit a part\u2026', { class: 'pf-btn', test: 'bill-credit', onclick: () => creditPart(ctx, docId) })
   const wrong = h('section', { class: 'pf-card', test: 'bill-wrong' }, h('h2', null, 'Is something wrong with it?'), h('p', { class: 'fl-dim' }, 'What they have stays as it is. \u201cCorrect\u201d takes it back with a credit note and begins a new draft with the same lines. For a discount, credit a part of it.'), h('div', { class: 'pf-fs-actions fl-end' }, correct, part))
-  return { el: h('div', { class: 'pf-stack' }, changed.el, h('div', { class: 'pf-card pf-stack' }, sums.el, h('div', { class: 'fl-adds' }, pay)), payments.el, wrong), paint() {
+  return { el: h('div', { class: 'pf-stack' }, changed.el, h('div', { class: 'pf-card pf-stack' }, sums.el, h('div', { class: 'fl-adds' }, pay)), online.el, payments.el, wrong), paint() {
     const now = one()
     if (!now) return
     sums.paint([['Billed', cash(now.billed)], ...(now.credited ? [['Credited', cash(-now.credited)]] : []), ['Paid', cash(now.paid)], [now.open < 0 ? 'Too much' : 'Open', cash(Math.abs(now.open)), now.open !== 0]])
     pay.hidden = ctx.frozen() || now.open <= 0
     payments.paint()
+    online.paint()
     wrong.hidden = ctx.frozen() || now.standing.length === 0
     correct.hidden = now.notes.length > 0 && now.standing.length === 1
     part.hidden = now.standing.length !== 1 || (creditLeft(store, now.last.id) || 0) <= 0
