@@ -1,36 +1,14 @@
-// The leads of "Sales", and the projects of "Work": open ones, and what is finished or lost.
-import { reopenProject, startWork } from '../parts/crm-actions.js'
-import { lastTouch, nameOf, nextFollowUp, projectsIn, stateOf } from '../parts/crm-read.js'
+// The projects of "Work": open ones, and what is finished or lost. The leads are in leads.js.
+import { reopenProject } from '../parts/crm-actions.js'
+import { nameOf, projectsIn, stateOf } from '../parts/crm-read.js'
 import { listPage } from '../shell/listpage.js'
-import { leadRow, stateMarkOf, workRow } from './common.js'
+import { stateMarkOf, workRow } from './common.js'
 import { csvButton } from './export.js'
 import { newTimer } from './time-make.js'
 import { billingWords, spentWords } from './time-work.js'
-import { loseIt, newFollowUp, newLead, newProject } from './make.js'
+import { newProject } from './make.js'
 
 const byName = (store) => (a, b) => nameOf(store, a).toLowerCase().localeCompare(nameOf(store, b).toLowerCase())
-const begin = (ctx, id) => ctx.act('Start work', () => {
-  startWork(ctx.store, id)
-  ctx.sayUndo('It is an open project now', 'project')
-})
-
-export function mountLeads(ctx) {
-  const { store } = ctx
-  const row = (rec) => ({
-    ...leadRow(ctx, rec),
-    act: nextFollowUp(store, { type: 'project', id: rec.id }) ? null : { label: 'Plan next step', run: () => newFollowUp(ctx, { type: 'project', id: rec.id }) },
-    menu: () => [{ label: 'Start work', icon: 'check', test: 'lead-start', run: () => begin(ctx, rec.id) }, { label: 'Plan a follow-up', icon: 'calendar', test: 'lead-follow', run: () => newFollowUp(ctx, { type: 'project', id: rec.id }) }, { label: 'Lost\u2026', icon: 'x', test: 'lead-lost', run: () => loseIt(ctx, rec.id) }],
-  })
-  return listPage(ctx, {
-    test: 'leads', title: 'Leads',
-    lead: () => 'Longest without contact first.',
-    action: { label: 'New lead', icon: 'plus', test: 'leads-new', run: () => newLead(ctx) },
-    others: [csvButton(ctx, 'leads-csv', 'projects', { name: 'Leads' })],
-    read: () => ({ groups: [{ id: 'all', rows: projectsIn(store, 'lead').map((rec) => ({ rec, last: lastTouch(store, rec) })).sort((a, b) => (a.last < b.last ? -1 : a.last > b.last ? 1 : 0)).map(({ rec }) => row(rec)) }] }),
-    empty: () => ({ title: 'No leads', text: 'Somebody asked about work? Write down who and what, and when to get back to them.', actions: [{ label: 'New lead', test: 'leads-first', icon: 'plus', run: () => newLead(ctx) }] }),
-  })
-}
-
 /** A lead belongs to Sales, whatever became of it to Work. */
 export const projectHome = (ctx, id) => (ctx && ctx.store.get(id) && stateOf(ctx.store, ctx.store.get(id)) === 'lead' ? 'sales' : 'work')
 

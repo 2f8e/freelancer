@@ -549,6 +549,12 @@ The first interface worked, and felt "like it's from when Trello was born": ever
 - **The top bar** has Search, whether the file is saved, Undo, Redo, Colours and New. **The running timer** has a bar of its own at the bottom, on a phone joined with the five buttons. "1 not sent" stands there too.
 - What a phone shows first is what waits, then the picture of it.
 
+### Sales, as it is built
+
+- **Leads** (`src/pages/leads.js`, figures in `src/parts/sales-read.js`): figures; "Who is waiting to hear from you", a dot for each by days of silence, quiet from 7 days; "Where work comes from"; the table. A word is a note, a call, a paper that went out or an email that was sent. An expected amount is written "~$900", one of a quote without the sign. On a phone the list stands before the drawings.
+- **Quotes** (`src/pages/paper-list.js`): in groups, those that wait longest first, until somebody sorts or picks a state. The heading "Answer" holds the days without one, or the day it came. After 7 days, or past the last day, a row offers "Plan a follow-up" unless one is planned.
+- **The page where a paper is written:** names, details, headings and texts look as on the paper, and show themselves as fields when they are pointed at or held by the keyboard; prices and times always look like fields. The total stays at the bottom of the window and the preview beside it. What an hour comes to is said only when every item that counts has a price and a time, and never on the paper.
+
 ### New kinds of drawing
 
 | Piece | What it is | Where it belongs |

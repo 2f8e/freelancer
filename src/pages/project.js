@@ -19,6 +19,7 @@ import { openReport } from './export.js'
 import { mountPeople } from './people.js'
 import { mountProjectBoards } from './boards.js'
 import { billStep, mountProjectBills } from './bill-list.js'
+import { sourceButton } from './sources.js'
 import { billIt, enterPayment } from './bill-make.js'
 import { mountPapers, stepState } from './paper-list.js'
 import { acceptIt, declineIt, quoteFor, specFor } from './paper-make.js'
@@ -68,7 +69,7 @@ export function mountProject(ctx, at) {
       recordField(ctx, { id, field: 'asked', label: 'What they asked for', long: true, test: 'project-asked', placeholder: 'In their words' }),
       pair(
         recordField(ctx, { id, field: 'expected', label: 'What it could be worth', test: 'project-expected', ...moneySmart(ctx) }),
-        recordField(ctx, { id, field: 'source', label: 'Where they came from', test: 'project-source', placeholder: 'Referral, website\u2026' }),
+        sourceButton(ctx, at.id, 'project-source'),
       ),
       seldom(),
     )

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.12
+
+Not released yet.
+
+- **Leads** shows how long it is since anybody spoke with each of them, what they could be worth, what quotes are out, how many were accepted this year and how long a yes takes. Below stands every lead with its next step.
+- **Where work comes from:** choose it for a client or a lead ("Referral", "Website" or your own words), and Leads shows what each source brought in.
+- **Quotes are a table:** when each went out, for how many days it has had no answer, and what it is worth. Search it, sort it by any heading, or show only those that wait.
+- **Writing a quote or a spec** looks like the paper itself. The total and the preview stay in sight while you write, and a quote with prices and times says what an hour of your time comes to. Only you see that.
+
 ## 2026.12.11
 
 Not released yet.

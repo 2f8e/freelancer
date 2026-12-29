@@ -148,7 +148,7 @@ export function mountPaperEdit(ctx, docId) {
   const due = recordField(ctx, { id, field: 'due', label: 'Due', what: 'last day to pay', test: 'paper-due', ...daySmart(ctx) })
   const tax = recordField(ctx, { id, field: 'taxRate', label: 'Tax', what: 'tax rate', test: 'paper-tax', ...rateSmart })
   const day = recordField(ctx, { id, field: 'day', label: 'Date', what: 'date', test: 'paper-day', ...daySmart(ctx) })
-  const head = h('div', { class: 'pf-card pf-stack' }, kind !== 'credit' && people.el, quote && seg, h('div', { class: 'pf-pair' }, day.el, quote && until.el, kind === 'invoice' && due.el, priced && tax.el))
+  const head = h('div', { class: 'pf-card pf-stack fl-edit-head' }, kind !== 'credit' && people.el, h('div', { class: 'pf-pair' }, day.el, quote && until.el, kind === 'invoice' && due.el, quote && seg, priced && tax.el))
 
   // ---- its blocks ----
   let rows = createRows(store)
@@ -157,6 +157,8 @@ export function mountPaperEdit(ctx, docId) {
   const list = h('ol', { class: 'fl-lines', test: 'lines' })
   const settle = keepPlace(ctx, list, '.fl-line')
   const total = h('div', { class: 'fl-lines-total', test: 'paper-total' })
+  const earns = h('div', { class: 'fl-dim', test: 'paper-earns' }) // what an hour of it comes to, for whoever writes it
+  const sumBox = h('div', { class: 'fl-lines-sums' }, total, earns)
   function add(role) {
     ctx.act('Add ' + role, () => {
       const made = addLine(store, docId, role)
@@ -175,7 +177,7 @@ export function mountPaperEdit(ctx, docId) {
     rest.hidden = works.length === 0 || ctx.frozen()
     restWords.textContent = 'Add what is not billed: ' + amount(works.reduce((sum, one) => sum + one.sum, 0), currencyOf(ctx))
   }
-  const el = h('div', { class: 'pf-stack fl-edit' }, head, h('div', { class: 'pf-card pf-stack' }, list, total, adds, h('div', { class: 'fl-adds' }, rest)))
+  const el = h('div', { class: 'pf-stack fl-edit' }, head, h('div', { class: 'pf-card pf-stack fl-edit-body' }, list, adds, h('div', { class: 'fl-adds' }, rest), sumBox))
 
   function paint() {
     const rec = doc()
@@ -207,6 +209,12 @@ export function mountPaperEdit(ctx, docId) {
     const said = [priced && items.some((one) => one.sum !== null) && 'Total ' + amount(sums.total, currencyOf(ctx)) + (sums.tax ? ', with ' + amount(sums.tax, currencyOf(ctx)) + ' tax' : ''), sums.minutes > 0 && paperHours(sums.minutes) + (priced ? '' : ' for you')].filter(Boolean)
     total.hidden = said.length === 0
     total.textContent = said.join(' \u00b7 ')
+    // only when every item that counts has both its price and its time: else the hour would look better than it is
+    const firm = items.filter((one) => !one.optional)
+    const known = quote && !hourly && sums.minutes > 0 && firm.every((one) => one.sum !== null && one.minutes)
+    earns.hidden = !known
+    earns.textContent = known ? 'That is ' + amount(Math.round(sums.net * 60 / sums.minutes), currencyOf(ctx)) + ' for an hour of your time. Only you see this.' : ''
+    sumBox.hidden = total.hidden
     adds.hidden = ctx.frozen()
     settle()
   }

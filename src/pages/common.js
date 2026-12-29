@@ -4,7 +4,7 @@ import { clientOf, contactOf, contactsOf, isFollowUp, lastTouch, nameOf, nextFol
 import { owed } from '../parts/bill-read.js'
 import { readDays, readEmail } from '../parts/crm-words.js'
 import { colourOf } from '../parts/time-colour.js'
-import { agoWords, dayWords, dueWords, readDue } from '../parts/time-days.js'
+import { agoWords, dayWords, dueWords, readDue, shortDay } from '../parts/time-days.js'
 import { amount } from '../parts/time-words.js'
 import { dayPick } from '../shell/calendar.js'
 import { initials } from '../shell/pieces.js'
@@ -24,6 +24,12 @@ export const emailSmart = { type: 'text', mode: 'email', read: readEmail, show: 
 export const daysSmart = { mode: 'numeric', read: readDays, show: (n) => count(n, 'day', 'days') }
 
 // ---- words ----
+
+/** A day in a column of a table: "Nov 26", and with its year when that is another. */
+export const dateWords = (day, today) => shortDay(day) + (day.slice(0, 4) === today.slice(0, 4) ? '' : ', ' + day.slice(0, 4))
+const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine']
+/** A number at the start of a sentence. */
+export const many = (n) => NUMBERS[n] || String(n)
 
 const STATES = { lead: { word: 'Lead', tone: 'info' }, open: { word: 'Open', tone: 'good' }, done: { word: 'Finished', tone: 'plain' }, lost: { word: 'Lost', tone: 'plain' } }
 export const stateMarkOf = (store, project) => STATES[stateOf(store, project)]

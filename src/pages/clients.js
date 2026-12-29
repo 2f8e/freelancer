@@ -11,6 +11,7 @@ import { newInvoice } from './bill-make.js'
 import { count, moneySmart, todayOf } from './time-common.js'
 import { csvButton } from './export.js'
 import { finishFollowUp, mountFeed, openContact } from './feed.js'
+import { sourceButton } from './sources.js'
 import { deleteClient, newClient, newContact, newFollowUp, newLead, newProject } from './make.js'
 
 const putAway = (ctx, id, away) => ctx.act(away ? 'Put client away' : 'Bring client back', () => {
@@ -81,7 +82,7 @@ export function mountClient(ctx, at) {
     const field = (name, label, more = {}) => recordField(ctx, { id, field: name, label, test: 'client-' + name.toLowerCase(), ...more })
     const pairs = [
       [field('email', 'Email', emailSmart), field('phone', 'Phone', { type: 'tel' })],
-      [field('website', 'Website'), field('source', 'Where they came from')],
+      [field('website', 'Website'), sourceButton(ctx, at.id, 'client-source')],
       [field('rate', 'Usual rate per hour', moneySmart(ctx)), field('payDays', 'Days to pay an invoice', daysSmart)],
     ]
     const [address, notes] = [field('address', 'Address', { long: true }), field('notes', 'Notes', { long: true })]

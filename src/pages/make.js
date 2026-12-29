@@ -6,6 +6,7 @@ import { dayWords } from '../parts/time-days.js'
 import { openForm, openMessage } from '../shell/forms.js'
 import { aboutLine, daySmart, emailSmart } from './common.js'
 import { budgetSmart, count, moneySmart, todayOf } from './time-common.js'
+import { saidOf, sourceField } from './sources.js'
 
 /** The client a new thing is for: the one on show, or that of the project on show. */
 function clientAbout(ctx, about) {
@@ -29,9 +30,9 @@ export function newLead(ctx, about) {
       { id: 'person', label: 'Contact person', more: true, when: (now) => !!now.client },
       { id: 'asked', label: 'What they asked for', kind: 'long', more: true },
       { id: 'expected', label: 'What it could be worth', kind: 'smart', more: true, ...moneySmart(ctx) },
-      { id: 'source', label: 'Where they came from', placeholder: 'Referral, website\u2026', more: true },
+      sourceField(ctx),
     ],
-    run: (values) => 'project/' + addLead(ctx.store, values),
+    run: (values) => 'project/' + addLead(ctx.store, { ...values, source: saidOf(values.source) }),
   })
 }
 
@@ -60,9 +61,9 @@ export function newClient(ctx) {
       { id: 'phone', label: 'Phone', type: 'tel' },
       { id: 'address', label: 'Address', kind: 'long', more: true },
       { id: 'website', label: 'Website', more: true },
-      { id: 'source', label: 'Where they came from', placeholder: 'Referral, website\u2026', more: true },
+      sourceField(ctx),
     ],
-    run: (values) => 'customer/' + addClient(ctx.store, values),
+    run: (values) => 'customer/' + addClient(ctx.store, { ...values, source: saidOf(values.source) }),
   })
 }
 

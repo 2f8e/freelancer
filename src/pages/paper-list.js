@@ -2,17 +2,20 @@
 import { restorePaper } from '../parts/paper-actions.js'
 import { clientOf } from '../parts/paper-copy.js'
 import { orphanVersions, papersIn, standOf, worthOf } from '../parts/paper-read.js'
-import { nameOf } from '../parts/crm-read.js'
-import { beenWords, dayWords } from '../parts/time-days.js'
+import { nameOf, nextFollowUp } from '../parts/crm-read.js'
+import { quotesOf, QUIET } from '../parts/sales-read.js'
+import { beenWords, dayWords, daysBetween } from '../parts/time-days.js'
 import { amount } from '../parts/time-words.js'
 import { openFields } from '../shell/forms.js'
 import { createList, listPage } from '../shell/listpage.js'
+import { cashOf } from './bill-make.js'
+import { dateWords, many, markOf } from './common.js'
 import { csvButton } from './export.js'
 import { unsentMark } from './mail-marks.js'
 import { newFollowUp } from './make.js'
 import { drawSheets, printOnce, savePdf } from './paper-out.js'
 import { acceptIt, declineIt, newQuote, quoteFor, specFor } from './paper-make.js'
-import { currencyOf, todayOf } from './time-common.js'
+import { count, currencyOf, todayOf } from './time-common.js'
 import { button, h } from '../shell/dom.js'
 
 /** Where a paper stands, in a word on a colour. */
@@ -47,7 +50,7 @@ export function paperRow(ctx, doc) {
     state: unsentMark(ctx, stand.last) || paperState(kind, stand),
     amount: kind === 'quote' ? worthWords(ctx, worthOf(store, doc, stand)) : '',
     path: 'document/' + doc.id,
-    stand,
+    stand, project,
     ...(kind === 'quote' && waits ? { menu: () => [{ label: 'Accepted', icon: 'check', test: 'quote-accept', run: () => acceptIt(ctx, doc.id) }, { label: 'Declined', icon: 'x', test: 'quote-decline', run: () => declineIt(ctx, doc.id) }, project && { label: 'Plan a follow-up', icon: 'calendar', test: 'quote-follow', run: () => newFollowUp(ctx, { type: 'project', id: project.id }) }] } : {}),
   }
 }
@@ -72,7 +75,7 @@ function lostRow(ctx, version) {
     ctx.sayUndo('The paper is back', 'paper')
   })
   return {
-    id: version.id, title: copy.paper.subject || copy.paper.title, line: copy.to.name, facts: ['version ' + store.value(version, 'number')], amount: copy.items.some((one) => one.sum !== null) ? amount(copy.totals.total, copy.currency) : '', state: { word: 'Deleted', tone: 'plain' }, done: true,
+    id: version.id, title: copy.paper.subject || copy.paper.title, line: [copy.to.name, 'version ' + store.value(version, 'number')].filter(Boolean).join(' \u00b7 '), mark: markOf(ctx, null, copy.paper.subject || copy.paper.title), cells: { out: dateWords(copy.day, todayOf(ctx)) }, by: { out: copy.day, amount: copy.items.some((one) => one.sum !== null) ? copy.totals.total : null }, amount: copy.items.some((one) => one.sum !== null) ? amount(copy.totals.total, copy.currency) : '', state: { word: 'Deleted', tone: 'plain' }, done: true,
     open: () => openCopy(ctx, version),
     act: doc ? { label: 'Bring it back', run: back } : null,
   }
@@ -82,22 +85,68 @@ const sumOf = (ctx, rows) => {
   const all = rows.map((row) => worthOf(ctx.store, ctx.store.get(row.id), row.stand)).filter(Boolean)
   return all.length > 1 && new Set(all.map((one) => one.currency || currencyOf(ctx))).size === 1 ? amount(all.reduce((sum, one) => sum + one.total, 0), all[0].currency || currencyOf(ctx)) : ''
 }
+/** A quote as a line of the table: when it went out, and what came back or for how long nothing has. */
+function quoteRow(ctx, doc) {
+  const { store } = ctx
+  const today = todayOf(ctx)
+  const row = paperRow(ctx, doc)
+  const { stand, project } = row
+  const [waits, answered] = [['out', 'late'].includes(stand.now), ['accepted', 'declined'].includes(stand.now)]
+  const day = answered && store.value(doc, 'answerDay')
+  const out = stand.last && store.value(stand.last, 'copy').day
+  const old = waits && (stand.now === 'late' || stand.waiting >= QUIET)
+  const next = waits && project && nextFollowUp(store, { type: 'project', id: project.id })
+  const worth = worthOf(store, doc, stand)
+  return {
+    ...row, facts: [], mark: markOf(ctx, project, project ? undefined : row.title),
+    line: [row.line, stand.versions.length > 1 && 'version ' + stand.versions.length, stand.changed && 'changed since'].filter(Boolean).join(' \u00b7 '),
+    cells: {
+      out: out ? dateWords(out, today) : '',
+      answer: waits ? { text: stand.waiting ? 'waiting ' + count(stand.waiting, 'day', 'days') : 'since today', tone: old ? 'warn' : 'plain' } : day ? dateWords(day, today) : '',
+      until: waits ? dateWords(stand.until, today) : '',
+    },
+    // those that wait longest, then those that were answered, the last answer first
+    by: { out: out || null, until: (waits && stand.until) || null, answer: waits ? stand.waiting : day ? -1 - Math.max(0, daysBetween(day, today)) : null, amount: worth ? worth.total : null },
+    act: old && project && !next ? { label: 'Plan a follow-up', run: () => newFollowUp(ctx, { type: 'project', id: project.id }) } : null,
+  }
+}
+function quotesLead(ctx, rows) {
+  const { out } = quotesOf(ctx.store, todayOf(ctx))
+  if (!out.n) return rows.length ? 'Nobody has a quote to answer.' : ''
+  const longest = Math.max(...rows.filter((row) => ['out', 'late'].includes(row.stand.now)).map((row) => row.stand.waiting))
+  const late = !out.old ? '' : out.old === 1 ? (out.n === 1 ? ' It' : ' One') + ' has had no answer for ' + count(longest, 'day', 'days') + '.' : ' ' + many(out.old) + ' have had no answer for too long, the oldest for ' + count(longest, 'day', 'days') + '.'
+  return many(out.n) + (out.n === 1 ? ' is' : ' are') + ' out' + (out.cents ? ', worth ' + cashOf(ctx)(out.cents) : '') + '.' + late
+}
+const GROUPS = [['out', 'Waiting for an answer', 'late', 'out'], ['draft', 'Not given out yet', 'draft'], ['accepted', 'Accepted', 'accepted'], ['declined', 'Declined', 'declined']]
+const NONE = { out: 'No quote waits for an answer', draft: 'Every quote was given out', accepted: 'No quote was accepted yet', declined: 'No quote was declined' }
+
 export function mountQuotes(ctx) {
   const { store } = ctx
+  const all = () => store.list('document').filter((doc) => store.value(doc, 'kind') === 'quote').sort((a, b) => (a.c < b.c ? 1 : -1)).map((doc) => quoteRow(ctx, doc))
+  let rows = []
   return listPage(ctx, {
     test: 'quotes', title: 'Quotes',
+    lead: () => quotesLead(ctx, rows),
     action: { label: 'New quote', icon: 'plus', test: 'quotes-new', run: () => newQuote(ctx) },
     others: [csvButton(ctx, 'quotes-csv', 'quotes')],
-    read() {
-      const rows = store.list('document').filter((doc) => store.value(doc, 'kind') === 'quote').sort((a, b) => (a.c < b.c ? 1 : -1)).map((doc) => paperRow(ctx, doc))
-      const group = (id, title, ...states) => {
+    search: 'Search quotes',
+    filters: [{ id: 'which', label: 'Which', usual: 'all', options: [{ id: 'all', label: 'All' }, { id: 'out', label: 'Waiting' }, { id: 'draft', label: 'Not given out' }, { id: 'accepted', label: 'Accepted' }, { id: 'declined', label: 'Declined' }] }],
+    columns: [{ id: 'title', label: 'Quote' }, { id: 'state', label: 'State' }, { id: 'out', label: 'Given out', wide: true, down: true }, { id: 'answer', label: 'Answer', down: true }, { id: 'until', label: 'Valid until', wide: true }, { id: 'amount', label: 'Amount', down: true }],
+    read({ which }) {
+      rows = all()
+      const lost = Array.from(new Map(orphanVersions(store, 'quote').map((one) => [store.value(one, 'document') || one.id, one])).values()).map((one) => lostRow(ctx, one)) // the newest of each paper
+      const parts = GROUPS.map(([id, title, ...states]) => {
         const mine = rows.filter((row) => states.includes(row.stand.now))
-        return { id, title, sum: sumOf(ctx, mine), rows: mine }
+        return { id, title, sum: sumOf(ctx, mine), rows: id === 'out' ? mine.sort((a, b) => b.stand.waiting - a.stand.waiting) : mine }
+      })
+      const picked = parts.find((one) => one.id === which)
+      return {
+        groups: picked ? [{ ...picked, title: '', sum: '' }] : [...parts, { id: 'lost', title: 'Deleted, but somebody has them', rows: lost }],
+        counts: { which: { all: rows.length + lost.length, ...Object.fromEntries(parts.map((one) => [one.id, one.rows.length])) } },
+        foot: picked && picked.sum ? 'Together ' + picked.sum : '',
       }
-      const lost = new Map(orphanVersions(store, 'quote').map((one) => [store.value(one, 'document') || one.id, one])) // the newest of each paper
-      return { groups: [group('out', 'Waiting for an answer', 'late', 'out'), group('draft', 'Not given out yet', 'draft'), group('accepted', 'Accepted', 'accepted'), group('declined', 'Declined', 'declined'), { id: 'lost', title: 'Deleted, but somebody has them', rows: [...lost.values()].map((one) => lostRow(ctx, one)) }] }
     },
-    empty: () => ({ title: 'No quotes yet', text: 'Say what somebody gets and what it costs. An accepted quote becomes the project, with its tasks and its budget.', actions: [{ label: 'New quote', test: 'quotes-first', icon: 'plus', run: () => newQuote(ctx) }] }),
+    empty: ({ which }) => (rows.length ? { title: NONE[which] || 'No quotes' } : { title: 'No quotes yet', text: 'Say what somebody gets and what it costs. An accepted quote becomes the project, with its tasks and its budget.', actions: [{ label: 'New quote', test: 'quotes-first', icon: 'plus', run: () => newQuote(ctx) }] }),
   })
 }
 /** How many quotes somebody should look after. */
