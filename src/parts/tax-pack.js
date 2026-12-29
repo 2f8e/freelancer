@@ -44,8 +44,8 @@ export function tablesOf(store, now) {
   ]
 }
 
-/** The page that lies on top. `gone`: receipts whose file could not be put in; `others`: sums in another currency, in words. */
-export function readMe(now, { business, currency, day, papers, receipts, gone, others = [] }) {
+/** The page that lies on top. `gone`: receipts whose file could not be put in; `others`: sums in another currency, in words; `unsent`: numbers of invoices nobody ever got. */
+export function readMe(now, { business, currency, day, papers, receipts, gone, others = [], unsent = [] }) {
   const { year, system, books, report } = now
   const money = (cents) => plainMoney(cents) + ' ' + currency
   return [
@@ -56,6 +56,7 @@ export function readMe(now, { business, currency, day, papers, receipts, gone, o
     now.payments.length && '- Tax payments.csv: what was paid ahead', report && now.contractors.length && '- Contractors.csv: who was paid ' + money(report.cents) + ' or more (' + report.words + ')',
     papers && '- Invoices: ' + papers + ' of them as PDF, those of the year and those paid in it', receipts && '- Receipts: ' + receipts + ', as Expenses.csv names them', '',
     'Good to know', ...system.notes(year).map((one) => '- ' + one), ...others.map((one) => '- ' + one + ' came in as well and is in none of the sums.'),
+    ...(unsent.length ? ['- Numbers of invoices that were taken back before anybody got them: ' + unsent.join(', ')] : []),
     ...(books.undated ? ['- Payments or expenses without a day, which are not in here: ' + books.undated] : []),
     ...(now.large.length ? ['- Costs that may belong on line ' + system.large.line + ': ' + now.large.map((one) => (one.text || one.who || one.category).split('\n')[0] + ', ' + money(0 - one.amount)).join('; ')] : []),
     ...(gone.length ? ['', 'Receipts that are not in here, because their files were not found', ...gone.map((one) => '- ' + one)] : []), '',

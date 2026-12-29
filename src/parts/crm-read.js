@@ -1,7 +1,7 @@
 // What the pages read from clients and projects. Pure, and nothing here is stored: it is worked out from the records each
 // time, so it can never contradict them. `now` is handed in.
 import { stampTime } from '../core/clock.js'
-import { standOf, unanswered } from './paper-read.js'
+import { isBack, standOf, unanswered } from './paper-read.js'
 import { dayOf } from './time-count.js'
 
 const has = (x) => x !== null && x !== undefined
@@ -116,7 +116,7 @@ export function tracesOf(store, clientId) {
     projects: projects.length,
     contacts: contactsOf(store, clientId).length,
     sent: store.list('version').filter((rec) => !['invoice', 'credit'].includes(store.value(rec, 'kind')) && (store.value(rec, 'customer') === clientId || ids.has(store.value(rec, 'project')))).length,
-    invoices: store.list('version').filter((rec) => ['invoice', 'credit'].includes(store.value(rec, 'kind')) && store.value(rec, 'customer') === clientId).length,
+    invoices: store.list('version').filter((rec) => ['invoice', 'credit'].includes(store.value(rec, 'kind')) && store.value(rec, 'customer') === clientId && !isBack(store, rec)).length,
     notes: store.list('activity', { where: { customer: clientId } }).length,
     projectNotes: store.list('activity').filter((rec) => ids.has(store.value(rec, 'project'))).length,
     boards: store.list('board').filter((rec) => ids.has(store.value(rec, 'project'))).length,

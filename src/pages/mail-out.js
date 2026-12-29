@@ -10,8 +10,9 @@
 // ctx.hooks.mail is what the pages use: see mountMail.
 import { APP } from '../parts/app.js'
 import { askAgain, beginMail, cancelMail, settleMail } from '../parts/mail-actions.js'
-import { attemptOf, goesByItself, mailState, mailsOf } from '../parts/mail-read.js'
+import { attemptOf, goesByItself, mailState, mailsOf, mayHaveCome } from '../parts/mail-read.js'
 import { businessName } from '../parts/paper-copy.js'
+import { mayStillGo } from '../parts/paper-read.js'
 import { button, h } from '../shell/dom.js'
 import { browserStorage } from '../shell/state.js'
 import { mySeries } from './bill-make.js'
@@ -59,6 +60,8 @@ function browserName() {
  *   device()                  { id, name } of this browser
  *   stateOf(rec)              where an email stands (mail-read.js), as this browser knows it
  *   why(rec)                  why it still waits, in words, or ''
+ *   over()                    whether the sign-in to the service has ended, so that nothing goes out before somebody signs in again
+ *   came(rec)                 whether it may have reached them, as the file and this browser know it
  *   mine(rec)                 whether it is this browser that sends it
  *   begin({ to, make, same, done })  send something in ten seconds. make() then writes the version and the email down and gives the
  *                             id of the email. same(): false when what was shown is not what is there any more
@@ -74,6 +77,7 @@ export function mountMail(ctx) {
   const live = new Set() // what this page is sending now
   const pressed = new Set() // what somebody wants to go out now, however old it is
   const reasons = new Map() // why the last try brought nothing
+  let over = false // the sign-in has ended: asking every minute would not bring it back
   let pending = null
   let timer = 0
   let next = 0
@@ -96,8 +100,13 @@ export function mountMail(ctx) {
     ctx.schedule()
     wake()
   })
+  /** Whether something that this browser began may have come. A later try that was refused, or a cancelling, does not settle an earlier one. */
+  const inDoubt = (one) => !!one && (one.doubt === true || !one.said || ['sent', 'unsure'].includes(one.said.state))
   function remember(id, value) {
     const all = notes.read()
+    const had = all[id]
+    const settled = had && had.n === value.n && !had.doubt && value.said && value.said.state !== 'cancelled'
+    if (inDoubt(had) && !settled) value = { ...value, doubt: true }
     for (const [key, one] of Object.entries(all)) if (!(ctx.now() - one.at < KEEP_MS)) delete all[key]
     notes.write({ ...all, [id]: value })
   }
@@ -106,7 +115,7 @@ export function mountMail(ctx) {
     return live.has(rec.id) && ['waiting', 'going', 'unsure'].includes(state) ? 'going' : state
   }
   const mine = (rec) => store.value(rec, 'device') === device().id
-  const wanted = (rec) => (pressed.has(rec.id) && mine(rec) && mailState(store, rec, ctx.now(), noteOf(rec.id)) === 'waiting') || goesByItself(store, rec, { now: ctx.now(), device: device().id, note: noteOf(rec.id) })
+  const wanted = (rec) => mayStillGo(store, rec) && ((pressed.has(rec.id) && mine(rec) && mailState(store, rec, ctx.now(), noteOf(rec.id)) === 'waiting') || goesByItself(store, rec, { now: ctx.now(), device: device().id, note: noteOf(rec.id) }))
   /** Keep the file. That this fails does not hold an email back: the page says so by itself, and the note is in the browser. */
   const save = () => Promise.race([ctx.planfile.file.saveNow().catch(() => {}), new Promise((resolve) => {
     setTimeout(() => resolve(), 8000)
@@ -150,6 +159,7 @@ export function mountMail(ctx) {
     if (said.refused) return finish(id, n, { state: 'failed', service: said.service, answer: said.why })
     if (said.unknown) return finish(id, n, { state: 'unsure', service: said.service, answer: said.why })
     if (said.down) reasons.set(id, said.why)
+    if (said.down && said.again) over = true
   }
   function finish(id, n, said) {
     const all = { ...said, at: ctx.now() }
@@ -190,8 +200,9 @@ export function mountMail(ctx) {
     clearTimeout(next)
     try {
       catchUp()
-      if (services.of('Email') && window.navigator.onLine !== false) {
+      if (services.of('Email') && !over && window.navigator.onLine !== false) {
         for (const rec of mailsOf(store).filter(wanted).reverse()) {
+          if (over) break
           live.add(rec.id)
           ctx.schedule()
           try {
@@ -209,6 +220,11 @@ export function mountMail(ctx) {
     busy = false
   }
   const wake = () => void work()
+  /** Somebody signed in again, here or in another tab. */
+  const anew = () => {
+    over = false
+    wake()
+  }
 
   // ---- the ten seconds before ----
 
@@ -248,6 +264,8 @@ export function mountMail(ctx) {
 
   ctx.hooks.mail = {
     ready: () => services.of('Email'), device, stateOf, mine, begin, takeBack,
+    over: () => over && !!services.of('Email'),
+    came: (rec) => mayHaveCome(store, rec) || inDoubt(noteOf(rec.id)),
     pending: () => pending && { to: pending.to, about: pending.about, left: Math.max(1, Math.ceil((pending.until - ctx.now()) / 1000)) },
     why: (rec) => (!mine(rec) ? '' : !services.of('Email') ? 'email is not connected in this browser' : window.navigator.onLine === false ? 'there is no connection' : reasons.get(rec.id) || ''),
     cancel(id) {
@@ -262,7 +280,7 @@ export function mountMail(ctx) {
       // One that waits on this browser only has to be let go; everything else counts as asked for anew
       if (mail || stateOf(rec) !== 'waiting' || !mine(rec)) askAgain(store, id, { device: device(), now: ctx.now(), mail })
       pressed.add(id)
-      wake()
+      anew()
     },
   }
 
@@ -296,9 +314,9 @@ export function mountMail(ctx) {
     clearTimeout(soon)
     soon = setTimeout(wake, 500)
   })
-  services.onChange(wake)
+  services.onChange(anew)
   window.addEventListener('online', wake)
-  window.addEventListener('focus', wake)
+  window.addEventListener('focus', anew)
   window.addEventListener('beforeunload', (event) => {
     if (!pending && live.size === 0) return
     event.preventDefault()

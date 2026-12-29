@@ -5,7 +5,7 @@ import { nameOf } from '../parts/crm-read.js'
 import { projectsBilled } from '../parts/round-read.js'
 import { QUIET } from '../parts/sales-read.js'
 import { clientOf as paperFor, KIND, titleOfPaper } from '../parts/paper-copy.js'
-import { worthOf } from '../parts/paper-read.js'
+import { givenOut, takenBack, worthOf } from '../parts/paper-read.js'
 import { dayOf } from '../parts/time-count.js'
 import { agoWords, beenWords, daysBetween } from '../parts/time-days.js'
 import { amount } from '../parts/time-words.js'
@@ -129,6 +129,14 @@ const noteLine = (ctx, note) => {
   const today = todayOf(ctx)
   return { id: note.id, title: copy.to.name || 'No client', line: [ctx.store.value(note, 'serial'), 'for ' + (copy.corrects || {}).serial].filter(Boolean).join(' \u00b7 '), mark: markOf(ctx, null, copy.to.name || 'No client'), cells: { given: dateWords(copy.day, today) }, by: { given: copy.day, state: 8, amount: copy.totals.total }, state: { word: 'Credit note', tone: 'plain' }, amount: amount(copy.totals.total, copy.currency), done: true, open: () => openCopy(ctx, note) }
 }
+/** A number that was used up by an invoice nobody ever got. */
+const unsentLine = (ctx, version) => {
+  const { store } = ctx
+  const copy = store.value(version, 'copy')
+  const who = (copy && copy.to.name) || 'No client'
+  const day = copy ? copy.day : String(store.value(version, 'at') || '').slice(0, 10)
+  return { id: version.id, title: who, line: store.value(version, 'serial'), mark: markOf(ctx, null, who), cells: { given: dateWords(day, todayOf(ctx)) }, by: { given: day, state: 9, amount: null }, state: { word: 'Never sent', tone: 'plain' }, done: true, open: () => (copy ? openCopy(ctx, version) : ctx.layers.toast('The client was erased. Of this invoice only its number is kept.', { key: 'paper' })) }
+}
 /** To the invoices, with one of their buttons pressed: 'all', 'late', 'open', 'bill' or 'paid'. */
 export function showInvoices(ctx, which) {
   ctx.state.set({ 'list:invoices:which': which })
@@ -169,7 +177,7 @@ export function mountInvoices(ctx) {
         const same = new Set(mine.map((one) => one.currency)).size === 1
         return { id, title, sum: mine.length > 1 && same ? amount(mine.reduce((sum, one) => sum + (['late', 'open', 'part'].includes(states[0]) ? one.open : one.billed - one.credited), 0), mine[0].currency) : '', rows: mine.map((one) => billLine(ctx, one)) }
       }
-      const drafts = store.list('document').filter((doc) => ['invoice', 'credit'].includes(store.value(doc, 'kind')) && !store.list('version', { where: { document: doc.id } }).length)
+      const drafts = store.list('document').filter((doc) => ['invoice', 'credit'].includes(store.value(doc, 'kind')) && !givenOut(store, doc.id))
       const works = workByClient(store)
       const year = cameIn(store, today.slice(0, 4) + '-01-01', today.slice(0, 4) + '-12-31')
       const sums = owed(store, today)
@@ -182,6 +190,7 @@ export function mountInvoices(ctx) {
         { id: 'work', in: ['all', 'bill'], title: 'Not billed yet', sum: works.length > 1 ? cashOf(ctx)(works.reduce((sum, one) => sum + one.sum, 0)) : '', rows: works.map((one) => workLine(ctx, one)) },
         { ...group('paid', 'Paid', 'paid'), in: ['all', 'paid'] },
         { ...group('back', 'Taken back', 'back'), in: ['all', 'paid'] },
+        { id: 'unsent', in: ['all'], title: 'Taken back, never sent', rows: takenBack(store).reverse().map((version) => unsentLine(ctx, version)) },
         { id: 'notes', in: ['all', 'paid'], title: 'Credit notes', rows: book.notes.slice().reverse().map((note) => noteLine(ctx, note)) },
       ]
       some = groups.some((one) => one.rows.length)

@@ -4,7 +4,7 @@ import { PlanfileError } from '../core/errors.js'
 import { clientOf, contactFor, copyOf, itemOf, numbered, titleOfPaper } from './paper-copy.js'
 import { LAYOUT } from './paper-layout.js'
 import { acceptedOf, answeredCopy, broughtBy, isExtra, lostRaise } from './extra-read.js'
-import { linesOf, missingIn, standOf, versionsOf } from './paper-read.js'
+import { givenOut, linesOf, missingIn, standOf, versionsOf } from './paper-read.js'
 import { paperMoney } from './paper-words.js'
 import { linesOfTemplate, pricedOf, priceOn, sameName, savedNamed } from './saved-read.js'
 
@@ -160,7 +160,7 @@ export function setWay(store, docId, billing) {
 }
 export function removePaper(store, id) {
   const kind = store.value(live(store, id, 'document'), 'kind')
-  if (numbered(kind) && store.list('version', { where: { document: id } }).length > 0) throw refuse('somebody has it: what is wrong with it is put right with a credit note')
+  if (numbered(kind) && givenOut(store, id)) throw refuse('somebody has it: what is wrong with it is put right with a credit note')
   store.tx('Delete ' + (kind === 'credit' ? 'credit note' : kind), (t) => t.remove(id))
 }
 

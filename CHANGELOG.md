@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.31
+
+Not released yet.
+
+- **Four more ways to send:** Brevo, Mailgun, and your own mailbox at Gmail or Outlook. "Connect email" shows all five to choose from. Gmail and Outlook want an app registered in your name, and the form says how. Microsoft ends the sign-in every 24 hours; emails then wait until you sign in again. These four are new and were built from their documentation: send yourself a quote first.
+- **"Take it back"** for an invoice whose email never went out: it is a draft again, with all its lines. Its number is not used again, and stands in the list as "never sent".
+- When a sign-in has ended, the paper says so and offers "Sign in again".
+
 ## 2026.12.30
 
 Not released yet.

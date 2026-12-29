@@ -90,7 +90,7 @@ Each leaves something that works.
 | 9 | **Sending:** the first mail service, the Send window, all emails under Clients. **Done** | A quote or an invoice arrives with its PDF. Without a connection it waits and then goes out once. A connection cut in the middle never sends twice by itself |
 | 10 | **Export:** papers as PDF, lists and hours as CSV, a project as a document, the data as JSON. **Done** | What goes to somebody else holds what was chosen and nothing more |
 | 11 | **The interface of 2027:** areas with their own dashboards, drawn data, colour themes (DESIGN.md, section 15). Then the release, which the maintainer decides: it fixes the format and the layout of papers for good | Every screen has moved, on a phone, by keyboard, in light and dark, and the tests of what the app does still pass |
-| 12 | **Afterwards:** Brevo and Mailgun, payment links, Gmail and Outlook, bringing in contacts from CSV, taking back an invoice that never left | Each fits into a place that is there already |
+| 12 | **Afterwards:** payment links. Brevo, Mailgun, Gmail, Outlook, contacts from CSV, and taking back an invoice that never left. **Done** but for payment links | Each fits into a place that is there already |
 
 **What the app has to do comes before what it connects to.** (Decided 2026-12-28) A PDF can be mailed by hand, so sending waits until invoices, expenses and boards are there.
 

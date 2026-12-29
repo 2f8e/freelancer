@@ -5,7 +5,7 @@ import { billState, bookOf, moneyOf } from './bill-read.js'
 import { boardName, projectOf, timeByCard } from './board-home.js'
 import { clientOf, contactOf, contactsOf, nameOf, stateOf } from './crm-read.js'
 import { clientOf as paperFor, titleOfPaper, totalsOf } from './paper-copy.js'
-import { itemsOf, standOf } from './paper-read.js'
+import { itemsOf, standOf, takenBack } from './paper-read.js'
 import { receiptWords } from './receipt.js'
 import { csvField, spent } from './time-report.js'
 import { plainMoney } from './time-words.js'
@@ -110,6 +110,7 @@ const BILL_WORDS = { open: 'open', part: 'partly paid', late: 'late', paid: 'pai
 /**
  * What was given out: a row for each number, a credit note below zero. What was paid and what is open stands once for each
  * invoice, on its last number, so every column can be added up. A draft is no invoice and is left out.
+ * An invoice that was taken back before anybody got it has its number and no amount.
  */
 export function invoicesCsv(store, today) {
   const v = (rec, field) => store.value(rec, field)
@@ -118,6 +119,7 @@ export function invoicesCsv(store, today) {
   const list = [
     ...Array.from(book.invoices.values()).flatMap((one) => one.versions.map((version) => row(version, 1, one))),
     ...book.notes.map((version) => row(version, -1, null)),
+    ...takenBack(store).map((version) => ({ version, sign: 1, unsent: true, copy: { ...(v(version, 'copy') || { day: String(v(version, 'at') || '').slice(0, 10), paper: {} }), totals: {} } })),
   ].sort((a, b) => byText(a.copy.day || '', b.copy.day || '') || byText(v(a.version, 'serial') || '', v(b.version, 'serial') || ''))
   return sheet(list, [
     ['number', ({ version }) => text(v(version, 'serial'))],
@@ -126,13 +128,13 @@ export function invoicesCsv(store, today) {
     ['due', ({ copy, sign }) => (sign < 0 ? '' : plain(copy.due))],
     ['client', ({ copy }) => text(copy.to && copy.to.name)],
     ['title', ({ copy }) => text(copy.paper.subject)],
-    ['net', ({ copy, sign }) => cash(sign * (copy.totals.net || 0))],
-    ['tax', ({ copy, sign }) => cash(sign * (copy.totals.tax || 0))],
-    ['total', ({ copy, sign }) => cash(sign * (copy.totals.total || 0))],
+    ['net', ({ copy, sign, unsent }) => (unsent ? '' : cash(sign * (copy.totals.net || 0)))],
+    ['tax', ({ copy, sign, unsent }) => (unsent ? '' : cash(sign * (copy.totals.tax || 0)))],
+    ['total', ({ copy, sign, unsent }) => (unsent ? '' : cash(sign * (copy.totals.total || 0)))],
     ['paid', ({ one }) => (one ? cash(one.paid) : '')],
     ['open', ({ one }) => (one ? cash(one.open) : '')],
     ['currency', ({ copy }) => text(copy.currency)],
-    ['state', ({ version, one, whose }) => (one ? BILL_WORDS[billState(one, today).now] : whose && !whose.standing.includes(version) ? 'taken back' : '')],
+    ['state', ({ version, one, whose, unsent }) => (unsent ? 'never sent' : one ? BILL_WORDS[billState(one, today).now] : whose && !whose.standing.includes(version) ? 'taken back' : '')],
     ['corrects', ({ copy }) => text(copy.corrects && copy.corrects.serial)],
     ['id', ({ version }) => plain(version.id)],
   ])

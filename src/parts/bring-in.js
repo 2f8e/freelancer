@@ -49,9 +49,9 @@ export function readOther(text, now) {
 }
 
 /** Billable time on projects that come along, and that the other file does not know as billed. */
-function workIn(fresh, theirs) {
+export function workIn(fresh, theirs) {
   const projects = new Map(fresh.filter((rec) => rec.type === 'project').map((rec) => [rec.id, rec]))
-  const billed = new Set(theirs.flatMap((rec) => (rec.type === 'line' ? timesOf(rec.times) : rec.type === 'version' && rec.copy && Array.isArray(rec.copy.items) ? rec.copy.items.flatMap((item) => timesOf(item && item.times)) : [])).map(([id]) => id))
+  const billed = new Set(theirs.flatMap((rec) => (rec.type === 'line' ? timesOf(rec.times) : rec.type === 'version' && !rec.back && rec.copy && Array.isArray(rec.copy.items) ? rec.copy.items.flatMap((item) => timesOf(item && item.times)) : [])).map(([id]) => id))
   const open = fresh.filter((rec) => rec.type === 'time' && rec.billable === true && projects.has(rec.project) && !isRunning(rec) && !billed.has(rec.id) && !((dayOfEntry(rec) || '') <= (projects.get(rec.project).settled || '')))
   const seconds = open.reduce((sum, rec) => sum + secondsOf(rec, 0), 0)
   return seconds === 0 ? null : { projects: Array.from(new Set(open.map((rec) => rec.project))), seconds, last: open.map((rec) => dayOfEntry(rec) || '').sort().pop() }

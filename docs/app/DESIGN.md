@@ -214,7 +214,9 @@ All three are a **paper**: a list of blocks with a head, sent to somebody, answe
 - **Sending makes a version:** a complete copy with every name, address, line and total. So does "I will deliver it myself", which gives the final PDF. It is never changed again. Later changes to the client, rate or project do not touch it.
 - **Looking does not send.** A preview, download or print of a draft can be made as often as wanted. It says "Draft" and has no number.
 - **A sent spec or quote can go on being written.** The page says "Version 2, not sent yet". An answer belongs to one version, so it stays clear what was agreed.
-- **An invoice has one version that counts.** What is wrong with it is put right by a credit note and a new invoice, made together with one button. If it demonstrably never left (its email was cancelled), "Take it back" makes it a draft again (later). The list goes on showing its number as "taken back, never sent", and the number is not used again.
+- **An invoice has one version that counts.** What is wrong with it is put right by a credit note and a new invoice, made together with one button.
+- **"Take it back" makes an invoice that never left a draft again.** It is offered when its email was cancelled or refused, and nothing says that they have it another way: no email of it that was sent, or of which nobody knows; no payment, credit note or reminder; not handed over as a PDF or on paper from the window. A PDF saved while looking leaves no trace, so the window says what it cannot know, and the button is the person's word that nobody has it. The version gets the moment it was taken back (`back`) and nothing else of it changes. Every reader then passes it by, so its hours, its price and its expenses are on a draft as before. **The number is used up:** the list, the table and the file for the accountant go on showing it as "taken back, never sent".
+- **What another device did counts more.** If an email of it went out after all, or a credit note was written for it, the invoice counts again as soon as the files come together, whatever `back` says. If the draft went out anew meanwhile, the notice "got the same invoice twice" asks which one to take back. A credit note cannot be taken back this way.
 - **A paper is sent when it has a version,** whatever the draft beside it says. If another device changed the draft meanwhile, a notice shows the difference: put it into a correction, or drop it.
 - **Undo stops there.** Changes made to a paper before it was sent can no longer be undone afterwards; all other work can. **Restoring an older state stops there too:** versions, messages and payments made since stay. (Built with `final` and `lasting`, section 11.) Time and Planfile do not know that versions last: an older state restored **there** takes back the versions made since.
 
@@ -336,7 +338,7 @@ Given when the version is made. A counter that only grows keeps one device from 
 
 ## 7. Sending
 
-Built in 2026.12.8, with SMTP2GO.
+Built in 2026.12.8 with SMTP2GO; Brevo, Mailgun, Gmail and Outlook in 2026.12.31.
 
 1. **Send** opens a window: to, copy, subject, text, the paper as it will look. The text comes from Settings with name, number and amount filled in.
 2. For ten seconds: "Sending to Anna. [Cancel]". That takes the place of asking twice. Nothing is fixed yet: Cancel, or closing the page, leaves the draft as it was, without a number. When the paper changed in these ten seconds, nothing is sent and the app says so.
@@ -345,7 +347,7 @@ Built in 2026.12.8, with SMTP2GO.
 
 | State | Means | Offers |
 | --- | --- | --- |
-| Waiting | No connection, or no service in this browser. The version is made | Send now, Do not send it. The paper is final then and can be sent later, or corrected. "Take it back" (section 6) is not built for this |
+| Waiting | No connection, or no service in this browser. The version is made | Send now, Do not send it. The paper is final then and can be sent later. An invoice can be taken back (section 6) |
 | Sent | Accepted by the service | – |
 | Failed | Refused, with the reason in words | Try again, Change it |
 | **Possibly sent** | The page was closed or the connection broke before an answer came | It arrived, Send it again |
@@ -364,10 +366,20 @@ Built in 2026.12.8, with SMTP2GO.
 | Built | Service | Free, as its own pages said on 2026-12-28 | Why here |
 | --- | --- | --- | --- |
 | 1st | **SMTP2GO** | 1,000 a month, 200 a day, without an end | The key can be limited to sending. It goes into the body: the header for it is not allowed from a page |
-| 2nd | **Brevo** | 300 a day | A line "Sent with Brevo" under each mail |
-| 3rd | **Mailgun** | 100 a day, one domain | |
+| 2nd | **Brevo** | 300 a day | A line "Sent with Brevo" under each mail. It has no key that can only send, so the form advises an account of its own |
+| 3rd | **Mailgun** | 100 a day, one domain | Wants a domain. Its narrowest key can ask nothing, so what is asked first is an email with nothing in it, which it refuses with 400 when the key is good |
+| 4th | **Gmail** | One's own mailbox | A sign-in, for sending only |
+| 5th | **Outlook** | One's own mailbox | A sign-in, for sending only. Up to 3 MB |
 
-Gmail and Outlook need a sign-in, which has to be looked into first. All of them want the sender's address or domain confirmed once.
+The first three want the sender's address or domain confirmed once. Of several that are connected, the one connected last is used, or the one chosen with "Use this one".
+
+**Signing in to Gmail and Outlook.** Both want an app that is registered, and there is no server here that could keep one for everybody, so each person registers their own: about fifteen minutes, once. A page opened from disk has no address to come back to. The browser is sent to one on this computer where nobody listens, and the person pastes the address it shows. It holds a code that is of no use without a word that only this page knows (PKCE).
+
+- **Google** ends the sign-in after seven days as long as the app is in "Testing". The steps say to publish it, and that Google then warns of an app it has not checked.
+- **Microsoft** ends the sign-in of a page after 24 hours, whatever is done. The form says so before somebody begins.
+- **When it has ended, emails wait.** The paper, the list and the strip at the top say so, with "Sign in again". Nobody is asked every minute meanwhile. After signing in they go out by themselves.
+
+**What was tried, and what was not.** All four were built from their documentation (read on 2026-12-29) and are tested against a network that is played. That they accept requests from a page opened from disk was tried with made-up keys. **None of them has sent a real email from here yet.** Open for each: a real one with a PDF. For Mailgun: that the key for sending only is answered with 400, and its host in Europe. For Outlook: that a code is taken from a page opened from disk, whose origin is "null".
 
 **Keys** are kept in the browser only, never in the file. Every page opened from disk in the same browser could read them, so the form asks for the narrowest key the service has, and says so. It also says that address and paper pass through that service.
 
@@ -577,7 +589,7 @@ const answer = await ctx.services.run('Email', 'send', message) // { ok } | { re
 | The same quote accepted twice | One task, and a later change to it is kept |
 | Fields and types Time does not know | Kept through reading, a change, writing and a merge |
 | PDF written by hand | The same words in the same places as on the screen and in print, on Letter and A4; read back by `pdftotext`, drawn by Poppler. **Open:** Acrobat, Preview on a Mac, print from Firefox and Safari |
-| Mail services from a page | Section 7; only whether they accept the request. **Open:** a real mail with an attachment, which keys can be narrowed, signing in to Gmail and Outlook |
+| Mail services from a page | Section 7; only whether they accept the request. **Open:** a real mail with an attachment from each, and a real sign-in to Gmail and Outlook |
 
 **Other risks**
 

@@ -1,7 +1,8 @@
 // SMTP2GO: 1,000 emails a month for free (docs/app/DESIGN.md, section 7). Read on 2026-12-28: developers.smtp2go.com, "Send a
 // standard email", "View permissions" and "Response codes". The key goes into the body, since a page may not send its header.
 // What the pages do not say was asked there with a key that does not exist: such a key is refused with 400 and not 401.
-const str = (x) => (typeof x === 'string' ? x : '')
+import { ADDRESS, named, str } from './letters.js'
+
 /** What they say, without the code for their support at its end. */
 const words = (json) => {
   const data = (json && json.data) || {}
@@ -10,8 +11,6 @@ const words = (json) => {
 }
 const KEY = 'SMTP2GO does not know this key. Copy the whole of it: \u201capi-\u201d and 32 letters and digits.'
 const badKey = (status, said) => status === 401 || /api_key|API User/i.test(said)
-/** A name before an address, as an email writes it. */
-const named = (name, address) => (name ? '"' + name.replace(/[\r\n]+/g, ' ').replace(/(["\\])/g, '\\$1') + '" <' + address + '>' : address)
 
 export const SMTP2GO = {
   id: 'smtp2go',
@@ -33,7 +32,7 @@ export const SMTP2GO = {
   says: (keys) => 'Sends from ' + keys.from,
 
   async check(request, keys) {
-    if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(keys.from)) return { refused: true, field: 'from', why: 'That is not an email address.' }
+    if (!ADDRESS.test(keys.from)) return { refused: true, field: 'from', why: 'That is not an email address.' }
     const { status, json } = await request('/v3/api_keys/permissions', { json: { api_key: keys.key }, harmless: true })
     const said = words(json)
     if (status !== 200 || !json) return { refused: true, field: 'key', why: badKey(status, said) ? KEY : said || 'SMTP2GO did not take this key (' + status + ').' }

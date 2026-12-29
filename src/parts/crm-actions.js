@@ -3,6 +3,7 @@
 import { PlanfileError } from '../core/errors.js'
 import { TYPES } from '../core/registry.js'
 import { isOpenFollowUp } from './crm-read.js'
+import { givenOut, isBack } from './paper-read.js'
 
 const refuse = (message, info) => new PlanfileError('E_VALIDATION', message, info)
 const live = (store, id, type) => {
@@ -126,7 +127,7 @@ export function removeClient(store, id, { projects = false, erase = false } = {}
   const papersOf = (project) => store.list('document', { where: { project } }).flatMap((doc) => [doc, ...store.children(doc.id, 'line')])
   const book = (rec) => rec.kind === 'invoice' || rec.kind === 'credit'
   const sent = store.list('version').filter((rec) => !book(rec) && (rec.customer === id || ids.has(rec.project))) // complete copies, with name and address
-  const drafts = store.list('document', { where: { customer: id } }).filter((doc) => book(doc) && store.list('version', { where: { document: doc.id } }).length === 0)
+  const drafts = store.list('document', { where: { customer: id } }).filter((doc) => book(doc) && !givenOut(store, doc.id))
   const mails = (rec) => rec.customer === id || ids.has(rec.project) // what was written to them by email, with the address
   const gone = [
     ...store.children(id, 'contact'),
@@ -135,7 +136,10 @@ export function removeClient(store, id, { projects = false, erase = false } = {}
     ...(projects ? theirs.concat(theirs.flatMap((rec) => [...store.children(rec.id, 'task'), ...papersOf(rec.id)])) : []),
     ...(erase ? sent.concat(drafts.flatMap((doc) => [doc, ...store.children(doc.id, 'line')])) : []),
   ]
+  // An invoice that was taken back is nobody's: of it only the number stays. One that came after all is an invoice, also without its emails
+  const backs = erase ? store.list('version').filter((rec) => rec.customer === id && store.value(rec, 'back')).map((rec) => [rec.id, isBack(store, rec)]) : []
   store.tx(erase ? 'Erase client' : 'Delete client', (t) => {
+    for (const [one, gone] of backs) t.update(one, gone ? { title: null, customer: null, project: null, document: null, copy: null } : { back: null })
     if (erase) {
       // What was deleted before is still in the file, with all it said: it is brought back, emptied and deleted again.
       const was = (type, fits) => store.list(type, { deleted: true, orphans: true }).filter((rec) => rec.deleted === true && fits(rec))

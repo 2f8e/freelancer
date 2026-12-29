@@ -1,7 +1,7 @@
 // Papers in lists: the quotes under Sales, and the specs or quotes of one project as a step of it.
 import { restorePaper } from '../parts/paper-actions.js'
 import { clientOf } from '../parts/paper-copy.js'
-import { orphanVersions, papersIn, standOf, worthOf } from '../parts/paper-read.js'
+import { isBack, orphanVersions, papersIn, standOf, worthOf } from '../parts/paper-read.js'
 import { nameOf, nextFollowUp, stateOf } from '../parts/crm-read.js'
 import { quotesOf, QUIET } from '../parts/sales-read.js'
 import { beenWords, dayWords, daysBetween, shortDay } from '../parts/time-days.js'
@@ -61,8 +61,8 @@ export function openCopy(ctx, version) {
   const copy = store.value(version, 'copy')
   openFields(ctx, version.id, {
     test: 'sent-copy', title: copy.paper.title + (copy.serial ? ' ' + copy.serial : ', version ' + store.value(version, 'number')),
-    fields: [{ el: h('div', { class: 'fl-sheets', test: 'sent-sheets' }, drawSheets(copy)), paint() {} }],
-    actions: [{ label: 'Save as PDF', icon: 'download', test: 'sent-pdf', always: true, run: () => ctx.act('Save as PDF', () => ctx.layers.toast('\u201c' + savePdf(ctx, copy, store.value(version, 'at')) + '\u201d is among your downloads.')) }, { label: 'Print', icon: 'print', test: 'sent-print', always: true, run: () => printOnce(ctx, copy) }],
+    fields: [...(isBack(store, version) ? [{ el: h('p', { class: 'fl-dim', test: 'sent-back' }, 'Taken back, never sent. Its number is not used again.'), paint() {} }] : []), { el: h('div', { class: 'fl-sheets', test: 'sent-sheets' }, drawSheets(copy)), paint() {} }],
+    actions: isBack(store, version) ? [] : [{ label: 'Save as PDF', icon: 'download', test: 'sent-pdf', always: true, run: () => ctx.act('Save as PDF', () => ctx.layers.toast('\u201c' + savePdf(ctx, copy, store.value(version, 'at')) + '\u201d is among your downloads.')) }, { label: 'Print', icon: 'print', test: 'sent-print', always: true, run: () => printOnce(ctx, copy) }],
   })
 }
 /** What somebody was sent, when the paper itself was deleted. */

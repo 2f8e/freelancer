@@ -1,14 +1,14 @@
 // Emails as somebody uses them (docs/app/DESIGN.md, section 7): the window that sends a paper or hands it over in another way, what
 // became of it, and all of them in a list. How one leaves is the business of mail-out.js.
-import { issue, noteReminder } from '../parts/bill-actions.js'
+import { issue, noteReminder, takeBack, whyNotBack } from '../parts/bill-actions.js'
 import { billCopy, invoiceOf, seriesFor, serialAfter } from '../parts/bill-read.js'
 import { nameOf } from '../parts/crm-read.js'
-import { arrivedMail, keepMail, putMail } from '../parts/mail-actions.js'
+import { arrivedMail, handedOver, keepMail, putMail } from '../parts/mail-actions.js'
 import { mailOf, mailsOf, OLD_MS, readEmails } from '../parts/mail-read.js'
 import { mailField, mailFor, mailValues } from '../parts/mail-words.js'
 import { giveOut } from '../parts/paper-actions.js'
 import { businessName, clientOf, contactFor, KIND, numbered, saysOf, toWhom } from '../parts/paper-copy.js'
-import { standOf } from '../parts/paper-read.js'
+import { isBack, mayStillGo, standOf } from '../parts/paper-read.js'
 import { dayOf } from '../parts/time-count.js'
 import { beenWords } from '../parts/time-days.js'
 import { button, fill, h } from '../shell/dom.js'
@@ -23,8 +23,8 @@ import { drawSheets, fileName, savePdf } from './paper-out.js'
 import { todayOf } from './time-common.js'
 
 const NO_COPY = { type: 'text', mode: 'email', read: readEmails, show: (text) => text }
-/** To the form of the mail service. It is where every way to connect email leads. */
-export const connectEmail = (ctx) => ctx.hooks.openSettings('connections', 'smtp2go')
+/** To the mail services, to choose one, or to the form of the one in use. It is where every way to connect email leads. */
+export const connectEmail = (ctx) => ctx.hooks.openSettings('connections', (ctx.services.of('Email') || { id: 'Email' }).id)
 const later = (run) => setTimeout(function after() {
   run() // once the window is gone
 }, 0)
@@ -66,7 +66,7 @@ function openSend(ctx, spec) {
     submit: (now) => (now.how !== 'email' ? spec.final(now.how) : service ? 'Send' + (now.to ? ' to ' + short(now.to) : '') : 'Connect email\u2026'),
     fields: [
       { id: 'how', label: 'How do they get it?', kind: 'choice', value: service ? 'email' : spec.hows[0].id, options: [{ id: 'email', label: 'Email' }, ...spec.hows] },
-      { id: 'connect', kind: 'own', when: (now) => now.how === 'email' && !service, paint() {}, el: h('p', { class: 'fl-dim', test: spec.test + '-connect' }, 'The app can send it itself, with the paper attached. That takes a mail service, connected once in this browser. One with 1,000 emails a month for free takes a few minutes to set up.') },
+      { id: 'connect', kind: 'own', when: (now) => now.how === 'email' && !service, paint() {}, el: h('p', { class: 'fl-dim', test: spec.test + '-connect' }, 'The app can send it itself, with the paper attached. That takes a mail service, or your own mailbox at Gmail or Outlook, connected once in this browser. The easiest one is for free and takes a few minutes to set up.') },
       ...spec.extra,
       { id: 'to', label: 'To', kind: 'smart', value: was.to, required: (whose ? nameOf(store, whose) : 'Your client') + ' has no email address yet. Type it here.', when: byMail, placeholder: 'anna@smith.example', ...emailSmart },
       ...(whose ? [{ id: 'keep', label: 'Keep this address for ' + nameOf(store, whose), kind: 'check', value: !address, when: (now) => byMail(now) && !!now.to && now.to !== address }] : []),
@@ -164,6 +164,7 @@ export function sendVersion(ctx, versionId, mailId = null) {
     told: (way, now, service) => (way !== 'email' ? 'It is what they have, or should have: nothing about it changes.' : service ? TEN : ''),
     other(now) {
       if (old) ctx.hooks.mail.cancel(mailId)
+      handedOver(store, versionId, ctx.now())
       ctx.layers.toast(handOver(ctx, version, now.how, who) || 'It is being printed.', { key: 'paper' })
     },
     make(now, mail) {
@@ -211,7 +212,7 @@ export function mailNext(ctx, rec) {
   const v = (field) => store.value(rec, field) || ''
   const to = v('to')
   const other = v('deviceName') || 'another device'
-  const connect = { label: 'Connect email\u2026', test: 'mail-connect', run: () => connectEmail(ctx) }
+  const connect = { label: mail.over() ? 'Sign in again\u2026' : 'Connect email\u2026', test: 'mail-connect', run: () => connectEmail(ctx) }
   const change = { label: 'Change it\u2026', test: 'mail-change', quiet: true, run: () => sendVersion(ctx, v('version'), rec.id) }
   const cancel = { label: 'Do not send it', test: 'mail-drop', quiet: true, run: () => ctx.act('Cancel email', () => {
     mail.cancel(rec.id)
@@ -227,8 +228,10 @@ export function mailNext(ctx, rec) {
       { ...(mail.ready() ? again('Send it again', 'mail-again') : connect), quiet: true },
     ] }
   }
+  if (!mayStillGo(store, rec)) return { text: 'The email to ' + to + ' does not go out: this invoice was taken back.', tone: 'plain', actions: [cancel] }
   if (!mail.mine(rec)) return { text: 'The email to ' + to + ' waits on ' + other + '. It goes out when the app is open there. If you send it from here, ' + other + ' could still send it as well.', tone: 'warn', actions: mail.ready() ? [{ ...again('Send from here instead', 'mail-here') }, cancel] : [cancel] }
   const old = ctx.now() - Date.parse(v('at')) >= OLD_MS
+  if (mail.over()) return { text: 'Not sent to ' + to + ' yet: ' + (mail.why(rec) || 'your sign-in has ended') + '. ' + (old ? 'Sign in again first.' : 'Sign in again, and it goes out.'), tone: 'warn', actions: [connect, cancel] }
   const why = mail.why(rec)
   return { text: 'Not sent to ' + to + ' yet' + (why ? ': ' + why.replace(/\.$/, '') : old ? '. It waited so long that it only goes out when you say so' : '') + (why && mail.ready() && !old ? '. It goes out by itself when it can, while the app is open.' : '.'), tone: 'warn', actions: [mail.ready() ? again('Send now', 'mail-again') : connect, cancel] }
 }
@@ -241,8 +244,26 @@ export function paperMail(ctx, docId, version) {
   if (pending && pending.about === docId) return { text: 'Sending to ' + pending.to + '\u2026', tone: 'info', actions: [{ label: 'Cancel', test: 'paper-mail-cancel', run: () => ctx.hooks.mail.takeBack() }] }
   const rec = version && mailOf(ctx.store, version.id)
   if (!rec) return null
-  if (ctx.hooks.mail.stateOf(rec) === 'cancelled') return { text: 'It is final, but the email to ' + ctx.store.value(rec, 'to') + ' was not sent.', tone: 'warn', actions: [{ label: 'Send it\u2026', test: 'mail-resend', run: () => sendVersion(ctx, version.id) }] }
-  return mailNext(ctx, rec)
+  const state = ctx.hooks.mail.stateOf(rec)
+  const back = ['cancelled', 'failed'].includes(state) && !whyNotBack(ctx.store, version.id, ctx.hooks.mail.came) ? [{ label: 'Take it back\u2026', test: 'mail-back', quiet: true, run: () => takeItBack(ctx, version) }] : []
+  if (state === 'cancelled') return ctx.store.value(version, 'handed') ? null : { text: 'It is final, but the email to ' + ctx.store.value(rec, 'to') + ' was not sent.', tone: 'warn', actions: [{ label: 'Send it\u2026', test: 'mail-resend', run: () => sendVersion(ctx, version.id) }, ...back] }
+  const next = mailNext(ctx, rec)
+  return next && { ...next, actions: [...next.actions, ...back] }
+}
+/** An invoice nobody ever got is a draft again. What the app cannot know, the person says with the button. */
+function takeItBack(ctx, version) {
+  const { store } = ctx
+  const serial = store.value(version, 'serial')
+  const who = store.value(version, 'copy').to.name || 'your client'
+  openForm(ctx, {
+    test: 'back', title: 'Take back ' + serial, submit: 'Nobody has it, take it back',
+    fields: [{ id: 'why', kind: 'own', paint() {}, el: h('p', { test: 'back-words' }, 'Its email was never sent. If you gave it to ' + who + ' in another way, close this and press \u201cCorrect\u201d instead: then they get a credit note.') }],
+    told: () => 'It is a draft again, which you can change, send or delete. The number ' + serial + ' is not used again.',
+    run() {
+      takeBack(store, version.id, ctx.now(), ctx.hooks.mail.came)
+      ctx.layers.toast(serial + ' is taken back. This is the draft.', { key: 'paper' })
+    },
+  })
 }
 /** One email, to be read, with what can be done about it. */
 export function openMail(ctx, id) {
@@ -272,7 +293,7 @@ export function openMail(ctx, id) {
         text.textContent = v('text')
       } },
     ],
-    actions: version ? [{ label: 'What was attached', icon: 'text', test: 'mail-paper', always: true, run: () => openCopy(ctx, version) }, { label: 'Send it again\u2026', icon: 'comment', test: 'mail-resend', run: () => sendVersion(ctx, version.id) }].filter((one) => one.always || ['sent', 'cancelled'].includes(ctx.hooks.mail.stateOf(rec()))) : [],
+    actions: version ? [{ label: 'What was attached', icon: 'text', test: 'mail-paper', always: true, run: () => openCopy(ctx, version) }, { label: 'Send it again\u2026', icon: 'comment', test: 'mail-resend', run: () => sendVersion(ctx, version.id) }].filter((one) => one.always || (['sent', 'cancelled'].includes(ctx.hooks.mail.stateOf(rec())) && !isBack(store, version))) : [],
   })
 }
 

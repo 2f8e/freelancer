@@ -34,6 +34,14 @@ export function mailState(store, rec, now, note = null) {
 export function goesByItself(store, rec, { now, device, note }) {
   return mailState(store, rec, now, note) === 'waiting' && store.value(rec, 'device') === device && now - (Date.parse(store.value(rec, 'at')) || 0) < OLD_MS
 }
+/**
+ * Whether an email may have reached somebody, now or in an earlier try: it was sent, or it was begun and nobody said that it was refused.
+ * One that was only cancelled, or refused each time, has not.
+ */
+export function mayHaveCome(store, rec) {
+  const doubt = store.value(rec, 'doubt')
+  return ['sent', 'unsure'].includes(store.value(rec, 'state')) || !!store.value(rec, 'doneAt') || doubt > 0 || (num(store, rec, 'tried') > 0 && doubt !== 0)
+}
 const byTime = (store) => (a, b) => ((store.value(b, 'at') || '') > (store.value(a, 'at') || '') ? 1 : -1)
 /** All emails, the newest first. */
 export const mailsOf = (store, where) => store.list('message', where ? { where } : undefined).sort(byTime(store))

@@ -111,7 +111,7 @@ export function connectionsPage(ctx, tools) {
   const groups = Array.from(new Set(services.list.map((one) => one.group))).map((name) => {
     const own = services.list.filter((one) => one.group === name)
     const rows = h('ul', { class: 'pf-fs-list' })
-    return { own, rows, el: h('section', { test: 'set-group' }, h('h3', { class: 'pf-set-head' }, name), h('p', { class: 'pf-fs-text pf-fs-dim pf-set-note' }, own[0].purpose), rows) }
+    return { own, rows, el: h('section', { test: 'set-group', 'data-group': name }, h('h3', { class: 'pf-set-head' }, name), h('p', { class: 'pf-fs-text pf-fs-dim pf-set-note' }, own[0].purpose), rows) }
   })
   const all = h('div', null, h('p', { class: 'pf-fs-text pf-fs-dim pf-set-note' }, 'Where this page can save its file, so that your other devices see the same work.'), list, note, groups.map((one) => one.el))
   const box = h('div', { test: 'connections-page' }, all)
@@ -148,15 +148,20 @@ export function connectionsPage(ctx, tools) {
     )
   }
 
-  function serviceRow({ id, name, about, says }) {
+  function serviceRow({ id, name, group, about, says }) {
     const { ready, keys } = services.info(id)
     const sure = forgetting === id
     const go = ready ? 'Change\u2026' : 'Connect\u2026'
+    const other = ready && services.of(group).id !== id && services.of(group) // of several, one is used
     return h(
       'li',
       { class: 'pf-fs-item', id },
-      h('div', { class: 'pf-fs-item-main' }, h('div', { class: 'pf-fs-item-title' }, name), h('div', { class: 'pf-fs-item-sub', test: 'set-service-state' }, ready ? (says ? says(keys) : 'Connected') : about)),
-      h('div', { class: 'pf-set-buttons' }, ready && button(sure ? 'Forget for good' : 'Forget', { class: sure ? 'pf-btn pf-fm-danger' : 'pf-btn', test: 'set-forget', label: (sure ? 'Forget for good: ' : 'Forget ') + name, onclick: () => {
+      h('div', { class: 'pf-fs-item-main' }, h('div', { class: 'pf-fs-item-title' }, name), h('div', { class: 'pf-fs-item-sub', test: 'set-service-state' }, other ? 'Connected, but ' + other.name + ' is used' : ready ? (says ? says(keys) : 'Connected') : about)),
+      h('div', { class: 'pf-set-buttons' }, other && button('Use this one', { class: 'pf-btn', test: 'set-use', label: 'Use ' + name, onclick: () => {
+        services.use(id)
+        form.say(name + ' is used from now on')
+        tools.redraw()
+      } }), ready && button(sure ? 'Forget for good' : 'Forget', { class: sure ? 'pf-btn pf-fm-danger' : 'pf-btn', test: 'set-forget', label: (sure ? 'Forget for good: ' : 'Forget ') + name, onclick: () => {
         forgetting = sure ? '' : id
         if (sure) services.forget(id)
         tools.redraw()
@@ -173,12 +178,22 @@ export function connectionsPage(ctx, tools) {
     },
   }
 
-  /** Put the form for one storage in the place of the list. */
+  /** Only the services of one group, to choose among them. A page that needs one leads here. */
+  function groupStep(name) {
+    const { own } = groups.find((one) => one.el.dataset.group === name)
+    const rows = h('ul', { class: 'pf-fs-list' })
+    const el = form.frame('group', name, [h('p', { class: 'pf-fs-text pf-fs-dim pf-set-note' }, own[0].purpose), rows])
+    return { el, refresh: () => fill(rows, own.map(serviceRow)), get focus() {
+      return rows.querySelector('[data-test="set-connect"]')
+    }, allowed: () => true }
+  }
+
+  /** Put the form for one storage or service, or the choice among a group (by its name), in the place of the list. */
   function enter(id, second) {
     drop()
     forgetting = ''
     stepId = id
-    step = services.list.some((one) => one.id === id) ? serviceStep(ctx, form, id) : id === 'webdav' ? serverStep(ctx, form) : cloudStep(ctx, form, id, second === true)
+    step = groups.some((one) => one.el.dataset.group === id) ? groupStep(id) : services.list.some((one) => one.id === id) ? serviceStep(ctx, form, id) : id === 'webdav' ? serverStep(ctx, form) : cloudStep(ctx, form, id, second === true)
     offEscape = ctx.layers.onEscape(() => leave()) // Escape leaves the form; the next one closes the window
     all.hidden = true
     box.append(step.el)

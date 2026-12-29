@@ -1,15 +1,39 @@
 // What the pages read from papers. Pure, and nothing here is stored: whether something was sent, agreed or has run out
 // is worked out from the records each time. `today` is handed in.
 import { byHour, copyOf, itemOf, numbered, saysOf, titleOfPaper, totalsOf } from './paper-copy.js'
+import { mayHaveCome } from './mail-read.js'
 import { daysBetween } from './time-days.js'
 
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 export const papersIn = (store, projectId, kind) => store.list('document', { where: { project: projectId } }).filter((rec) => store.value(rec, 'kind') === kind).sort((a, b) => byText(a.c, b.c))
-/** The versions of a paper, the first one first. */
-export const whole = (store) => (one) => {
-  const copy = store.value(one, 'copy')
+/**
+ * Invoices that were taken back since nobody ever got them (docs/app/DESIGN.md, section 6). `back` alone does not make one so: when an email
+ * of it may have come after all, or a credit note was written for it, on another device, it counts. → (version) => whether it is one
+ */
+function backs(store) {
+  let counts = null
+  return (version) => {
+    if (!store.value(version, 'back')) return false
+    if (!counts) counts = new Set([...store.list('message').filter((rec) => mayHaveCome(store, rec)).map((rec) => store.value(rec, 'version')), ...store.list('version').map((one) => ((store.value(one, 'copy') || {}).corrects || {}).version)])
+    return !counts.has(version.id)
+  }
+}
+export const isBack = (store, version) => backs(store)(version)
+/** Their numbers are used up, and stand in the lists. The oldest first. The copy is null when the client was erased. */
+export const takenBack = (store) => store.list('version').filter(backs(store)).sort((a, b) => byText(a.c, b.c))
+/** Whether an email still brings something that counts. */
+export const mayStillGo = (store, rec) => !(store.get(store.value(rec, 'version') || '-') && isBack(store, store.get(store.value(rec, 'version'))))
+/** Whether somebody was given it out, for versions of a paper that count: any but those taken back. */
+export const givenOut = (store, docId) => store.list('version', { where: { document: docId } }).some((one) => !isBack(store, one))
+/** The versions that count. */
+export const whole = (store) => {
+  const gone = backs(store)
+  return (one) => fits(store.value(one, 'copy')) && !gone(one)
+}
+function fits(copy) {
   return !!copy && Array.isArray(copy.items) && !!copy.totals && !!copy.paper && Array.isArray(copy.paper.blocks) // a file may hold anything
 }
+/** The versions of a paper, the first one first. */
 export const versionsOf = (store, docId) => store.list('version', { where: { document: docId } }).filter(whole(store)).sort((a, b) => (store.value(a, 'number') || 0) - (store.value(b, 'number') || 0) || byText(a.c, b.c))
 export const linesOf = (store, docId) => store.children(docId, 'line')
 export const isHourly = (store, doc) => store.value(doc, 'kind') === 'quote' && store.value(doc, 'billing') === 'hourly'

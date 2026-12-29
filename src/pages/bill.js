@@ -4,7 +4,7 @@ import { creditLeft } from '../parts/bill-actions.js'
 import { billState, bookOf, invoiceOf, timeOn, troubles } from '../parts/bill-read.js'
 import { nameOf } from '../parts/crm-read.js'
 import { numbered, toWhom } from '../parts/paper-copy.js'
-import { linesOf } from '../parts/paper-read.js'
+import { isBack, linesOf, takenBack } from '../parts/paper-read.js'
 import { beenWords, dayWords } from '../parts/time-days.js'
 import { amount } from '../parts/time-words.js'
 import { button, h } from '../shell/dom.js'
@@ -36,9 +36,10 @@ export function nextBill(ctx, rec, missing, openBusiness) {
   const one = invoice ? invoiceOf(store, rec.id) : null
   const who = toWhom(store, rec)
   if (!one) {
-    const [given] = store.list('version', { where: { document: rec.id } })
+    const [given] = store.list('version', { where: { document: rec.id } }).filter((version) => !isBack(store, version))
+    const backs = takenBack(store).filter((version) => store.value(version, 'document') === rec.id).map((version) => store.value(version, 'serial'))
     if (given) return { text: 'Credit note ' + store.value(given, 'serial') + ' is final.', tone: 'good', actions: [{ label: 'To the invoice', test: 'bill-to-invoice', run: () => ctx.go('document/' + (store.value(store.get(store.value(rec, 'corrects') || '-') || given, 'document'))) }] }
-    if (!missing) return { text: invoice ? 'A draft. Nobody has it yet.' : 'A draft. Leave on it only what they are to get back.', actions: [{ label: 'Send it' + (who ? ' to ' + who : '') + '\u2026', test: 'bill-issue', run: () => sendPaper(ctx, rec.id) }] }
+    if (!missing) return { text: invoice ? 'A draft. Nobody has it yet.' + (backs.length ? ' ' + backs.join(' and ') + (backs.length > 1 ? ' were' : ' was') + ' taken back, so it gets a new number.' : '') : 'A draft. Leave on it only what they are to get back.', actions: [{ label: 'Send it' + (who ? ' to ' + who : '') + '\u2026', test: 'bill-issue', run: () => sendPaper(ctx, rec.id) }] }
     if (missing.what === 'business') return { text: missing.words, tone: 'warn', actions: [{ label: 'Add your details', test: 'paper-business', run: () => openBusiness(ctx) }] }
     return { text: 'A draft. ' + missing.words, tone: 'info', actions: [] }
   }

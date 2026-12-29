@@ -1,13 +1,14 @@
 // What changes invoices and payments. Each function is one step of undo, but for giving one out: that is final
 // (docs/app/DESIGN.md, section 6). A mistake is refused with a PlanfileError before anything is changed.
 import { PlanfileError } from '../core/errors.js'
-import { billCopy, bookOf, byRate, expenseOn, invoiceOf, seriesFor, serialAfter, timeOn, workOn } from './bill-read.js'
+import { billCopy, bookOf, byRate, expenseOn, invoiceOf, remindedAt, seriesFor, serialAfter, timeOn, workOn } from './bill-read.js'
 import { nameOf } from './crm-read.js'
 import { hoursDetail } from './bill-words.js'
 import { clientOf, contactFor, numbered, timesOf, titleOfPaper } from './paper-copy.js'
 import { LAYOUT } from './paper-layout.js'
 import { acceptedOf, answeredCopy, isExtra, partsBilled } from './extra-read.js'
-import { linesOf, missingIn } from './paper-read.js'
+import { mayHaveCome } from './mail-read.js'
+import { givenOut, isBack, linesOf, missingIn } from './paper-read.js'
 import { paperDay, paperMoney } from './paper-words.js'
 import { secondsOf } from './time-count.js'
 
@@ -167,7 +168,7 @@ export function issue(store, docId, { today, now, series = null, name = null, al
   const doc = live(store, docId, 'document')
   const kind = store.value(doc, 'kind')
   if (!numbered(kind)) throw refuse('only invoices have numbers')
-  if (store.list('version', { where: { document: docId } }).length > 0) throw refuse('it was given out already')
+  if (givenOut(store, docId)) throw refuse('it was given out already')
   const [missing] = missingInBill(store, doc)
   if (missing) throw refuse(missing.words)
   const from = seriesFor(store, series)
@@ -185,6 +186,32 @@ export function issue(store, docId, { today, now, series = null, name = null, al
     if (also) also(t, version, serial)
     return { version, series: mine, serial }
   }, { final: Array.from(new Set([docId, ...lines.map((line) => line.id), ...about.filter(Boolean).map((one) => one.id)])) })
+}
+
+// ---- one that never left ----
+
+/** Why an invoice cannot be taken back, in words, or '' when nothing says that somebody has it. `came(email)`: with what this browser knows of it. */
+export function whyNotBack(store, versionId, came = (rec) => mayHaveCome(store, rec)) {
+  const version = store.get(versionId)
+  if (!version || version.type !== 'version' || store.value(version, 'kind') !== 'invoice' || isBack(store, version)) return 'it is no invoice that is given out'
+  const doc = store.get(store.value(version, 'document') || '-')
+  if (!doc) return 'its draft is not there any more'
+  const mails = store.list('message', { where: { version: versionId } })
+  if (store.value(version, 'handed') || !mails.some((rec) => store.value(rec, 'kind') === 'paper')) return 'it was given to them without an email'
+  if (mails.some((rec) => came(rec))) return 'its email may have come'
+  if (mails.some((rec) => !['cancelled', 'failed'].includes(store.value(rec, 'state')))) return 'its email still waits'
+  if (store.list('payment', { where: { document: doc.id } }).length > 0) return 'something was paid for it'
+  if (creditLeft(store, versionId) !== store.value(version, 'copy').totals.total) return 'a credit note was written for it'
+  return remindedAt(store, doc.id) ? 'they were reminded of it' : ''
+}
+/** An invoice nobody ever got is a draft again. Its number is used up. */
+export function takeBack(store, versionId, now, came) {
+  const why = whyNotBack(store, versionId, came)
+  if (why) throw refuse('it cannot be taken back: ' + why)
+  store.tx('Take invoice back', (t) => {
+    for (const rec of store.list('message', { where: { version: versionId } })) if (store.value(rec, 'state') === 'failed') t.update(rec.id, { state: 'cancelled' })
+    t.update(versionId, { back: new Date(now).toISOString() })
+  }, { final: true })
 }
 
 // ---- payments ----

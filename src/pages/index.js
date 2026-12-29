@@ -83,7 +83,7 @@ export const SCREEN = {
       { id: 'leads', label: 'Leads', icon: 'bolt', words: 'requests inquiries prospects export csv spreadsheet', mount: mountLeads, count: (ctx) => needsYou(ctx.store, ctx.now()).quiet.length },
       { id: 'quotes', label: 'Quotes', icon: 'text', words: 'offers estimates proposals prices export csv spreadsheet', mount: mountQuotes, count: quotesWaiting },
       { id: 'clients', label: 'Clients', icon: 'users', words: 'customers contacts people companies address book delete erase remove import export csv spreadsheet', mount: mountClients },
-      { id: 'emails', label: 'Emails', icon: 'mail', words: 'mail messages sent outbox sending smtp2go', mount: mountEmails, count: (ctx) => unsentMails(ctx).length },
+      { id: 'emails', label: 'Emails', icon: 'mail', words: 'mail messages sent outbox sending smtp2go brevo mailgun gmail outlook', mount: mountEmails, count: (ctx) => unsentMails(ctx).length },
       { id: 'prices', label: 'Price list', icon: 'star', words: 'items services products rates catalog templates texts snippets terms saved reuse', mount: mountSaved },
     ] },
     { id: 'work', label: 'Work', icon: 'folder', words: 'jobs', views: [

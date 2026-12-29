@@ -53,6 +53,7 @@ async function start(text, { touch = false, width = 1280, height = 800, connecte
   await ctx.route(/^https?:/, async (route) => {
     const url = new URL(route.request().url())
     if (url.origin === b.server.origin) return route.continue()
+    if (post.play && post.play(url, route)) return
     if (url.origin !== HOST) {
       post.strays.push(url.href)
       return route.abort()
@@ -150,6 +151,9 @@ const stories = {
     await tap('give-how-email')
     t.eq([(await T('give-connect').textContent()).includes('for free'), await T('give-go').textContent(), await fits(page)], [true, 'Connect email\u2026', true], 'without a mail service, the window says what is missing, and leads there')
     await tap('give-go')
+    const which = page.locator(q('fm-step'))
+    t.eq([await which.locator('li').evaluateAll((all) => all.map((el) => el.dataset.id)), await fits(page)], [['smtp2go', 'brevo', 'mailgun', 'gmail', 'outlook'], true], 'five ways to send stand there, and nothing about where the file is kept')
+    await which.locator('li[data-id="smtp2go"] ' + q('set-connect')).tap()
     await T('fm-service-key').waitFor()
     t.eq(await fits(page), true, 'the form of the service fits')
     await T('fm-service-key').fill('api-wrong')
@@ -200,6 +204,114 @@ const stories = {
     await settled(page)
     t.eq([await T('mail-to').textContent(), (await T('mail-when').textContent()).endsWith(' with SMTP2GO'), await fits(page)], ['Anna Smith, anna@smith.example', true, true], 'and can be read again')
     t.eq(page.errors.filter((line) => !line.includes('400')), [], 'no error in the console')
+  },
+
+  'from a Gmail mailbox, and when the sign-in has ended, on a phone': async () => {
+    const { ctx, page, post } = await start(fileOf((store, { invoice }) => invoice()), { touch: true, width: 320, height: 640, connected: false })
+    const T = on(page)
+    const tap = async (name) => {
+      await T(name).tap()
+      await settled(page)
+    }
+    const google = { tokens: [], mails: [], over: false }
+    post.play = (url, route) => {
+      const say = (status, body) => void route.fulfill({ status, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      if (url.host === 'accounts.google.com') return !void route.fulfill({ body: 'Google' })
+      if (route.request().method() === 'OPTIONS') return !say(204, {})
+      if (url.host === 'oauth2.googleapis.com') {
+        google.tokens.push(new URLSearchParams(route.request().postData()).get('grant_type'))
+        return !say(...(google.over ? [400, { error: 'invalid_grant', error_description: 'Token has been expired or revoked.' }] : [200, { access_token: 'access', expires_in: google.short ? 60 : 3600, refresh_token: 'refresh', scope: 'https://www.googleapis.com/auth/gmail.send' }]))
+      }
+      if (url.host !== 'gmail.googleapis.com') return false
+      google.mails.push(Buffer.from(JSON.parse(route.request().postData()).raw, 'base64url').toString())
+      return !say(200, { id: 'g' + google.mails.length })
+    }
+    /** From the form of Gmail to the end of the sign-in. */
+    const signIn = async () => {
+      await tap('fm-service-go')
+      await T('fm-service-show').waitFor()
+      const [tab] = await Promise.all([ctx.waitForEvent('page'), T('fm-service-show').tap()])
+      await tab.waitForLoadState()
+      const state = new URL(tab.url()).searchParams.get('state')
+      await tab.close()
+      t.eq(await fits(page), true, 'the second half of the form fits')
+      await T('fm-service-pasted').fill('http://127.0.0.1:8765/?state=' + state + '&code=4%2F0A&scope=x')
+      google.over = false
+      await tap('fm-service-finish')
+      await page.locator(q('fm-step')).waitFor({ state: 'detached' })
+      await page.keyboard.press('Escape')
+      await settled(page)
+    }
+    await tap('page-sales')
+    await tap('viewtab-sales-emails')
+    await tap('emails-connect-go')
+    await page.locator(q('fm-step') + ' li[data-id="gmail"] ' + q('set-connect')).tap()
+    await settled(page)
+    t.eq(await fits(page), true, 'the form of Gmail fits')
+    await T('fm-service-client').fill('me.apps.googleusercontent.com')
+    await T('fm-service-secret').fill('GOCSPX-1')
+    await T('fm-service-from').fill('me@gmail.example')
+    google.short = true // the next email needs a new token
+    await signIn()
+    google.over = true
+    await go(page, 'document/' + (await documentId(page)))
+    await tap('bill-issue')
+    await T('issue-name').fill('Phone')
+    await tap('issue-go')
+    await pass(page, 10500)
+    await page.waitForFunction(() => window.__ctx.hooks.mail.over())
+    await settled(page)
+    const asked = google.tokens.length
+    for (const ms of [61000, 61000, 61000]) await pass(page, ms)
+    t.eq([google.tokens.length, google.mails.length, await says(page, 'record-next')], [asked, 0, 'Not sent to anna@smith.example yet: your sign-in to Google has ended. Sign in again, and it goes out.'], 'the sign-in is over: the email waits, the paper says why, and nobody is asked every minute')
+    t.eq(await T('mail-connect').textContent(), 'Sign in again\u2026', 'with the way to put it right')
+    await tap('mail-connect')
+    google.short = false
+    await signIn()
+    await until(page, 'sent')
+    await settled(page)
+    t.eq([google.mails.length, /^To: "Anna Smith" <anna@smith.example>$/m.test(google.mails[0].replace(/\r/g, '')), await states(page), post.strays], [1, true, ['sent'], []], 'then it goes out by itself, once, and nobody else was asked')
+    await provoke(page)
+    t.eq(google.mails.length, 1, 'and never again')
+  },
+
+  'an invoice that never left is taken back, by keyboard': async () => {
+    const { page, post } = await start(waiting(), { offline: true })
+    const T = on(page)
+    const enter = async (name) => {
+      await T(name).focus()
+      await page.keyboard.press('Enter')
+      await settled(page)
+    }
+    await enter('page-finance')
+    await go(page, 'finance/invoices')
+    await enter('row-open')
+    t.eq(await page.locator(q('mail-back')).count(), 0, 'while its email waits, it cannot be taken back')
+    await enter('mail-drop')
+    await enter('mail-back')
+    t.eq([await T('back-go').textContent(), (await T('back-words').textContent()).includes('Smith Bakery in another way'), await T('back-told').textContent()], ['Nobody has it, take it back', true, 'It is a draft again, which you can change, send or delete. The number ' + year + '-A001 is not used again.'], 'the window says what it cannot know')
+    await enter('back-go')
+    t.eq([await says(page, 'record-next'), await T('bill-issue').isVisible()], ['A draft. Nobody has it yet. ' + year + '-A001 was taken back, so it gets a new number.', true], 'it is a draft again')
+    await go(page, 'finance/invoices')
+    t.eq(await page.locator(q('group-title') + ':visible').allTextContents(), ['Not given out yet', 'Taken back, never sent'], 'the list shows the draft, and the number that is used up')
+    await page.locator(q('row-open')).last().click()
+    await settled(page)
+    t.eq([await T('sent-back').textContent(), await page.locator(q('sent-pdf')).count()], ['Taken back, never sent. Its number is not used again.', 0], 'what stood on it can be read, and not given to anybody')
+    await page.keyboard.press('Escape')
+    await go(page, 'sales/emails')
+    await T('row-open').click()
+    await settled(page)
+    t.eq([await T('mail-paper').isVisible(), await page.locator(q('mail-resend')).count()], [true, 0], 'nor can its email be sent again')
+    await page.keyboard.press('Escape')
+    post.down = false
+    await provoke(page)
+    await go(page, 'document/' + (await documentId(page)))
+    await T('bill-issue').click()
+    await T('issue-go').click()
+    await pass(page, 10500)
+    await until(page, 'sent')
+    t.eq([post.mails.length, post.mails[0].subject.startsWith('Invoice ' + year + '-A001')], [1, false], 'sent again it has another number, and only that one goes out')
+    t.eq(page.errors.filter((line) => !line.includes('ERR_')), [], 'no error in the console')
   },
 
   'an invoice by email, by keyboard': async () => {

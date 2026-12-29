@@ -48,12 +48,13 @@ export const PAPER = Object.freeze({
     // An email with a paper, or that reminds of an invoice (docs/app/DESIGN.md, section 7). version: what is attached. toName, to: who gets it. cc: copies,
     // with commas. device: the browser that sends it, and nobody else, with its name. attempt: how often somebody asked for it to be
     // sent. tried, triedAt: the last of these that was begun: after that nobody knows whether it arrived until state says so (mail-read.js).
-    // service, answer: who took it, and what they said. It belongs to nothing, as a version
+    // service, answer: who took it, and what they said. doubt: the first try after which it may have come, 0 when all were refused.
+    // It belongs to nothing, as a version
     message: {
       prefix: 'ms', parent: null, ordered: false,
       fields: {
         kind: oneOf(['paper', 'reminder'], 'paper'), version: ref('version'), document: ref('document'), customer: ref('customer'), project: ref('project'), toName: str, to: str, cc: str, subject: str, text,
-        state: oneOf(['waiting', 'sent', 'failed', 'unsure', 'cancelled'], 'waiting'), device: str, deviceName: str, at: instant, attempt: int, tried: int, triedAt: instant, doneAt: instant, service: str, answer: text,
+        state: oneOf(['waiting', 'sent', 'failed', 'unsure', 'cancelled'], 'waiting'), device: str, deviceName: str, at: instant, attempt: int, tried: int, triedAt: instant, doubt: int, doneAt: instant, service: str, answer: text,
       },
     },
     // Money that came in for an invoice, or went back: then it is below zero. origin: as with an expense. It belongs to nothing, as a version
@@ -82,10 +83,11 @@ export const PAPER = Object.freeze({
     // What a spec or a quote can begin with. lines: its blocks, [{ role, text, detail, quantity, unit, price, minutes, optional, untaxed }]
     template: { prefix: 'tp', parent: null, ordered: false, fields: { kind: oneOf(['spec', 'quote'], 'quote'), name: str, billing: oneOf(['fixed', 'hourly'], 'fixed'), lines: json } },
     // serial: the number of an invoice or a credit note. number: which one of its document. layout: the one it is drawn with (paper-layout.js). copy: all that stands on it
-    // (paper-copy.js). It belongs to nothing, so it stays when its document, project or client is deleted
+    // (paper-copy.js). handed: when it was given to them without an email. back: when an invoice that never left was taken back (paper-read.js, takenBack).
+    // It belongs to nothing, so it stays when its document, project or client is deleted
     version: {
       prefix: 'vs', parent: null, ordered: false,
-      fields: { document: ref('document'), kind: oneOf(['spec', 'quote', 'invoice', 'credit'], 'spec'), number: int, at: instant, title: str, serial: str, customer: ref('customer'), project: ref('project'), layout: int, copy: json },
+      fields: { document: ref('document'), kind: oneOf(['spec', 'quote', 'invoice', 'credit'], 'spec'), number: int, at: instant, title: str, serial: str, customer: ref('customer'), project: ref('project'), layout: int, copy: json, handed: instant, back: instant },
     },
   },
   contains: { document: [['line', 'document']], expense: [['receipt', 'expense']], project: [['document', 'project']] },

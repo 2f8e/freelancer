@@ -1,6 +1,7 @@
 // The page "Taxes" of Finance (docs/app/DESIGN.md, section 15, "Tax time"): what to set aside, what to pay by when, which line of the tax
 // return a cost goes to, and one file with all of it for the accountant. It knows no country: that is src/parts/tax-*.js.
 import { FOLDER } from '../parts/receipt.js'
+import { takenBack } from '../parts/paper-read.js'
 import { yearsOf } from '../parts/spend-read.js'
 import { SYSTEMS } from '../parts/tax.js'
 import { lineName, papersFor, readMe, receiptPaths, tablesOf } from '../parts/tax-pack.js'
@@ -109,7 +110,7 @@ async function pack(ctx, year) {
     zip.add('Invoices/' + name.replace(/\//g, ' '), bytes)
   }
   const receipts = paths.length - gone.length
-  const words = readMe(now, { business: store.value(store.get('ws'), 'name') || '', currency: currencyOf(ctx), day: todayOf(ctx), papers: papers.length, receipts, gone, others: now.books.others.map((one) => amount(one.came, one.currency)) })
+  const words = readMe(now, { business: store.value(store.get('ws'), 'name') || '', currency: currencyOf(ctx), day: todayOf(ctx), unsent: takenBack(store).filter((one) => String(store.value(one, 'at')).startsWith(String(now.year))).map((one) => store.value(one, 'serial')), papers: papers.length, receipts, gone, others: now.books.others.map((one) => amount(one.came, one.currency)) })
   zip.add('Read me.txt', new TextEncoder().encode('\ufeff' + words))
   const name = folder.download(['Taxes ' + year + '.zip'], new Blob(zip.parts(), { type: 'application/zip' }))
   ctx.layers.toast('\u201c' + name + '\u201d is among your downloads, with ' + count(papers.length, 'invoice', 'invoices') + ' and ' + count(receipts, 'receipt', 'receipts') + '.' + (gone.length ? ' ' + count(gone.length, 'receipt was', 'receipts were') + ' not found: \u201cRead me.txt\u201d names ' + (gone.length === 1 ? 'it' : 'them') + '.' : ''), { key: 'export' })
