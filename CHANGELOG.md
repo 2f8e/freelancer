@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.10
+
+Not released yet.
+
+- **A calendar and a clock in every field for a day, a time or a length:** follow-ups, the dates of quotes and invoices, payments, expenses and time. Press the sign in the field, or the arrow down. Typing goes on working as before.
+
 ## 2026.12.9
 
 Not released yet. The interface is being made anew, screen by screen (`docs/app/DESIGN.md`, section 15).

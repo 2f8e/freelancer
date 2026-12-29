@@ -6,14 +6,20 @@ import { readDays, readEmail } from '../parts/crm-words.js'
 import { colourOf } from '../parts/time-colour.js'
 import { agoWords, dayWords, dueWords, readDue } from '../parts/time-days.js'
 import { amount } from '../parts/time-words.js'
+import { dayPick } from '../shell/calendar.js'
 import { initials } from '../shell/pieces.js'
-import { count, currencyOf, todayOf } from './time-common.js'
+import { count, currencyOf, todayOf, weekStartOf } from './time-common.js'
 import { billingWords, budgetState, spentWords } from './time-work.js'
 
 // ---- fields ----
 
 /** For openForm and recordField alike: read(text) and show(value). */
-export const daySmart = (ctx) => ({ placeholder: 'tomorrow, fri, jan 8\u2026', read: (text) => readDue(text, todayOf(ctx)), show: (day) => dayWords(day, todayOf(ctx)) })
+export const daySmart = (ctx) => ({
+  placeholder: 'tomorrow, fri, jan 8\u2026',
+  read: (text) => readDue(text, todayOf(ctx)),
+  show: (day) => dayWords(day, todayOf(ctx)),
+  pick: dayPick(ctx, { first: () => weekStartOf(ctx), quick: [{ label: 'Today', days: 0 }, { label: 'Tomorrow', days: 1 }, { label: 'In a week', days: 7 }] }),
+})
 export const emailSmart = { type: 'text', mode: 'email', read: readEmail, show: (text) => text }
 export const daysSmart = { mode: 'numeric', read: readDays, show: (n) => count(n, 'day', 'days') }
 

@@ -557,6 +557,7 @@ The first interface worked, and felt "like it's from when Trello was born": ever
 | **The queue** | What waits, one card at a time, with the button that does it, "Later" and the others below. Enter on that button does it, once for each press. Undo takes it back | Skeleton: a list shown one by one |
 | **The day** | Today as a line of hours. Drawing over a gap enters time; "Add time" does the same without drawing | Time |
 | **Charts:** bars, columns by month, a line against a limit, dots by age | Every mark says its value by mouse, touch and keyboard. A chart has a table or list with the same numbers on its page | Skeleton |
+| **Calendar and clock** | Behind a button in every field for a day, a time or a length; none is without one. Typing ("fri", "9-10:30") stays the first way. What is chosen most has a button of its own: today, tomorrow, an hour ago | Skeleton; Time and Freelancer say what is chosen most |
 | **Figure** | A number with what it means and, where it helps, its last six months | Skeleton |
 | **Table** | Search, states as buttons with their counts, headings that sort. On a phone each row has two lines | Skeleton: the list of today, extended |
 | **Mark** | Two letters on the colour of the project, the same everywhere | Skeleton; the colour is the project's |
