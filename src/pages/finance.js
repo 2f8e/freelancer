@@ -11,6 +11,7 @@ import { button, h } from '../shell/dom.js'
 import { createList } from '../shell/listpage.js'
 import { billRow, newestFirst, showInvoices } from './bill-list.js'
 import { cashOf, newInvoice, newPayment } from './bill-make.js'
+import { bankButton } from './bring-table.js'
 import { MONEY_SETS, monthMarks, shortCash } from './money-words.js'
 import { overviewPage } from './overview.js'
 import { kindBars, newExpense, showKind } from './spend.js'
@@ -27,7 +28,7 @@ export function mountFinance(ctx) {
   const top = {
     test: 'finance', title: 'Finance',
     action: { label: 'New invoice', icon: 'plus', test: 'finance-invoice', run: () => newInvoice(ctx) },
-    others: [{ label: 'Enter a payment', icon: 'check', test: 'finance-payment', run: () => newPayment(ctx), when: () => invoices().some((one) => one.open > 0) }, { label: 'Add expense', icon: 'wallet', test: 'finance-expense', run: () => newExpense(ctx) }],
+    others: [{ label: 'Enter a payment', icon: 'check', test: 'finance-payment', run: () => newPayment(ctx), when: () => invoices().some((one) => one.open > 0) }, { label: 'Add expense', icon: 'wallet', test: 'finance-expense', run: () => newExpense(ctx) }, bankButton(ctx, 'finance-bank')],
   }
   const figures = figureRow('finance-figures')
   const card = (test, title, words, ...kids) => h('section', { class: 'pf-card', test }, h('header', { class: 'fl-card-head' }, h('h2', null, title), words), kids)
@@ -81,7 +82,7 @@ export function mountFinance(ctx) {
   const none = createList(ctx, {
     test: 'finance-none',
     read: () => ({ groups: [] }),
-    empty: () => ({ title: 'Your money, once there is some', text: 'Invoices you give out, what comes in for them and what you spend add up here by themselves: what is on its way, what is late, and where your costs go.', actions: [{ label: 'New invoice', test: 'finance-none-invoice', icon: 'plus', run: () => newInvoice(ctx) }, { label: 'Add expense', test: 'finance-none-expense', run: () => newExpense(ctx) }] }),
+    empty: () => ({ title: 'Your money, once there is some', text: 'Invoices you give out, what comes in for them and what you spend add up here by themselves: what is on its way, what is late, and where your costs go.', actions: [{ label: 'New invoice', test: 'finance-none-invoice', icon: 'plus', run: () => newInvoice(ctx) }, { label: 'Add expense', test: 'finance-none-expense', run: () => newExpense(ctx) }, bankButton(ctx, 'finance-none-bank')] }),
   })
   const { el, head } = overviewPage(ctx, { head: top, parts: [figures.el, first, second, none.el] })
 

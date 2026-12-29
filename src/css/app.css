@@ -265,3 +265,5 @@
 .fl-table-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
 .fl-table-sum { margin: 0; font: 600 15px/22px var(--pf-font); }
 .fl-table-in { max-height: min(52vh, 460px); overflow: auto; overscroll-behavior: contain; }
+.fl-table-in .pf-filters { margin-bottom: 10px; }
+[data-test="finance-page"] .pf-page-names { min-width: 140px; } /* the overview of Finance has four buttons: they take a second row before the title breaks */

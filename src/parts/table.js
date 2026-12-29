@@ -41,15 +41,26 @@ export function cellsOf(text, sign) {
   if (cell !== '' || row.length) rows.push([...row, cell])
   return rows.map((cells) => cells.map((one) => one.trim().replace(/^'(?=[=+\-@])/, ''))).filter((cells) => cells.some(Boolean)) // the ' is what keeps a spreadsheet from computing it
 }
-const looksLikeData = (cell) => /@.+\./.test(cell) || readDays([cell]).days[0] !== null || (/\d/.test(cell) && readCents(cell) !== null)
+const isDay = (cell) => readDays([cell]).days[0] !== null
+const looksLikeData = (cell) => /@.+\./.test(cell) || isDay(cell) || (/\d/.test(cell) && readCents(cell) !== null)
+
+/** What a bank saves for Quicken or Money (OFX, QFX): each movement once, with an id of its own, and what was spent below zero. */
+function readOfx(text) {
+  const rows = text.split(/<STMTTRN>/i).slice(1).map((part) => {
+    const at = (name) => ((new RegExp('<' + name + '>([^<\\r\\n]*)', 'i').exec(part) || [])[1] || '').trim().replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    return [at('DTPOSTED').slice(0, 8), at('TRNAMT'), at('NAME') || at('MEMO'), at('NAME') ? at('MEMO') : '', at('CHECKNUM'), at('FITID')]
+  })
+  return { head: ['Date', 'Amount', 'Description', 'Memo', 'Check', 'FITID'], rows, signed: true }
+}
 
 /**
  * A table: { head: names of the columns, rows: [[cell]] }. What stands above its headings, as banks write it, is left out.
- * Without headings the columns are called "Column 1" and so on.
+ * Without headings the columns are called "Column 1" and so on. signed: it is known that what was spent stands below zero.
  */
 export function readTable(text) {
   const clean = text.replace(/^\ufeff/, '').replace(/^sep=(.)\r?\n/i, '')
   if (/^\s*BEGIN:VCARD/i.test(clean)) throw refuse('it is a file of address cards. Export the contacts as CSV instead')
+  if (/<STMTTRN>/i.test(clean)) return readOfx(clean)
   if (/^\s*</.test(clean)) throw refuse('it is not a table')
   const start = clean.slice(0, 20000)
   const widths = (sign) => cellsOf(start, sign).slice(0, 40).map((cells) => cells.length)
@@ -62,7 +73,10 @@ export function readTable(text) {
   const all = cellsOf(clean, sign)
   if (all.length === 0) throw refuse('there is nothing in it')
   const wide = Math.max(1, usual(all.slice(0, 200).map((cells) => cells.length))[0])
-  const from = Math.max(0, all.findIndex((cells) => cells.filter(Boolean).length >= Math.max(1, Math.ceil(wide / 2))))
+  const full = (cells) => cells.filter(Boolean).length
+  const dated = all.findIndex((cells) => cells.some(isDay))
+  const above = dated > 0 && full(all[dated - 1]) > 1 && !all[dated - 1].some(looksLikeData) ? dated - 1 : -1 // a bank writes sums above its headings: those are the row before the first day
+  const from = above >= 0 ? above : Math.max(0, all.findIndex((cells) => full(cells) >= Math.max(1, Math.ceil(wide / 2))))
   const first = all[from]
   const named = !first.some(looksLikeData)
   const rows = all.slice(named ? from + 1 : from)

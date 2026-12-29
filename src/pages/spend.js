@@ -13,17 +13,13 @@ import { createList, listPage } from '../shell/listpage.js'
 import { recordCheck, recordField } from '../shell/pieces.js'
 import { pickButton } from '../shell/picker.js'
 import { billIt, cashOf, wayOf, WAYS } from './bill-make.js'
-import { dateWords, markOf } from './common.js'
+import { dateWords, markOf, saidBefore } from './common.js'
 import { bringButton, bringFirst } from './bring-table.js'
 import { csvButton } from './export.js'
 import { shortCash } from './money-words.js'
 import { count, moneySmart, pastSmart, projectOptions, todayOf } from './time-common.js'
 
-/** What was typed before in a field of the expenses, the newest first, then what is usual. */
-function said(ctx, field, usual = []) {
-  const used = ctx.store.list('expense').map((rec) => ctx.store.value(rec, field)).filter(Boolean).reverse()
-  return Array.from(new Set([...used, ...usual])).map((one) => ({ id: one, label: one }))
-}
+const said = (ctx, field, usual) => saidBefore(ctx, 'expense', field, usual)
 const projectName = (store, rec) => {
   const project = store.get(store.value(rec, 'project') || '-')
   return project ? nameOf(store, project) : store.value(rec, 'projectName') || ''

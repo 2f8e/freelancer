@@ -13,6 +13,7 @@ import { button, fill, h } from '../shell/dom.js'
 import { createList, listPage } from '../shell/listpage.js'
 import { billedElsewhere, billIt, billMark, cashOf, correctIt, dueWordsOf, enterPayment, namesOf, newInvoice, openPayment, workWords } from './bill-make.js'
 import { dateWords, many, markOf } from './common.js'
+import { bankButton } from './bring-table.js'
 import { csvButton, hasInvoices } from './export.js'
 import { remindOf } from './mail.js'
 import { unsentMark } from './mail-marks.js'
@@ -155,7 +156,7 @@ export function mountInvoices(ctx) {
       ].filter(Boolean).join(' ')
     },
     action: { label: 'New invoice', icon: 'plus', test: 'invoices-new', run: () => newInvoice(ctx) },
-    others: [csvButton(ctx, 'invoices-csv', 'invoices', { when: () => hasInvoices(ctx) })],
+    others: [{ ...bankButton(ctx, 'invoices-bank'), when: () => hasInvoices(ctx) }, csvButton(ctx, 'invoices-csv', 'invoices', { when: () => hasInvoices(ctx) })],
     search: 'Search invoices',
     filters: [{ id: 'which', label: 'Which', usual: 'all', options: WHICH }],
     columns: [{ id: 'title', label: 'Invoice' }, { id: 'state', label: 'State' }, { id: 'given', label: 'Given out', wide: true, down: true }, { id: 'due', label: 'Due', before: 'due' }, { id: 'amount', label: 'Amount', down: true }],

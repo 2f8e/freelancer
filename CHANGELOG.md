@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.27
+
+Not released yet.
+
+- **Bring in a bank statement:** on Finance and on Invoices. Take the CSV of your bank or card, or its file for Quicken (QFX, OFX). Lines that paid an invoice are found by its number, or by the client and the amount; what you spent becomes an expense, with the kind of cost it had the last time. You see every line and say what is right before anything changes, one Undo takes all of it back, and a statement that overlaps the last one brings nothing twice. The file stays on your computer.
+
 ## 2026.12.26
 
 Not released yet.

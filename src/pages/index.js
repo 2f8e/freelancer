@@ -94,7 +94,7 @@ export const SCREEN = {
       { id: 'report', label: 'Report', icon: 'print', words: 'sums export csv spreadsheet print', mount: mountReport },
     ] },
     { id: 'finance', label: 'Finance', icon: 'wallet', words: 'money finances', views: [
-      { id: 'overview', label: 'Overview', icon: 'chart', words: 'income costs cash flow profit money dashboard', mount: mountFinance },
+      { id: 'overview', label: 'Overview', icon: 'chart', words: 'income costs cash flow profit money dashboard bank statement import ofx qfx csv', mount: mountFinance },
       { id: 'invoices', label: 'Invoices', icon: 'bill', words: 'bills payments owed paid overdue numbers credit notes export csv spreadsheet', mount: mountInvoices, count: (ctx) => moneyNeeds(ctx.store, todayOf(ctx)).late.length },
       { id: 'repeating', label: 'Repeating', icon: 'repeat', words: 'recurring monthly subscription retainer hosting maintenance plan', mount: mountRepeats, count: (ctx) => repeatsDue(ctx.store, todayOf(ctx)).length },
       { id: 'expenses', label: 'Expenses', icon: 'wallet', words: 'costs spending receipts purchases paid import export csv spreadsheet', mount: mountExpenses },

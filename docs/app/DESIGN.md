@@ -300,6 +300,17 @@ Clients with their contacts, and expenses, come in from a CSV file: a spreadshee
 - **The same file twice brings nothing twice.** An expense keeps a mark of the line it came from (`origin`): the day, the amount and the words, and a number when the same line stands there more than once, so two coffees on one day are two. One that was deleted here does not come back by itself. An expense written by hand with the same day and amount is shown as one that looks like it, and stays unticked.
 - **Another currency is left out**, as no amount is ever converted, and so is money that came back.
 
+### The bank statement
+
+A CSV of the bank or the card, or its file for Quicken (OFX, QFX), goes the same way (`bank.js`, `bring-bank.js`). "Bank statement" stands on the overview of Finance and on Invoices; no bank is asked for anything, and the file stays on the computer.
+
+- **The app proposes, somebody confirms.** A line that names the number of an invoice, or the client and the amount that is open, is ticked. Where only the amount fits, or a part of it, the invoice is proposed with "Is it this one?" and not ticked. Two to four invoices of one client that make up the amount are one line. An invoice is paid once, and nobody pays before there is one.
+- **What went out is ticked when that payee was paid before**, and has the kind of cost it had then. All else that went out stands there unticked, since an account can be private too: one press ticks it, or all that the search found.
+- **A press on a line says what it was for:** which invoice, or whom, what kind of cost and for which project.
+- **What was written down by hand** within seven days and with the same amount is seen, and does not come twice. A line keeps its mark (`origin`) on what came of it, so statements may overlap. A payment keeps the words of the bank as its note.
+- **Which sign means spent** is seen from the file: below zero where there is a balance, or where most of it is. A card may write it the other way round, and the choice stands above the lines.
+- Money that came in for no invoice is not written down: there is no place for it in the books yet, and the page says so.
+
 ### A wrong invoice
 
 **"Correct…"** makes the credit note final, for all of it, and begins a new draft with the same lines, as one window. What was paid already counts for the new one. The credit note comes first, so no hour is on two invoices at any moment. A part can be credited too: a draft of a credit note with the lines, to be cut down. A credit note is never more than what it corrects.
@@ -394,7 +405,7 @@ Built in 2026.12.7. Four things are handed to others, and each has its button wh
 | `repeat` | `rp` | – | An invoice that comes again: customer, contact, project, title, tax rate, its lines as plain data, first day, unit and how many of them, which time it is for, until, the day of the last one dealt with, those left out. For a retainer also the minutes included and the rate above them. (Built) A `line` made of it says how many minutes were included (`included`), and so does its version |
 | `saved` | `sv` | – | What is used again: kind (item, text), name, details or words, price, whether that is for an hour, unit, minutes, without tax |
 | `template` | `tp` | – | kind (spec, quote), name, billing, its blocks as plain data |
-| `payment` | `y` | – | document, day, amount (below zero: paid back), way, note, origin (as with an expense). Lasting. The id at the payment service comes with that service |
+| `payment` | `y` | – | document, day, amount (below zero: paid back), way, note, origin (as with an expense: here of a statement). Lasting. The id at the payment service comes with that service |
 | `message` | `ms` | – | kind (paper, reminder), version, document, customer, project, to and the name, copy, subject, text, state, device and its name, when, which try it is and which one was begun, when it was sent, service, its answer. Lasting. (Built) Erasing a client empties it |
 | `expense` | `ex` | – | project and its name as it was, day, payee, amount, text, kind of cost, how it was paid, where the receipt is, billable, origin (a mark of the line of a list it came from). (Built) On which invoice it is stands on the line, not here, as with time |
 | workspace | – | – | **Added:** business name, address, email, phone, website, tax number, tax rate and name, days a quote is valid, its terms, paper size. How to pay, days to pay, and a text for the emails of each kind of paper. (Built) |

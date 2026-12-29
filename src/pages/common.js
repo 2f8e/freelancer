@@ -89,3 +89,9 @@ export const reachWords = (ctx, project) => {
   return contact ? [ctx.store.value(contact, 'name'), ctx.store.value(contact, 'phone')].filter(Boolean).join(', ') : ''
 }
 export const kindWords = (store, rec) => (isFollowUp(store, rec) ? 'Follow-up' : { note: 'Note', call: 'Call', meeting: 'Meeting' }[store.value(rec, 'kind')])
+
+/** What was typed before in a field of these records, the newest first, then what is usual: options for a picker. */
+export function saidBefore(ctx, type, field, usual = []) {
+  const used = ctx.store.list(type).map((rec) => ctx.store.value(rec, field)).filter(Boolean).reverse()
+  return Array.from(new Set([...used, ...usual])).map((one) => ({ id: one, label: one }))
+}

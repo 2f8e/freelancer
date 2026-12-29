@@ -48,7 +48,19 @@ export const COLUMNS = Object.freeze({
     ['billable', 'The client pays for it', ['billable', 'isbillable', 'rebillable', 'reimbursable']],
     ['currency', 'Currency', ['currency', 'currencycode']],
   ],
+  bank: [
+    ['id', 'Id', ['fitid']],
+    ['day', 'Day', ['transactiondate', 'date', 'transdate', 'postingdate', 'posteddate', 'postdate', 'dateposted', 'bookingdate', 'day']],
+    ['amount', 'Amount', ['amount', 'amountusd', 'transactionamount', 'value', 'gross']],
+    ['out', 'Went out, when it has a column of its own', ['debit', 'debits', 'withdrawal', 'withdrawals', 'withdrawalamount', 'debitamount', 'moneyout', 'paidout']],
+    ['in', 'Came in, when it has a column of its own', ['credit', 'credits', 'deposit', 'deposits', 'depositamount', 'creditamount', 'moneyin', 'paidin']],
+    ['text', 'What the bank says', ['description', 'originaldescription', 'transactiondescription', 'bankdescription', 'payee', 'name', 'merchant', 'narrative', 'counterparty', 'memo', 'details']],
+    ['more', 'What else it says', ['memo', 'extendeddetails', 'statementdescriptor', 'notes', 'note', 'reference', 'payee', 'name']],
+    ['category', 'Kind of cost', ['category']],
+    ['currency', 'Currency', ['currency', 'currencycode']],
+  ],
 })
+const BANKS = ['balance', 'runningbal', 'runningbalance', 'availablebalance', 'debit', 'withdrawal', 'withdrawals', 'moneyout', 'postdate', 'postingdate', 'posteddate', 'checkorslip', 'fitid'] // headings that only a statement has
 
 /** Which column is what: { <id>: index or null }. Each is taken once. */
 export function guessColumns(kind, head) {
@@ -68,9 +80,9 @@ export function guessColumns(kind, head) {
   }
   return out
 }
-/** What a table holds: { kind: 'people' or 'expenses', columns: { people, expenses } }. */
+/** What a table holds: { kind: 'people', 'expenses' or 'bank', columns: { people, expenses, bank } }. */
 export function guess({ head, rows }) {
-  const columns = { people: guessColumns('people', head), expenses: guessColumns('expenses', head) }
+  const columns = Object.fromEntries(Object.keys(COLUMNS).map((kind) => [kind, guessColumns(kind, head)]))
   const has = (kind, ...ids) => ids.some((id) => columns[kind][id] !== null)
   if (head.every((name, i) => name === 'Column ' + (i + 1))) { // without headings, by what stands in them
     const some = rows.slice(0, 50)
@@ -85,10 +97,12 @@ export function guess({ head, rows }) {
     const words = take((cell) => /[a-z]{2}/i.test(cell))
     columns.expenses.payee = words
     columns.people.contact = words
+    Object.assign(columns.bank, { day: columns.expenses.day, amount: columns.expenses.amount, text: words })
   }
   const spent = has('expenses', 'day') && has('expenses', 'amount')
   const people = has('people', 'email', 'phone', 'first', 'last') || (has('people', 'client', 'contact') && !spent)
-  return { kind: spent && !(people && columns.people.email !== null) ? 'expenses' : 'people', columns }
+  const bank = has('bank', 'day') && has('bank', 'amount', 'out', 'in') && head.some((name) => BANKS.includes(bare(name)))
+  return { kind: bank ? 'bank' : spent && !(people && columns.people.email !== null) ? 'expenses' : 'people', columns }
 }
 
 const cell = (columns, row, id) => (columns[id] === null || columns[id] === undefined ? '' : row[columns[id]] || '')
