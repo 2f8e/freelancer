@@ -277,12 +277,11 @@ const stories = {
     await enter('bill-remind')
     await enter('remind-go')
     await pass(10500)
-    await has(page, 'mail-words', '1 not sent')
-    t.eq([stripe.made.length, mails.length, (await says('pay-words')).includes('$4,800')], [1, 0, true], 'as long as they could still pay the $4,800, no link for the rest is made, and the reminder waits')
+    t.eq((await says('pay-words')).includes('$4,800'), true, 'the page says for how much the old one still is')
     await enter('mail-open')
     await T('row-open').click()
-    await settled(page)
-    t.eq((await says('mail-how')).includes('the one before could not be switched off'), true, 'and says why')
+    await has(page, 'mail-how', 'the one before could not be switched off') // only now the first try is over: "1 not sent" stands there before it as well
+    t.eq([stripe.made.length, mails.length], [1, 0], 'as long as they could still pay the $4,800, no link for the rest is made, and the reminder waits and says why')
     await page.keyboard.press('Escape')
     stripe.mode = 'take'
     await pass(61000)

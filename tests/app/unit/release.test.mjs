@@ -24,6 +24,14 @@ if (trial) {
   t.ok(RELEASE.test(newest) && compareVersions(newest, version) > 0 && notesOf(log, newest).startsWith('Not released yet.'), 'what is in a build to try stands in CHANGELOG.md under the number of the next release')
   t.ok(notesOf(log, base).length > 100 && !notesOf(log, base).includes('Not released yet.'), 'and its first three numbers are those of the last release')
 } else t.ok(newest === version && notesOf(log, version).length > 100, 'CHANGELOG.md begins with what is in version ' + version + ', which would be the text of its release')
+// The pictures. A build to try may still show those of the version before
+const page = read('docs/app/screenshots/README.md')
+const [, taken] = /<!-- Pictures of Freelancer (\S+) -->/.exec(page) || []
+t.ok(!!taken && (!!trial || taken === version), 'the pictures in docs/app/screenshots are of ' + version + ', and not of ' + taken + ': node tools/build.mjs && node tests/app/screenshots.mjs')
+const shown = Array.from(page.matchAll(/src="([^"]+)"/g), (m) => m[1])
+const there = fs.readdirSync(new URL('../../../docs/app/screenshots/', import.meta.url)).filter((name) => name !== 'README.md')
+t.eq([shown.slice().sort(), new Set(shown).size], [there.sort(), shown.length], 'its page shows every one of them, once')
+t.eq(Array.from(read('README.md').matchAll(/docs\/app\/screenshots\/([\w-]+\.webp)/g), (m) => m[1]).filter((name) => !there.includes(name)), [], 'and so are those in the README of the repository')
 t.eq([[version, '2026.12.32'], ['2026.12.33', '2026.12.32.9'], ['2026.12.32.10', '2026.12.32.9']].map(([a, b]) => compareVersions(a, b) > 0), [true, true, true], 'a build to try is newer than its release and older than the next one, so its file is offered that')
 t.eq(/^on:\n((?: .*\n|\n)+)/m.exec(flow)[1].match(/^ {2}\w+/gm).map((one) => one.trim()), ['workflow_dispatch'], 'only somebody who asks for it publishes: no push does')
 t.ok(flow.includes('git add -f ' + file) && flow.includes('gh release create "v$VERSION" ' + file), 'the file the app fetches is the one that is put under the tag and attached')

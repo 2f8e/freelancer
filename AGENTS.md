@@ -15,6 +15,7 @@ It is one HTML file that saves into itself, built on the skeleton. Read `docs/PA
 - **The board is Planfile's:** `src/pages/board/`, `src/css/parts/board-*.css` and `tests/app/unit/board-*.test.mjs` (but not `board-home.test.mjs`) are written by `tests/app/board-port.mjs`. Never edit them. What has to differ is an entry in that script (`docs/app/SHARED.md`, "The board").
 - **The version is year.month.number**, as Planfile's: the first in a month is 1. **It goes up with a release, and only then.** (Decided 2026-12-29.) A build to try in between gets a fourth number behind that of the last release: after 2026.12.32 come 2026.12.32.1, 2026.12.32.2, and the next release is 2026.12.33. It stands in `package.json` and `src/core/version.js`. In `CHANGELOG.md` the work between two releases gathers in one section under the number of the next one, which begins with "Not released yet." until it is published.
 - **A push never publishes, and only the maintainer says when a version does:** see "A release" below.
+- **Pictures of the app are in `docs/app/screenshots`,** two of them in `README.md`. `node tools/build.mjs && node tests/app/screenshots.mjs` takes all of them anew and writes their page; the business in them is made up in `tests/app/made-up.mjs`. When something looks different, take them in the same commit and look at them. A new page gets a picture. No release goes out with the pictures of another version.
 - **Links between the parts are never required.** Time mentions a card or a project and keeps its name. It has to make sense when that is gone.
 
 ## A release
@@ -23,8 +24,9 @@ People's copies offer a release as soon as it is there, and it cannot be called 
 
 1. The section `## <version>` in `CHANGELOG.md` becomes the text of the release; "Not released yet." comes out of it. Write it for the people who use Freelancer, and what they have to know first comes first. The versions between two releases were never published: say here what matters of them.
 2. The number stands in `package.json` and `src/core/version.js`, and is higher than that of every release before.
-3. All checks pass on exactly that commit, `node tests/app/siblings.mjs` among them, and it is on `main`.
-4. `gh workflow run release.yml -f version=<version>`. It refuses a number that is not the one on `main`, or that is released already, runs every test, and then makes the tag and the release (`.github/workflows/release.yml`). Without a version it tests and builds, and publishes nothing.
-5. Compare the SHA-256 of the released `freelancer.html` with `dist/freelancer.html` built here from that commit. They are equal.
+3. Take the pictures anew, with that number: `node tools/build.mjs && node tests/app/screenshots.mjs`. Look at them.
+4. All checks pass on exactly that commit, `node tests/app/siblings.mjs` among them, and it is on `main`.
+5. `gh workflow run release.yml -f version=<version>`. It refuses a number that is not the one on `main`, or that is released already, runs every test, and then makes the tag and the release (`.github/workflows/release.yml`). Without a version it tests and builds, and publishes nothing.
+6. Compare the SHA-256 of the released `freelancer.html` with `dist/freelancer.html` built here from that commit. They are equal.
 
 The command-line tool is not part of a release: its programs (`tools/native`) are the skeleton's and call themselves "planfile". It runs from the sources, with Node.

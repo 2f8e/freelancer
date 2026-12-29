@@ -1,8 +1,23 @@
 # Freelancer
 
-The work of a freelancer in one HTML file that saves into itself: clients and leads, projects, specs, quotes and invoices, payments, boards and the time spent. It works offline, needs no server and no account, and shares its file format with [Planfile](https://github.com/2f8e/planfile) and Time.
+The work of a freelancer in one HTML file that saves into itself: clients and leads, projects, specs, quotes and invoices, payments, boards and the time spent. It works offline, needs no server and no account, and shares its file format with [Planfile](https://github.com/2f8e/planfile) and [Time](https://github.com/2f8e/time).
 
-It keeps your clients, leads and projects, with notes and follow-ups, and Home says who is waiting for you. A spec becomes a quote and an accepted quote becomes the project, with its tasks and its budget; both go out by email, as PDF or on paper, and what somebody was given stays as it was. A timer runs in sight on every page, and your hours stand against the budget of each project, in a table by week, and in a report to print or to save as a spreadsheet. Emails go out through a mail service you connect, with the PDF attached, and once. Boards show the work of a project as cards, and the timer starts on a card. Your boards from Planfile and your hours from Time can be brought in. For somebody else there is a report on a project that holds only what you tick, each list as a spreadsheet, and all the data as JSON.
+![Home: projects under way, leads and money at a glance, and beside them what waits for you today](docs/app/screenshots/home.webp)
+
+**[Download the latest version](https://github.com/2f8e/freelancer/releases/latest)**: one file, `freelancer.html`. Open it in Chrome or Edge.
+
+![An open invoice with a link to pay it online, and beside it the paper the client has](docs/app/screenshots/invoice.webp)
+
+**[More screenshots](docs/app/screenshots/README.md)**: leads, quotes, projects, boards, the week, expenses, taxes, the dark theme, a phone and more.
+
+- **From the first call to the money.** Home says who is waiting for you. A spec becomes a quote, and an accepted quote becomes the project, with its tasks and its budget. A price list and templates save the typing.
+- **Papers.** Specs, quotes and invoices go out by email, as PDF or on paper, and what somebody was given stays as it was. Emails go through a mail service or your own mailbox, and once.
+- **Getting paid.** Invoices from your hours and prices, invoices that come again, and with Stripe a link to pay online. A bank statement says which were paid.
+- **Time.** A timer in sight on every page, your hours against the budget of each project, a table by week, and a report to print or to save as a spreadsheet.
+- **Boards** show the work of a project as cards. Yours from Planfile, and your hours from Time, can be brought in.
+- **The books.** Expenses with their receipts in a folder of yours, the year, and what to set aside for taxes: worked out for the United States, with a share of your choice anywhere else.
+- **Looking ahead.** How full the next weeks are, and what money should come in which month.
+- **For somebody else** there is a report on a project that holds only what you tick, each list as a spreadsheet, and all the data as JSON.
 
 ## Get it
 
