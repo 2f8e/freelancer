@@ -44,7 +44,7 @@ Begun on 2026-12-28. A freelancer's whole business in one file: clients and lead
 | What | Blocks | Where it is put right |
 | --- | --- | --- |
 | **The skeleton does not keep the moves of cards.** Planfile does (`6ad01e4`), and the skeleton's `docs/UPSTREAM.md` says it has to come before an app shows cards in lists. Until then a card moved here leaves a gap in Planfile's timeline | Milestone 8 | The skeleton |
-| **Planfile does not refuse another app of its family.** Its `update-app` would put Freelancer into a board's file, or the other way round, without a question. Freelancer refuses it (`E_OTHER_APP`). The records stay byte for byte the same, and Planfile's tool puts the right app back, with `--force` when that one is older (tried both ways with 2026.12.9 on 2026-12-29) | A release, unless the maintainer accepts it | Planfile |
+| **Planfile does not refuse another app of its family.** Its `update-app` would put Freelancer into a board's file, or the other way round, without a question. Freelancer refuses it (`E_OTHER_APP`). The records stay byte for byte the same, and Planfile's tool puts the right app back, with `--force` when that one is older (tried both ways with 2026.12.9 on 2026-12-29) | Nothing any more: accepted for the first release (2026-12-29). To be put right in Planfile's next version | Planfile |
 | **Two letters of the suite's list are taken**, `e` and `x`. An id may begin with more than one letter (tested), so nothing is short. The list in DESIGN.md, section 9, replaces the suite's | Nothing any more | The suite's list, before the types are declared |
 
 ### One home for the parts
@@ -100,4 +100,4 @@ No milestone but 11 replaces a screen of an earlier one. A place whose screens a
 
 The answers about the design are in DESIGN.md, section 14. Planfile itself stays as it is (decided 2026-12-28: only Planfile is released, everything else may be changed), so its board is taken over from the tag on the skeleton and brought up to date here.
 
-1. **What is it called?** To be settled before the first release: the name is in the page and in the note at the top of every file. The word in the file, `freelancer`, cannot be changed once real files exist.
+1. **What is it called?** Freelancer. (Decided 2026-12-29, with the first release, 2026.12.21.) The word in the file, `freelancer`, cannot be changed any more: people have files.
