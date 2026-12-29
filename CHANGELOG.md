@@ -2,8 +2,6 @@
 
 ## 2026.12.32
 
-Not released yet.
-
 Ten new things since 2026.12.21. The versions between were never published; what is said here holds for all of them.
 
 **Know first:**
