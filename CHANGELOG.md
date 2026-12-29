@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026.12.18
+
+Not released yet.
+
+- **The week says what it comes to:** hours, how much of them is billable and what they are worth, beside the weeks before. Every project has its mark, and its hours stand in its colour.
+- **Entries are a table:** press a heading to sort by it, and type to find an entry by what was done. What is on an invoice says so.
+- **The report has a drawing** of how it went, by day, week, month or year, whatever fits the days you look at. Each project shows its part of the whole. Printed, it is no longer cut off at the right edge.
+- **Search finds what is set in Settings:** "tax", "currency", "reminder" or "backup" lead to the page where it stands. Projects, boards, clients and time have their marks there.
+- **Settings, Business** is in parts: your business, quotes, tax and paper, invoices, emails.
+- **A new file** begins with the first steps on a computer as well, and the pages of Time say how to begin.
+
 ## 2026.12.17
 
 Not released yet.

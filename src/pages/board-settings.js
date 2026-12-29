@@ -37,7 +37,7 @@ function boards(ctx, tools) {
 }
 
 export const BOARD_TABS = [
-  { id: 'boards', group: WORKSPACE, label: 'Boards', icon: 'board', note: IN_FILE, page: boards },
-  { id: 'labels', group: WORKSPACE, label: 'Labels', icon: 'tag', note: 'For cards, and shared by all boards.', page: (ctx, tools) => ctx.hooks.labelsPage(tools) },
-  { id: 'members', group: WORKSPACE, label: 'People', icon: 'user', note: 'Who can be put on a card. There are no accounts: it is a name you agree on. Clients and their contacts are kept under Clients.', page: (ctx, tools) => ctx.hooks.membersPage(tools) },
+  { id: 'boards', group: WORKSPACE, label: 'Boards', icon: 'board', words: 'cards estimates points hours archived delete', note: IN_FILE, page: boards },
+  { id: 'labels', group: WORKSPACE, label: 'Labels', icon: 'tag', words: 'tags cards colours colors', note: 'For cards, and shared by all boards.', page: (ctx, tools) => ctx.hooks.labelsPage(tools) },
+  { id: 'members', group: WORKSPACE, label: 'People', icon: 'user', words: 'members team cards me', note: 'Who can be put on a card. There are no accounts: it is a name you agree on. Clients and their contacts are kept under Clients.', page: (ctx, tools) => ctx.hooks.membersPage(tools) },
 ]

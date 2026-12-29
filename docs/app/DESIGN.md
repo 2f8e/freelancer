@@ -589,6 +589,17 @@ The first interface worked, and felt "like it's from when Trello was born": ever
 - **From a project** its board is one press away: a button beside the next step, whatever step is open. It is no step of its own, because a project need not have a board.
 - **On a board** the mark of the project stands beside the name. What Planfile's styles say differently (the choice of the view, the panels of the timeline) is put right in `src/css/app.css` under `.fl-board`; no file of the board is changed for it.
 
+### Time, Settings and Search, as they are built
+
+There was no draft for these: they are made of the pieces the other pages have. The files of Time are changed in Time.
+
+- **Week** (`src/pages/time-week.js`): the table of projects and days stays the way to enter hours. Above it stand hours, billable and worth, with the weeks before. "Worth" is only of what has a price by the hour. On a phone the days come first and the figures last.
+- **Entries** (`src/pages/time-lists.js`) stand below their days. Sorted, there are no days above them, and each says its own. "Worth" also says "not billable" and the number of the invoice.
+- **Report:** `overTime()` of `src/parts/time-report.js` cuts what is looked at into pieces few enough to draw: days up to two weeks, weeks up to six, then months, quarters and years. The table has the same numbers. On a phone it stands before the drawing, and the drawing is not printed.
+- **Settings** stays a window of the skeleton. Its pages were looked at in light, dark and at 320 px.
+- **Search finds the pages of Settings** by the words of what can be set there (`words` of a tab). Whoever adds a setting adds its word.
+- **A file nobody has used** begins with the first steps, and every page says what belongs there with the button that begins it.
+
 ### The project, as it is built
 
 A **Record** (section 5), from the first call to the last payment (`src/pages/project.js`).

@@ -9,6 +9,8 @@
   .fl-home-round { grid-column: 1; grid-row: 2; }
   .fl-home-queue { grid-column: 2; grid-row: 2; }
   .fl-home:has(> .fl-home-round[hidden]) > .fl-home-queue { grid-column: 1 / -1; }
+  .fl-home[data-new="true"] > .fl-home-queue { grid-row: 1; } /* the first steps, and the day below them */
+  .fl-home[data-new="true"] > .fl-home-side { grid-column: 1 / -1; }
 }
 .fl-home-round { display: flex; flex-direction: column; }
 /* ---- the first page of an area: figures and drawings above its list; on a small phone the list comes before the drawings ---- */

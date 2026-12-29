@@ -74,23 +74,26 @@ export function openBusiness(ctx) {
   openFields(ctx, 'ws', { test: 'business', title: 'Your business', fields: [...businessFields(ctx), { el: h('p', { class: 'fl-dim' }, 'It stands on every paper. You find it again in Settings, Business.'), paint() {} }] })
 }
 /** The page "Business" of Settings. */
-export const BUSINESS_TAB = { id: 'business', label: 'Business', icon: 'user', group: 'This workspace', note: 'What stands on your specs, quotes and invoices. Kept in the file, so it is the same for everybody who uses it.', page(ctx) {
+export const BUSINESS_TAB = { id: 'business', label: 'Business', icon: 'user', group: 'This workspace', words: 'company name address phone website tax vat quote valid terms paper size letter a4 invoice number days to pay bank computer email texts reminder credit note', note: 'What stands on your specs, quotes and invoices. Kept in the file, so it is the same for everybody who uses it.', page(ctx) {
   const { store } = ctx
   const id = () => 'ws'
-  const fields = [
-    ...businessFields(ctx, 'set-biz'),
+  const fields = businessFields(ctx, 'set-biz')
+  const quotes = [
     recordField(ctx, { id, field: 'quoteDays', label: 'A quote is valid for', what: 'days a quote is valid', test: 'set-biz-quoteDays', value: (ws) => store.value(ws, 'quoteDays') ?? QUOTE_DAYS, ...daysSmart }),
     recordField(ctx, { id, field: 'quoteTerms', label: 'Terms at the end of a new quote', what: 'terms', long: true, test: 'set-biz-quoteTerms', placeholder: 'Half when we begin, the rest on delivery.' }),
+  ]
+  const taxes = [
     recordField(ctx, { id, field: 'taxRate', label: 'Tax on new quotes and invoices', what: 'tax rate', test: 'set-biz-taxRate', ...rateSmart }),
     recordField(ctx, { id, field: 'taxName', label: 'What the tax is called', what: 'name of the tax', test: 'set-biz-taxName', placeholder: 'Tax' }),
   ]
+  const part = (title, list, more) => h('section', { class: 'pf-stack' }, h('h2', { class: 'fl-set-head' }, title), list.map((one) => one.el), more)
   const bills = billFields(ctx)
   const mails = mailFields(ctx)
   const size = h('select', { class: 'pf-input', test: 'set-biz-paperSize', onchange: () => ctx.act('Change paper size', () => store.tx('Change paper size', (t) => t.update('ws', { paperSize: size.value }))) }, h('option', { value: 'letter' }, 'US Letter'), h('option', { value: 'a4' }, 'A4'))
   return {
-    kids: [h('div', { class: 'pf-stack' }, fields.map((one) => one.el), h('label', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'Paper size'), size), bills.el, mails.el)],
+    kids: [h('div', { class: 'pf-stack' }, fields.map((one) => one.el), part('Quotes', quotes), part('Tax and paper', taxes, h('label', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'Paper size'), size)), bills.el, mails.el)],
     draw() {
-      for (const one of fields) one.paint()
+      for (const one of [...fields, ...quotes, ...taxes]) one.paint()
       bills.paint()
       mails.paint()
       size.value = store.value(store.get('ws'), 'paperSize')

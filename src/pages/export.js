@@ -218,7 +218,7 @@ function exportPage(ctx, tools) {
     },
   }
 }
-export const EXPORT_TAB = { id: 'export', group: WORKSPACE, label: 'Export', icon: 'download', note: 'To hand something to somebody else: it holds what you choose and nothing more.', page: exportPage }
+export const EXPORT_TAB = { id: 'export', group: WORKSPACE, label: 'Export', icon: 'download', words: 'csv spreadsheet excel json pdf data report download everything', note: 'To hand something to somebody else: it holds what you choose and nothing more.', page: exportPage }
 
 /** The row in the "⋯" menu, above "File…". */
 export function mountExport(ctx) {

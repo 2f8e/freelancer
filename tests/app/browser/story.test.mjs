@@ -231,7 +231,9 @@ const stories = {
     await tap('next-timer')
     t.eq(await T('start-timer-project').inputValue(), 'Online shop', 'on an open project the next step is the timer, and it knows the project')
     await tap('start-timer-go')
-    t.eq([await T('next-stop').isVisible(), await page.evaluate(() => window.planfile.store.list('time').filter((rec) => !rec.end).length)], [true, 1], 'the one that ran before has ended')
+    // The click of a tap can come later than two frames. One timer runs before it as well as after it, so what is read has to tell the two apart.
+    const stops = await T('next-stop').waitFor().then(() => true, () => false)
+    t.eq([stops, await page.evaluate(() => window.planfile.store.list('time').map((rec) => [rec.projectName, !rec.end]).sort())], [true, [['Logo', false], ['Online shop', true]]], 'the one that ran before has ended, and the new one runs')
     await page.evaluate(() => { const { store } = window.planfile; store.tx('Earlier', (tx) => store.list('time').filter((rec) => !rec.end).forEach((rec) => tx.update(rec.id, { start: new Date(Date.now() - 15e6).toISOString() })), { origin: 'external' }) })
     await settled(page)
     await tap('next-stop')

@@ -75,7 +75,7 @@ function boardRow(ctx, rec, { place = true } = {}) {
   return {
     id: rec.id, title: boardName(store, rec), path: 'board/' + rec.id, done: archived,
     line: place ? (project ? [nameOf(store, project), client && nameOf(store, client)].filter(Boolean).join(' \u00b7 ') : 'No project') : String(store.value(rec, 'desc') || '').split('\n')[0],
-    mark: project ? markOf(ctx, project) : markOf(ctx, null, boardName(store, rec)),
+    mark: boardMark(ctx, rec),
     cells: { cards: now.cards ? { text: done + ' of ' + now.cards + ' done', part: done ? done / now.cards : undefined, colour: project ? colourOf(store, project) : null } : 'no cards', time: spent ? hours(spent) + ' h' : '' },
     by: { cards: now.cards ? done / now.cards : null, time: spent || null, state: now.late || null },
     facts: [count(now.lists, 'list', 'lists'), now.cards ? now.open + ' of ' + count(now.cards, 'card', 'cards') + ' open' : 'no cards'],
@@ -144,10 +144,11 @@ export function mountProjectBoards(ctx, projectId) {
 }
 
 /** What Search looks through. A card opens on its board. */
+const boardMark = (ctx, board) => (projectOf(ctx.store, board) ? markOf(ctx, projectOf(ctx.store, board)) : markOf(ctx, null, boardName(ctx.store, board)))
 export const FIND_BOARDS = {
-  board: { icon: 'board', fields: ['name', 'desc'], line: (ctx, rec) => nameOf(ctx.store, projectOf(ctx.store, rec)) },
+  board: { icon: 'board', fields: ['name', 'desc'], mark: boardMark, line: (ctx, rec) => nameOf(ctx.store, projectOf(ctx.store, rec)) },
   card: {
-    icon: 'check', fields: ['title', 'desc'],
+    icon: 'check', fields: ['title', 'desc'], mark: (ctx, rec) => boardMark(ctx, boardOf(ctx.store, rec)),
     all: (ctx) => ctx.store.list('card').filter((rec) => boardOf(ctx.store, rec)),
     title: (ctx, rec) => cardName(ctx.store, rec),
     more: (ctx, rec) => [...ctx.store.children(rec.id, 'check').map((one) => ctx.store.value(one, 'text')), ...ctx.store.children(rec.id, 'comment').map((one) => ctx.store.value(one, 'body')), ctx.store.value(rec, 'num') === null ? '' : '#' + ctx.store.value(rec, 'num')].join(' '),

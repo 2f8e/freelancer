@@ -57,6 +57,13 @@ const stories = {
     t.eq(await where(page), 'finance/invoices', 'and leads there')
     t.eq(page.errors, [], 'no error in the console')
   },
+  'a file nobody has used, on a computer': async () => {
+    const page = await b.open({ text: b.html, width: 1280, height: 800 })
+    page.setDefaultTimeout(4000)
+    const T = (name) => page.locator(q(name))
+    const top = (name) => T(name).evaluate((el) => el.getBoundingClientRect().top)
+    t.eq([await T('home-title').textContent(), await top('home-new-lead') < await top('day-line'), await T('home-new-lead').evaluate((el) => el.getBoundingClientRect().bottom < innerHeight)], ['Welcome', true, true], 'the first steps stand first, in sight, and the day below them')
+  },
   'by keyboard': async () => {
     const page = await b.open({ text: b.html })
     page.setDefaultTimeout(4000)

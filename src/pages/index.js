@@ -5,6 +5,7 @@ import { aboutOf, clientOf, contactsOf, nameOf, needsYou, projectsIn, stateOf } 
 import { bookOf, moneyNeeds } from '../parts/bill-read.js'
 import { clientOf as paperFor, KIND } from '../parts/paper-copy.js'
 import { standOf } from '../parts/paper-read.js'
+import { beenWords } from '../parts/time-days.js'
 import { entryView } from '../parts/time-report.js'
 import { hours } from '../parts/time-words.js'
 import { mountDiagnostics } from '../shell/diagnostics.js'
@@ -18,7 +19,7 @@ import { BOARD_TABS } from './board-settings.js'
 import { FIND_BOARDS, mountBoards, newBoard, newCard } from './boards.js'
 import { mountBringIn } from './bring-in.js'
 import { mountClient, mountClients } from './clients.js'
-import { aboutLine, kindWords, pathOf } from './common.js'
+import { aboutLine, kindWords, markOf, pathOf } from './common.js'
 import { mountEmails, openMail, sendVersion, unsentMails } from './mail.js'
 import { mountMail } from './mail-out.js'
 import { newClient, newFollowUp, newLead, newNote, newProject } from './make.js'
@@ -29,7 +30,7 @@ import { EXPORT_TAB, mountExport } from './export.js'
 import { mountProject } from './project.js'
 import { mountWork, projectHome } from './projects.js'
 import { mountLeads } from './leads.js'
-import { placeWords, todayOf } from './time-common.js'
+import { placeWords, projectMark, todayOf } from './time-common.js'
 import { mountEntries, mountReport } from './time-lists.js'
 import { newTime, newTimer, openTime } from './time-make.js'
 import { timeSettings } from './time-settings.js'
@@ -114,20 +115,20 @@ export const SCREEN = {
     { id: 'note', label: 'Note or call', icon: 'comment', run: newNote },
   ],
   find: {
-    customer: { icon: 'users', fields: ['name', 'email', 'phone', 'website', 'address', 'notes'], line: (ctx, rec) => contactsOf(ctx.store, rec.id).map((one) => nameOf(ctx.store, one)).join(', ') },
-    project: { icon: 'folder', fields: ['name', 'asked', 'source'], line: aboutLine, more: (ctx, rec) => nameOf(ctx.store, clientOf(ctx.store, rec)), all: (ctx) => projectsIn(ctx.store, 'open', 'lead', 'done', 'lost') },
+    customer: { icon: 'users', mark: (ctx, rec) => markOf(ctx, rec), fields: ['name', 'email', 'phone', 'website', 'address', 'notes'], line: (ctx, rec) => contactsOf(ctx.store, rec.id).map((one) => nameOf(ctx.store, one)).join(', ') },
+    project: { icon: 'folder', mark: (ctx, rec) => markOf(ctx, rec), fields: ['name', 'asked', 'source'], line: aboutLine, more: (ctx, rec) => nameOf(ctx.store, clientOf(ctx.store, rec)), all: (ctx) => projectsIn(ctx.store, 'open', 'lead', 'done', 'lost') },
     document: { icon: 'tag', fields: ['title'], more: (ctx, rec) => ctx.store.list('version', { where: { document: rec.id } }).map((one) => ctx.store.value(one, 'serial') || '').join(' '), line: (ctx, rec) => [KIND[ctx.store.value(rec, 'kind')], (billOf(ctx, rec) ? billMark(billOf(ctx, rec), todayOf(ctx)) : paperState(ctx.store.value(rec, 'kind'), standOf(ctx.store, rec, todayOf(ctx)))).word, nameOf(ctx.store, paperFor(ctx.store, rec))].filter(Boolean).join(' \u00b7 ') },
     ...FIND_BOARDS,
     contact: { icon: 'user', fields: ['name', 'role', 'email', 'phone'], line: (ctx, rec) => nameOf(ctx.store, ctx.store.get(rec.customer)), path: (ctx, rec) => 'customer/' + rec.customer + '/contacts' },
     activity: { icon: 'comment', fields: ['text'], title: (ctx, rec) => ctx.store.value(rec, 'text') || kindWords(ctx.store, rec), line: (ctx, rec) => nameOf(ctx.store, aboutOf(ctx.store, rec)), path: (ctx, rec) => (aboutOf(ctx.store, rec) ? pathOf(aboutOf(ctx.store, rec)) + '/activity' : 'home') },
     task: { icon: 'check', fields: ['name'], line: (ctx, rec) => nameOf(ctx.store, ctx.store.get(rec.project)), path: (ctx, rec) => 'project/' + rec.project + '/work' },
-    time: { icon: 'clock', fields: ['note', 'projectName', 'taskName'], title: (ctx, rec) => ctx.store.value(rec, 'note') || placeWords(entry(ctx, rec)), line: (ctx, rec) => [entry(ctx, rec).day, hours(entry(ctx, rec).seconds) + ' h', placeWords(entry(ctx, rec))].filter(Boolean).join(' \u00b7 '), path: () => 'time/entries', open: (ctx, rec) => openTime(ctx, rec.id) },
+    time: { icon: 'clock', mark: (ctx, rec) => projectMark(ctx, rec.project, entry(ctx, rec).projectName), fields: ['note', 'projectName', 'taskName'], title: (ctx, rec) => ctx.store.value(rec, 'note') || placeWords(entry(ctx, rec)), line: (ctx, rec) => [entry(ctx, rec).day && beenWords(entry(ctx, rec).day, todayOf(ctx)), hours(entry(ctx, rec).seconds) + ' h', placeWords(entry(ctx, rec))].filter(Boolean).join(' \u00b7 '), path: () => 'time/entries', open: (ctx, rec) => openTime(ctx, rec.id) },
     message: { icon: 'mail', fields: ['subject', 'toName', 'to', 'text'], line: (ctx, rec) => 'Email to ' + ctx.store.value(rec, 'to'), path: () => 'sales/emails', open: (ctx, rec) => openMail(ctx, rec.id) },
     expense: { icon: 'wallet', fields: ['payee', 'text', 'category', 'receipt', 'projectName'], title: expenseTitle, line: expenseLine, path: () => 'finance/expenses', open: (ctx, rec) => openExpense(ctx, rec.id) },
   },
   services: SERVICES,
   features: [forTime, billedTime, mountTimer, mountMail, sendingLater, mountBringIn, mountExport, mountBoardStage],
   state: { ...BOARD_STATE, usual: { ...(BOARD_STATE.usual || {}), accent: 'orange' } },
-  tabs: [...FIRST_TABS, workspaceTab(timeSettings), BUSINESS_TAB, ...BOARD_TABS, EXPORT_TAB, HISTORY_TAB, ...LAST_TABS],
+  tabs: [...FIRST_TABS, workspaceTab(timeSettings, 'currency money week monday sunday timer forgotten'), BUSINESS_TAB, ...BOARD_TABS, EXPORT_TAB, HISTORY_TAB, ...LAST_TABS],
   diagnostics: mountDiagnostics,
 }
