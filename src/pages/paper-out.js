@@ -33,11 +33,14 @@ export function pdfText(copy, at) {
 }
 /** The paper as a PDF among the downloads. → the name of the file */
 export const savePdf = (ctx, copy, at) => ctx.planfile.file.downloadText(fileName(copy) + '.pdf', pdfText(copy, at), 'application/pdf')
+/** The paper as a file for something else to take along: { name, bytes }. */
+export const pdfBytes = (copy, at) => ({ name: fileName(copy).replace(/[\u0000-\u001f\u007f\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.pdf', bytes: new TextEncoder().encode(pdfText(copy, at)) })
 /** The same as something an email brings along: { name, type, base64 } */
 export function pdfFile(copy, at) {
-  let bytes = ''
-  for (const byte of new TextEncoder().encode(pdfText(copy, at))) bytes += String.fromCharCode(byte)
-  return { name: fileName(copy).replace(/[\u0000-\u001f\u007f\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.pdf', type: 'application/pdf', base64: btoa(bytes) }
+  const { name, bytes } = pdfBytes(copy, at)
+  let text = ''
+  for (const byte of bytes) text += String.fromCharCode(byte)
+  return { name, type: 'application/pdf', base64: btoa(text) }
 }
 
 let box = null // what is being printed; one paper at a time

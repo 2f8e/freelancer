@@ -268,7 +268,9 @@
 .fl-table-in .pf-filters { margin-bottom: 10px; }
 [data-test="finance-page"] .pf-page-names, [data-test="expenses-page"] .pf-page-names { min-width: 140px; } /* four buttons: they take a second row before the title breaks */
 /* A receipt: how it looks, and the file that waits to be kept with a new expense */
-[data-test="ahead-page"] .fl-over { order: 0; } /* on a phone too the drawings come first: they are what somebody came for */
+[data-test="ahead-page"] .fl-over, [data-test="taxes-page"] .fl-over { order: 0; } /* on a phone too the drawings come first: they are what somebody came for */
+[data-test="taxes-dues"] + [data-test="taxes-paid"], [data-test="taxes-from"], [data-test="taxes-notes"] { margin-top: 14px; }
+[data-test="taxes-costs"] > .pf-notice { margin-bottom: 10px; }
 .fl-ahead-list { margin-top: 8px; }
 .fl-ahead-title { margin: 0 0 6px; font: 640 18px/26px var(--pf-font); }
 [data-test="week-parts"] > .pf-bar-row { margin: 0; padding: 6px 0; } /* in a window there is no room beside them */

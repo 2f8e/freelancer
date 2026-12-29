@@ -44,6 +44,7 @@ import { mountFinance } from './finance.js'
 import { newExtra } from './extra.js'
 import { mountRepeats, newRepeat } from './repeat.js'
 import { mountSaved, openSaved, openTemplate } from './saved.js'
+import { mountTaxes, taxCards } from './taxes.js'
 import { mountYear } from './year.js'
 import { waitingCount } from './waiting.js'
 
@@ -101,6 +102,7 @@ export const SCREEN = {
       { id: 'repeating', label: 'Repeating', icon: 'repeat', words: 'recurring monthly subscription retainer hosting maintenance plan', mount: mountRepeats, count: (ctx) => repeatsDue(ctx.store, todayOf(ctx)).length },
       { id: 'expenses', label: 'Expenses', icon: 'wallet', words: 'costs spending receipts purchases paid import export csv spreadsheet', mount: mountExpenses },
       { id: 'year', label: 'Year', icon: 'calendar', words: 'income profit tax totals sums report export csv spreadsheet print accountant bookkeeping', mount: mountYear },
+      { id: 'taxes', label: 'Taxes', icon: 'bill', words: 'tax irs schedule c 1040 estimated quarterly set aside self-employment deductions mileage miles home office 1099 accountant zip package', mount: mountTaxes, count: (ctx) => taxCards(ctx).length },
     ] },
   ],
   // Until 2026.12 the pages were Today, Projects, Clients, Time and Finances. What somebody kept leads there still.

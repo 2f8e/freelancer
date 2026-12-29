@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.30
+
+Not released yet.
+
+- **Taxes,** a new page under Finance. It works out from what came in and what you spent how much to set aside, and what to pay by when. For the United States it knows self-employment tax, federal income tax for 2026 and 2027, the four days for estimated tax, and Schedule C; your state's tax is a share you say. For any other country you choose the share you put aside. More countries can follow. All of it is an estimate, and no tax advice.
+- **A day to pay that is near stands on Home.** "I paid it" writes the payment down. Tax you paid is no expense.
+- **Every kind of cost has its line** of the tax return, which you can change, or say that it is no cost of the business. Miles you drove and an office at home count too, once you say them.
+- **A file for your accountant:** one ZIP with a summary, what came in, what you spent, your invoices as PDF and the receipts out of your folder. A page in it says what is there and what was not found.
+
 ## 2026.12.29
 
 Not released yet.

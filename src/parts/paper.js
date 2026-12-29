@@ -12,7 +12,7 @@ export const PAPER = Object.freeze({
   // What stands on every paper. business: the name on it, when that is not the name of the workspace. taxRate:
   // thousandths of a percent, 8875 for 8.875 %, null for no tax. quoteDays: how long a quote is valid. payDays: days to
   // pay an invoice. howToPay: stands at the end of every invoice. mail…: what an email with such a paper says, null for the usual words (mail-words.js)
-  workspace: { business: str, address: text, email: str, phone: str, website: str, taxNumber: str, taxName: str, taxRate: int, quoteDays: int, quoteTerms: text, payDays: int, howToPay: text, mailSpec: text, mailQuote: text, mailInvoice: text, mailCredit: text, mailReminder: text, paperSize: oneOf(['letter', 'a4'], 'letter') },
+  workspace: { business: str, address: text, email: str, phone: str, website: str, taxNumber: str, taxName: str, taxRate: int, quoteDays: int, quoteTerms: text, payDays: int, howToPay: text, mailSpec: text, mailQuote: text, mailInvoice: text, mailCredit: text, mailReminder: text, paperSize: oneOf(['letter', 'a4'], 'letter'), taxSystem: str, taxYears: json, taxLines: json },
   types: {
     // customer: only when it is not that of its project. day: the day on it, null for the day it is given out. until: valid until, null for that day and quoteDays. billing:
     // whether its items have a price each, or hours and a rate. answered: the version the answer is about. from: the
@@ -77,6 +77,8 @@ export const PAPER = Object.freeze({
     saved: { prefix: 'sv', parent: null, ordered: false, fields: { kind: oneOf(['item', 'text'], 'item'), text: str, detail: text, price: int, hourly: bool, unit: str, minutes: int, untaxed: bool } },
     // The numbers one computer gives to invoices: "2027-A014" has its letter and the number that comes after `last`
     series: { prefix: 'sr', parent: null, ordered: false, fields: { letter: str, last: counter, name: str } },
+    // Tax somebody paid for a year of the business: no cost of it, so it stands among no expenses (tax-read.js). to: null, or 'state'
+    tax: { prefix: 'tx', parent: null, ordered: false, fields: { year: int, day: date, amount: int, to: str, note: text } },
     // What a spec or a quote can begin with. lines: its blocks, [{ role, text, detail, quantity, unit, price, minutes, optional, untaxed }]
     template: { prefix: 'tp', parent: null, ordered: false, fields: { kind: oneOf(['spec', 'quote'], 'quote'), name: str, billing: oneOf(['fixed', 'hourly'], 'fixed'), lines: json } },
     // serial: the number of an invoice or a credit note. number: which one of its document. layout: the one it is drawn with (paper-layout.js). copy: all that stands on it
@@ -87,7 +89,7 @@ export const PAPER = Object.freeze({
     },
   },
   contains: { document: [['line', 'document']], expense: [['receipt', 'expense']], project: [['document', 'project']] },
-  lasting: ['message', 'payment', 'series', 'version'],
+  lasting: ['message', 'payment', 'series', 'tax', 'version'],
   words: {
     document: { one: 'paper', many: 'papers', title: 'title' },
     expense: { one: 'expense', many: 'expenses', title: 'payee' },
@@ -98,11 +100,12 @@ export const PAPER = Object.freeze({
     repeat: { one: 'repeating invoice', many: 'repeating invoices', title: 'title' },
     saved: { one: 'saved item or text', many: 'saved items and texts', title: 'text' },
     series: { one: 'series of numbers', many: 'series of numbers' },
+    tax: { one: 'tax payment', many: 'tax payments', title: 'note' },
     template: { one: 'template', many: 'templates', title: 'name' },
     version: { one: 'version of a paper', many: 'versions of papers', title: 'title' },
   },
   fieldWords: {
-    business: 'business name', website: 'website', taxNumber: 'tax number', taxName: 'name of the tax', taxRate: 'tax rate', quoteDays: 'days a quote is valid', quoteTerms: 'terms of a quote', paperSize: 'size of the paper',
+    business: 'business name', website: 'website', taxNumber: 'tax number', taxName: 'name of the tax', taxRate: 'tax rate', quoteDays: 'days a quote is valid', quoteTerms: 'terms of a quote', paperSize: 'size of the paper', taxSystem: 'country for taxes', taxYears: 'what taxes are worked out from', taxLines: 'lines that costs go to', year: 'year',
     title: 'title', until: 'last day', answer: 'answer', answerDay: 'day of the answer', answered: 'version that was answered', from: 'where it came from', text: 'text', detail: 'details', quantity: 'quantity', unit: 'unit',
     minutes: 'length', optional: 'optional mark', number: 'number', layout: 'layout', copy: 'copy',
     payDays: 'days to pay', howToPay: 'how to pay', due: 'last day to pay', corrects: 'invoice it corrects', bills: 'what it bills', times: 'time it bills', untaxed: 'mark for no tax', amount: 'amount', way: 'way it was paid', letter: 'letter', hourly: 'mark for a price per hour', last: 'last number', serial: 'number', payee: 'who was paid', category: 'category', receipt: 'place of the receipt', path: 'place in the folder', size: 'size', origin: 'mark of the line it came from', expense: 'expense it bills', included: 'time a retainer includes', extra: 'mark for extra work', addedPrice: 'what it added to the price', addedBudget: 'time it added', priceBefore: 'price it was added to', lines: 'what stands on it', first: 'first day', every: 'how often it comes', covers: 'which time it is for', through: 'last one dealt with', skipped: 'those left out', takes: 'line it takes back', replaces: 'invoice it replaces',

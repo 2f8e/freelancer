@@ -14,9 +14,9 @@ import { count, todayOf } from './time-common.js'
 
 const QUARTERS = ['January to March', 'April to June', 'July to September', 'October to December']
 
-export function mountYear(ctx) {
+/** Which year is looked at, and the way to the others: the same one on every page. → { el, shown(), paint([first, last]) } */
+export function yearStep(ctx, test) {
   const { store, state } = ctx
-  const cash = cashOf(ctx)
   const now = () => Number(todayOf(ctx).slice(0, 4))
   const shown = () => {
     const [first, last] = yearsOf(store, now())
@@ -24,9 +24,22 @@ export function mountYear(ctx) {
     return Number.isInteger(year) ? Math.min(last, Math.max(first, year)) : now()
   }
   const step = (by) => state.set({ 'year:shown': shown() + by })
-  const back = button('', { class: 'pf-icon-btn', test: 'year-back', icon: 'left', label: 'The year before', onclick: () => step(-1) })
-  const on = button('', { class: 'pf-icon-btn', test: 'year-on', icon: 'right', label: 'The year after', onclick: () => step(1) })
-  const name = h('strong', { test: 'year-name', 'aria-live': 'polite' })
+  const back = button('', { class: 'pf-icon-btn', test: test + '-back', icon: 'left', label: 'The year before', onclick: () => step(-1) })
+  const on = button('', { class: 'pf-icon-btn', test: test + '-on', icon: 'right', label: 'The year after', onclick: () => step(1) })
+  const name = h('strong', { test: test + '-name', 'aria-live': 'polite' })
+  return { el: h('div', { class: 'fl-year' }, back, name, on), shown, paint([first, last]) {
+    name.textContent = String(shown())
+    back.disabled = shown() <= first
+    on.disabled = shown() >= last
+  } }
+}
+
+export function mountYear(ctx) {
+  const { store } = ctx
+  const cash = cashOf(ctx)
+  const now = () => Number(todayOf(ctx).slice(0, 4))
+  const step = yearStep(ctx, 'year')
+  const { shown } = step
   const figures = figureRow('year-figures')
   const chart = columnChart({ test: 'year-months', label: 'What came in and what was spent, by month', tick: shortCash(ctx) })
   const [kinds, clients] = [barList('year-kinds'), barList('year-clients')]
@@ -35,12 +48,13 @@ export function mountYear(ctx) {
   const flow = card('year-flow', 'Month by month', null, chart.el)
   const notes = h('p', { class: 'fl-dim', test: 'year-notes' })
   const taxes = card('year-taxes', 'For your tax return', null, notes, h('div', { class: 'fl-adds' },
+    button('What to set aside', { class: 'pf-btn', test: 'year-to-taxes', icon: 'bill', onclick: () => ctx.go('finance/taxes') }),
     button('Spreadsheet of every payment', { class: 'pf-btn', test: 'year-csv', icon: 'download', onclick: () => ctx.act('Download the year', save) }),
     button('Print this page', { class: 'pf-btn', test: 'year-print', icon: 'print', onclick: () => ctx.print() })))
   const [out, from] = [card('year-spent', 'What you spent', spent, kinds.el), card('year-from', 'Who paid you', came, clients.el)]
   const first = h('div', { class: 'fl-over' }, flow, taxes)
   const second = h('div', { class: 'fl-over', 'data-even': 'true' }, from, out)
-  const el = h('div', { class: 'fl-above' }, h('div', { class: 'fl-year' }, back, name, on), figures.el, first, second)
+  const el = h('div', { class: 'fl-above' }, step.el, figures.el, first, second)
   function save() {
     const { list } = yearOf(store, shown())
     const file = ctx.planfile.file.downloadText('Money ' + shown() + '.csv', moneyCsv(list), 'text/csv')
@@ -69,11 +83,8 @@ export function mountYear(ctx) {
     test: 'year', title: 'Year',
     above: el,
     paintAbove() {
-      const [oldest, newest] = yearsOf(store, now())
       const year = yearOf(store, shown())
-      name.textContent = String(shown())
-      back.disabled = shown() <= oldest
-      on.disabled = shown() >= newest
+      step.paint(yearsOf(store, now()))
       for (const one of [figures.el, first, second]) one.hidden = !year.list.length
       if (year.list.length) paintDrawings(year)
       notes.textContent = ['Counted on the day the money moved, tax included.', ...year.others.map((one) => amount(one.came, one.currency) + ' came in as well, and is not in the sums.'), year.undated ? count(year.undated, 'payment or expense has no day and is', 'payments or expenses have no day and are') + ' not in here.' : ''].filter(Boolean).join(' ')

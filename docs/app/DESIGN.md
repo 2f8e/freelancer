@@ -421,8 +421,9 @@ Built in 2026.12.7. Four things are handed to others, and each has its button wh
 | `payment` | `y` | – | document, day, amount (below zero: paid back), way, note, origin (as with an expense: here of a statement). Lasting. The id at the payment service comes with that service |
 | `message` | `ms` | – | kind (paper, reminder), version, document, customer, project, to and the name, copy, subject, text, state, device and its name, when, which try it is and which one was begun, when it was sent, service, its answer. Lasting. (Built) Erasing a client empties it |
 | `expense` | `ex` | – | project and its name as it was, day, payee, amount, text, kind of cost, how it was paid, where the receipt is, billable, origin (a mark of the line of a list it came from). (Built) On which invoice it is stands on the line, not here, as with time |
+| `tax` | `tx` | – | Tax somebody paid for a year: the year, day, amount, to whom (the state, else the country), note. Lasting. It is no expense (section 15, "Tax time") |
 | `receipt` | `rc` | expense | path (inside the folder `Receipts`), the name the file had, size. The file itself is in no record |
-| workspace | – | – | **Added:** hours a week, and the weeks that differ (by their Monday); business name, address, email, phone, website, tax number, tax rate and name, days a quote is valid, its terms, paper size. How to pay, days to pay, and a text for the emails of each kind of paper. (Built) |
+| workspace | – | – | **Added:** the tax system, what was answered for each year, and the lines that kinds of cost go to when it is not the usual one; hours a week, and the weeks that differ (by their Monday); business name, address, email, phone, website, tax number, tax rate and name, days a quote is valid, its terms, paper size. How to pay, days to pay, and a text for the emails of each kind of paper. (Built) |
 
 - Money is in whole cents, a quantity in hundredths, time in minutes. Rounding is per line.
 - **Never stored, always worked out:** the state of a step, sent, expired, open, part paid, overdue, paid, unbilled.
@@ -662,6 +663,21 @@ The first interface worked, and felt "like it's from when Trello was born": ever
 - **Money by month** stands on the day it should be there: the last day of the invoice, and as many days later as clients usually take. Three sums that are never added up in words: *billed* (invoices, by what is open of them); *not billed yet* (what could be billed today, drafts, invoices that repeat, the rest of a fixed price at the end of the project, planned hours at the end of their month); *if the leads come*. What is not billed is before tax.
 - **A lead** counts only as "if it comes", in hours and in money, and only with a day to be finished by. No chance in per cent: nobody knows it.
 - The list says for every number where it comes from: by project under "Work", by month under "Money".
+
+### Tax time
+
+**"Taxes"** is a view of Finance (`src/pages/taxes.js`): what to set aside, what to pay by when, and a file for the accountant. "For your tax return" on Year leads there. (Decided 2026-12-29.)
+
+- **A tax system is one file.** `src/parts/tax.js` says what it has to answer: its questions, the lines of its form, what a year comes to, and its days. `tax-us.js` is the first, `share` the second: a share of what is left, for every other country. A year out of the records (`tax-read.js`) and the page know no country. The figures of a year are data, each with the official document it comes from; a year without figures uses the nearest and says so.
+- **Nothing is worked out until somebody chose the system,** and the first question is only how they file. Everything else has a usual answer or can wait.
+- **It is an estimate, and is called one.** What is left out is said: credits, most deductions, the rules of the states.
+- **What counts:** money on the day it moved. The sales tax in a payment is no income: it is the share the tax has in the invoice. Half of what meals cost. Miles and an office at home are answers, not expenses.
+- **The profit of the whole year** is what somebody says; else that of the year so far, made a whole year of, from at least sixty days; in the first sixty days that of last year, when there is one.
+- **"Set aside now"** is the share the tax has in that year, of what is left so far, less what was paid.
+- **Each day to pay** asks for the smaller of what the income until then says and a quarter each of last year's tax. What was paid counts from the first day on. A day that is near or has passed stands on Home.
+- **Tax that was paid is no expense.** It has a record of its own.
+- **The lines of Schedule C** are found by the kind of cost, and a press on one chooses another, or says that it is no cost of the business.
+- **The file for the accountant** is one ZIP: tables, the invoices as PDF, the receipts out of the folder, and a page that says what is in it, and what is not.
 
 ### Projects, as they are built
 
