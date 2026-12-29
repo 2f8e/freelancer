@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.28
+
+Not released yet.
+
+- **Receipts in a folder:** add the photo or PDF of a receipt to an expense, and it goes into a folder on your computer, sorted by year and named by day, shop and amount. "Receipts" on the page Expenses shows what is missing, and files you put into the folder yourself, to be given to an expense. Your workspace does not grow by them. Nothing in the folder is ever overwritten or deleted.
+- This needs Chrome or Edge on a computer. Other browsers give you the file under its right name, to be moved there by hand.
+- **"No receipt"** in the filter of Expenses finds those that have none.
+
 ## 2026.12.27
 
 Not released yet.

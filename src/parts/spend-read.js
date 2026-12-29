@@ -1,5 +1,6 @@
 // What the pages read from expenses and of a whole year. Pure, and nothing here is stored.
 import { bookOf } from './bill-read.js'
+import { receiptWords } from './receipt.js'
 import { csvField } from './time-report.js'
 import { plainMoney } from './time-words.js'
 
@@ -40,7 +41,7 @@ export function movements(store) {
   for (const rec of store.list('expense')) {
     const project = store.get(v(rec, 'project') || '-')
     const [on] = book.spent.get(rec.id) || []
-    out.push({ id: rec.id, kind: 'out', day: v(rec, 'day') || '', amount: -(v(rec, 'amount') || 0), currency: home, who: v(rec, 'payee') || '', client: null, invoice: '', text: v(rec, 'text') || '', category: v(rec, 'category') || '', way: v(rec, 'way') || '', receipt: v(rec, 'receipt') || '', project: project ? v(project, 'name') || '' : v(rec, 'projectName') || '', billed: on && on.sent ? on.serial : '' })
+    out.push({ id: rec.id, kind: 'out', day: v(rec, 'day') || '', amount: -(v(rec, 'amount') || 0), currency: home, who: v(rec, 'payee') || '', client: null, invoice: '', text: v(rec, 'text') || '', category: v(rec, 'category') || '', way: v(rec, 'way') || '', receipt: receiptWords(store, rec), project: project ? v(project, 'name') || '' : v(rec, 'projectName') || '', billed: on && on.sent ? on.serial : '' })
   }
   return out.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.id < b.id ? -1 : 1))
 }

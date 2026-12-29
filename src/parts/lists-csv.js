@@ -6,6 +6,7 @@ import { boardName, projectOf, timeByCard } from './board-home.js'
 import { clientOf, contactOf, contactsOf, nameOf, stateOf } from './crm-read.js'
 import { clientOf as paperFor, titleOfPaper, totalsOf } from './paper-copy.js'
 import { itemsOf, standOf } from './paper-read.js'
+import { receiptWords } from './receipt.js'
 import { csvField, spent } from './time-report.js'
 import { plainMoney } from './time-words.js'
 
@@ -148,7 +149,7 @@ export function expensesCsv(store, expenses) {
     ['amount', (rec) => cash(v(rec, 'amount'))],
     ['currency', () => text(currencyOf(store))],
     ['way', (rec) => text(v(rec, 'way'))],
-    ['receipt', (rec) => text(v(rec, 'receipt'))],
+    ['receipt', (rec) => text(receiptWords(store, rec))],
     ['project', (rec) => text(projectOn(rec) ? nameOf(store, projectOn(rec)) : v(rec, 'projectName'))],
     ['client', (rec) => text(projectOn(rec) && nameOf(store, clientOf(store, projectOn(rec))))],
     ['billable', (rec) => yes(v(rec, 'billable'))],

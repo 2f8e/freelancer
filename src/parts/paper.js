@@ -58,6 +58,9 @@ export const PAPER = Object.freeze({
     },
     // Money that came in for an invoice, or went back: then it is below zero. origin: as with an expense. It belongs to nothing, as a version
     payment: { prefix: 'y', parent: null, ordered: false, fields: { document: ref('document'), day: date, amount: int, way: str, note: text, origin: str } },
+    // A receipt of an expense: a file in the folder beside the workspace, never in it (receipt.js). path: where in that folder, 'a/b.pdf'.
+    // name: as it was called before. size: in bytes
+    receipt: { prefix: 'rc', parent: 'expense', ordered: false, fields: { expense: ref('expense', true), path: str, name: str, size: int } },
     // An invoice that comes again (repeat-plan.js). first: the day of the first one, then every so many weeks, months or years, and none
     // after `until`. covers: whether it is for the time ahead of its day or behind it. through: the day of the last one somebody
     // dealt with. skipped: the days of those that were left out. lines: what stands on each, [{ role, text, detail, quantity, unit,
@@ -83,7 +86,7 @@ export const PAPER = Object.freeze({
       fields: { document: ref('document'), kind: oneOf(['spec', 'quote', 'invoice', 'credit'], 'spec'), number: int, at: instant, title: str, serial: str, customer: ref('customer'), project: ref('project'), layout: int, copy: json },
     },
   },
-  contains: { document: [['line', 'document']], project: [['document', 'project']] },
+  contains: { document: [['line', 'document']], expense: [['receipt', 'expense']], project: [['document', 'project']] },
   lasting: ['message', 'payment', 'series', 'version'],
   words: {
     document: { one: 'paper', many: 'papers', title: 'title' },
@@ -91,6 +94,7 @@ export const PAPER = Object.freeze({
     line: { one: 'line of a paper', many: 'lines of papers', title: 'text' },
     message: { one: 'email', many: 'emails', title: 'subject' },
     payment: { one: 'payment', many: 'payments', title: 'note' },
+    receipt: { one: 'receipt', many: 'receipts', title: 'name' },
     repeat: { one: 'repeating invoice', many: 'repeating invoices', title: 'title' },
     saved: { one: 'saved item or text', many: 'saved items and texts', title: 'text' },
     series: { one: 'series of numbers', many: 'series of numbers' },
@@ -101,7 +105,7 @@ export const PAPER = Object.freeze({
     business: 'business name', website: 'website', taxNumber: 'tax number', taxName: 'name of the tax', taxRate: 'tax rate', quoteDays: 'days a quote is valid', quoteTerms: 'terms of a quote', paperSize: 'size of the paper',
     title: 'title', until: 'last day', answer: 'answer', answerDay: 'day of the answer', answered: 'version that was answered', from: 'where it came from', text: 'text', detail: 'details', quantity: 'quantity', unit: 'unit',
     minutes: 'length', optional: 'optional mark', number: 'number', layout: 'layout', copy: 'copy',
-    payDays: 'days to pay', howToPay: 'how to pay', due: 'last day to pay', corrects: 'invoice it corrects', bills: 'what it bills', times: 'time it bills', untaxed: 'mark for no tax', amount: 'amount', way: 'way it was paid', letter: 'letter', hourly: 'mark for a price per hour', last: 'last number', serial: 'number', payee: 'who was paid', category: 'category', receipt: 'place of the receipt', origin: 'mark of the line it came from', expense: 'expense it bills', included: 'time a retainer includes', extra: 'mark for extra work', addedPrice: 'what it added to the price', addedBudget: 'time it added', priceBefore: 'price it was added to', lines: 'what stands on it', first: 'first day', every: 'how often it comes', covers: 'which time it is for', through: 'last one dealt with', skipped: 'those left out', takes: 'line it takes back', replaces: 'invoice it replaces',
+    payDays: 'days to pay', howToPay: 'how to pay', due: 'last day to pay', corrects: 'invoice it corrects', bills: 'what it bills', times: 'time it bills', untaxed: 'mark for no tax', amount: 'amount', way: 'way it was paid', letter: 'letter', hourly: 'mark for a price per hour', last: 'last number', serial: 'number', payee: 'who was paid', category: 'category', receipt: 'place of the receipt', path: 'place in the folder', size: 'size', origin: 'mark of the line it came from', expense: 'expense it bills', included: 'time a retainer includes', extra: 'mark for extra work', addedPrice: 'what it added to the price', addedBudget: 'time it added', priceBefore: 'price it was added to', lines: 'what stands on it', first: 'first day', every: 'how often it comes', covers: 'which time it is for', through: 'last one dealt with', skipped: 'those left out', takes: 'line it takes back', replaces: 'invoice it replaces',
     mailSpec: 'words of an email with a spec', mailQuote: 'words of an email with a quote', mailInvoice: 'words of an email with an invoice', mailCredit: 'words of an email with a credit note', mailReminder: 'words of a reminder',
     toName: 'who gets it', to: 'address', cc: 'copies', subject: 'subject', deviceName: 'device that sends it', attempt: 'number of tries', doneAt: 'when it was sent', service: 'mail service'
   },

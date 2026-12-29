@@ -15,12 +15,16 @@ const nameOf = (store, project) => {
   return rec ? store.value(rec, 'name') : null
 }
 
-/** Money that was spent. It can be billed on when it was for a project. → its id */
-export function addExpense(store, { day, amount, payee = null, text = null, category = null, way = null, receipt = null, project = null, billable = false }) {
+/** Money that was spent. It can be billed on when it was for a project. `receipts`: [{ path, name, size }], files that are in the folder (receipt.js). → its id */
+export function addExpense(store, { day, amount, payee = null, text = null, category = null, way = null, receipt = null, project = null, billable = false, receipts = [] }) {
   if (!Number.isInteger(amount) || amount <= 0) throw refuse('say how much it was')
   if (!day) throw refuse('say which day it was')
   const projectName = nameOf(store, project)
-  return store.tx('Add expense', (t) => t.create('expense', { day, amount, payee, text, category, way, receipt, project, projectName, billable: billable === true && project !== null }))
+  return store.tx('Add expense', (t) => {
+    const id = t.create('expense', { day, amount, payee, text, category, way, receipt, project, projectName, billable: billable === true && project !== null })
+    for (const { path, name, size } of receipts) t.create('receipt', { expense: id, path, name, size })
+    return id
+  })
 }
 /** Where an expense is on an invoice: { invoice, sent, serial }, or null. */
 export const billedOn = (store, id) => (bookOf(store).spent.get(id) || [])[0] || null

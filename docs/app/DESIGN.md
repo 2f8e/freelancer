@@ -311,6 +311,19 @@ A CSV of the bank or the card, or its file for Quicken (OFX, QFX), goes the same
 - **Which sign means spent** is seen from the file: below zero where there is a balance, or where most of it is. A card may write it the other way round, and the choice stands above the lines.
 - Money that came in for no invoice is not written down: there is no place for it in the books yet, and the page says so.
 
+### Receipts
+
+A receipt is a file in a folder, never inside the workspace, which would grow by every photo (`receipt.js`, `src/pages/receipts.js`). (Decided 2026-12-29.)
+
+- **The app fills the folder.** Somebody chooses a place once, best beside the file. In it the app makes `Receipts`, a folder for every year, and names each file by day, payee and amount: `2027/2027-01-15 Fontshop 12.50.pdf`. So it can be read without the app, by the person or an accountant.
+- **Two ways in.** "Add the receipt" is in the window of an expense, new or not. "Receipts" on the page of expenses shows the folder, the files that no expense has, and the receipts whose file is not here. A photo that was put into the folder by hand is given to its expense there, or a new one is written down for it, with the day and the amount its name says.
+- **Nothing is overwritten or deleted.** A second receipt of the same name gets a number. Taken off an expense, its file stays, and is listed as one no expense has.
+- **The workspace knows the path inside `Receipts`,** never a path of the computer. On a second computer somebody chooses the folder there once (one that is synced works for both), and until then the page says where the file belongs.
+- **The browser asks again** after a restart: one press opens the folder. The folder is remembered by the browser, not by the file.
+- **Without folders** (Firefox, Safari, phones) the file comes as a download under its right name, and the page says where to move it.
+- Pictures are shown in the window, a PDF in a tab. Any other kind is only given as a copy, because a web page could run something.
+- An expense whose receipt is somewhere else says so in words, as before. "No receipt" in the filter finds those with neither.
+
 ### A wrong invoice
 
 **"Correct…"** makes the credit note final, for all of it, and begins a new draft with the same lines, as one window. What was paid already counts for the new one. The credit note comes first, so no hour is on two invoices at any moment. A part can be credited too: a draft of a credit note with the lines, to be cut down. A credit note is never more than what it corrects.
@@ -408,6 +421,7 @@ Built in 2026.12.7. Four things are handed to others, and each has its button wh
 | `payment` | `y` | – | document, day, amount (below zero: paid back), way, note, origin (as with an expense: here of a statement). Lasting. The id at the payment service comes with that service |
 | `message` | `ms` | – | kind (paper, reminder), version, document, customer, project, to and the name, copy, subject, text, state, device and its name, when, which try it is and which one was begun, when it was sent, service, its answer. Lasting. (Built) Erasing a client empties it |
 | `expense` | `ex` | – | project and its name as it was, day, payee, amount, text, kind of cost, how it was paid, where the receipt is, billable, origin (a mark of the line of a list it came from). (Built) On which invoice it is stands on the line, not here, as with time |
+| `receipt` | `rc` | expense | path (inside the folder `Receipts`), the name the file had, size. The file itself is in no record |
 | workspace | – | – | **Added:** business name, address, email, phone, website, tax number, tax rate and name, days a quote is valid, its terms, paper size. How to pay, days to pay, and a text for the emails of each kind of paper. (Built) |
 
 - Money is in whole cents, a quantity in hundredths, time in minutes. Rounding is per line.
@@ -573,7 +587,7 @@ const answer = await ctx.services.run('Email', 'send', message) // { ok } | { re
 | It says | So |
 | --- | --- |
 | Documents show the amounts and sources of what came in; invoices are among them | A payment has its day, amount and way, and belongs to an invoice that names the client |
-| For an expense, the amount paid and that it was for the business; an account statement as proof shows payee, amount and date | An expense has payee, day, amount, what it was for, and where the receipt is. The receipt itself is kept by the person |
+| For an expense, the amount paid and that it was for the business; an account statement as proof shows payee, amount and date | An expense has payee, day, amount, what it was for, and where the receipt is. The receipt itself is kept by the person, in a folder the app sorts |
 | With the cash method, income counts in the year it is received, expenses usually in the year they are paid | Totals of a year go by the day money moved. What was billed is shown beside it, under its own name |
 | Records on a computer must be legible, identify the documents behind them, and have controls against unauthorized change or deletion | Versions and payments last, a correction is a credit note, and all of it can be exported to read without the app |
 | Records are kept as long as they matter for tax: usually 3 years, 6 or 7 in some cases, without limit in others | Nothing about money is ever removed by itself. Erasing a client says that invoices are records somebody may have to keep |

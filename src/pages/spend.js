@@ -5,6 +5,7 @@ import { clientOf, nameOf } from '../parts/crm-read.js'
 import { addExpense, billedOn, removeExpense, setExpenseProject } from '../parts/spend-actions.js'
 import { lastMonths } from '../parts/round-read.js'
 import { CATEGORIES, monthsOf, monthWords, yearOf } from '../parts/spend-read.js'
+import { lacksReceipt } from '../parts/receipt.js'
 import { beenWords } from '../parts/time-days.js'
 import { barList, columnChart, figureRow } from '../shell/charts.js'
 import { button, h } from '../shell/dom.js'
@@ -14,6 +15,7 @@ import { recordCheck, recordField } from '../shell/pieces.js'
 import { pickButton } from '../shell/picker.js'
 import { billIt, cashOf, wayOf, WAYS } from './bill-make.js'
 import { dateWords, markOf, saidBefore } from './common.js'
+import { openReceipts, receiptHolder, receiptsField } from './receipts.js'
 import { bringButton, bringFirst } from './bring-table.js'
 import { csvButton } from './export.js'
 import { shortCash } from './money-words.js'
@@ -26,29 +28,33 @@ const projectName = (store, rec) => {
 }
 const titleOf = (store, rec) => store.value(rec, 'payee') || (store.value(rec, 'text') || '').split('\n')[0] || store.value(rec, 'category') || 'Expense'
 
-export function newExpense(ctx, about) {
+/** `found`: a receipt that is in the folder already, { path, name, size, day, amount }: the expense is written down for it. */
+export function newExpense(ctx, about, found = null) {
   const { store } = ctx
   const here = about && store.get(about.id)
   const project = here && here.type === 'project' ? here : null
+  const receipt = found ? null : receiptHolder(ctx)
   openForm(ctx, {
-    test: 'new-expense', title: 'New expense', submit: 'Add the expense',
+    test: 'new-expense', title: 'New expense', submit: 'Add the expense', intro: found ? 'For the receipt \u201c' + found.name + '\u201d.' : null,
     fields: [
-      { id: 'amount', label: 'How much?', kind: 'smart', required: 'Say how much it was.', ...moneySmart(ctx) },
-      { id: 'day', label: 'When was it paid?', kind: 'smart', value: todayOf(ctx), required: 'Say which day it was.', ...pastSmart(ctx) },
+      { id: 'amount', label: 'How much?', kind: 'smart', value: found ? found.amount : null, required: 'Say how much it was.', ...moneySmart(ctx) },
+      { id: 'day', label: 'When was it paid?', kind: 'smart', value: (found && found.day) || todayOf(ctx), required: 'Say which day it was.', ...pastSmart(ctx) },
       { id: 'payee', label: 'Who did you pay?', kind: 'pick', placeholder: 'A shop, a company\u2026', options: () => said(ctx, 'payee'), create: (text) => text },
       { id: 'text', label: 'What for?' },
       { id: 'category', label: 'Kind of cost', kind: 'pick', placeholder: 'Choose, or type your own', options: () => said(ctx, 'category', CATEGORIES), create: (text) => text },
       { id: 'project', label: 'For a project?', kind: 'pick', placeholder: 'None, it is for the business', none: 'No project', value: project && { id: project.id, label: nameOf(store, project) }, options: () => projectOptions(ctx) },
       { id: 'billable', label: 'The client pays for it', kind: 'check', value: true, when: (now) => !!now.project },
+      receipt && { id: 'file', kind: 'own', ...receipt },
       { id: 'way', label: 'How did you pay?', kind: 'pick', more: true, placeholder: 'Card, bank transfer\u2026', options: () => said(ctx, 'way', WAYS), create: (text) => text },
-      { id: 'receipt', label: 'Where is the receipt?', placeholder: 'A folder, an email\u2026', more: true },
-    ],
+      { id: 'receipt', label: 'Or where is the receipt?', placeholder: 'A binder, an email\u2026', more: true },
+    ].filter(Boolean),
     told(now) {
       const client = now.project && now.billable && store.get(now.project.id) ? clientOf(store, store.get(now.project.id)) : null
       return now.project && now.billable ? 'It is offered for the next invoice' + (client ? ' to ' + nameOf(store, client) : '') : ''
     },
-    run(now) {
-      addExpense(store, { ...now, payee: wayOf(now.payee), category: wayOf(now.category), way: wayOf(now.way), project: now.project ? now.project.id : null })
+    async run(now) {
+      const words = { ...now, payee: wayOf(now.payee), category: wayOf(now.category), way: wayOf(now.way), project: now.project ? now.project.id : null }
+      addExpense(store, { ...words, receipts: found ? [found] : await receipt.keep(words) }) // the file first: without it nothing would say that it is missing
       ctx.sayUndo(cashOf(ctx)(now.amount) + ' written down', 'expense')
     },
   })
@@ -91,7 +97,9 @@ export function openExpense(ctx, id) {
         billable.paint()
         billable.el.hidden = !!on || !store.value(rec(), 'project')
       } },
-      pair(field('way', 'How you paid'), field('receipt', 'Where the receipt is', { placeholder: 'A folder, an email\u2026' })),
+      field('way', 'How you paid'),
+      receiptsField(ctx, id),
+      field('receipt', 'Or where the receipt is', { placeholder: 'A binder, an email\u2026' }),
     ],
     actions: [
       on && { label: 'Open the invoice', icon: 'tag', test: 'expense-invoice', run: () => ctx.go(invoicePath(ctx, on)) },
@@ -158,7 +166,7 @@ export const kindBars = (ctx, kinds, run) => kinds.map((one) => ({ id: 'kind ' +
 export function mountExpenses(ctx) {
   const { store } = ctx
   const cash = cashOf(ctx)
-  const SHOWS = { all: () => true, open: (rec, open) => open.has(rec.id), billed: (rec) => !!billedOn(store, rec.id), own: (rec, open) => !open.has(rec.id) && !billedOn(store, rec.id) }
+  const SHOWS = { all: () => true, open: (rec, open) => open.has(rec.id), billed: (rec) => !!billedOn(store, rec.id), own: (rec, open) => !open.has(rec.id) && !billedOn(store, rec.id), bare: (rec) => lacksReceipt(store, rec) }
   const add = (test) => ({ label: 'Add expense', icon: 'plus', test, run: () => newExpense(ctx) })
   const figures = figureRow('expenses-figures')
   const months = columnChart({ test: 'expenses-months', label: 'What was spent, by month', tick: shortCash(ctx) })
@@ -189,7 +197,7 @@ export function mountExpenses(ctx) {
       return all.length ? cash(sumOf(store, all.filter((rec) => (store.value(rec, 'day') || '').startsWith(month)))) + ' in ' + monthWords(month, month.slice(0, 4)) + '.' + (waits ? ' ' + cash(waits) + ' can go on an invoice.' : '') : ''
     },
     action: add('expenses-new'),
-    others: [bringButton(ctx, 'expenses-bring', 'expense'), csvButton(ctx, 'expenses-csv', 'expenses')],
+    others: [{ label: 'Receipts', icon: 'folder', test: 'expenses-receipts', always: true, when: () => all.length > 0, run: () => openReceipts(ctx, (found) => newExpense(ctx, null, found)) }, bringButton(ctx, 'expenses-bring', 'expense'), csvButton(ctx, 'expenses-csv', 'expenses')],
     above,
     paintAbove() {
       const today = todayOf(ctx)
@@ -209,7 +217,7 @@ export function mountExpenses(ctx) {
       page.look(kind)
     },
     search: 'Search expenses',
-    filters: [{ id: 'show', label: 'Which expenses', usual: 'all', options: [{ id: 'all', label: 'All' }, { id: 'open', label: 'To bill' }, { id: 'billed', label: 'Billed' }, { id: 'own', label: 'Your own' }] }],
+    filters: [{ id: 'show', label: 'Which expenses', usual: 'all', options: [{ id: 'all', label: 'All' }, { id: 'open', label: 'To bill' }, { id: 'billed', label: 'Billed' }, { id: 'own', label: 'Your own' }, { id: 'bare', label: 'No receipt' }] }],
     columns: [{ id: 'title', label: 'Paid to' }, { id: 'kind', label: 'Kind' }, { id: 'project', label: 'Project' }, { id: 'day', label: 'Day', down: true }, { id: 'state', label: 'State' }, { id: 'amount', label: 'Amount', down: true }],
     read({ show }) {
       const some = all.filter((rec) => SHOWS[show](rec, open))
