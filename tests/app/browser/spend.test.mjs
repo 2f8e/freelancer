@@ -54,7 +54,7 @@ const stories = {
     await page.keyboard.press('Enter')
     t.eq([await T('new-expense-billable').isChecked(), await T('new-expense-told').textContent(), await fits(page)], [true, 'It is offered for the next invoice to Harbor Bakery', true], 'with one, the window says what will come of it')
     await tap('new-expense-go')
-    t.eq([await T('row-title').textContent(), await T('row-line').textContent(), await T('row-state').textContent(), await T('row-amount').textContent(), (await T('row-facts').textContent()).endsWith('Travel · Website care'), await fits(page)], ['Amtrak', 'Train to the bakery', 'Not billed yet', '$84.50', true, true], 'it stands in the list of its month')
+    t.eq([await T('row-title').textContent(), await T('row-line').textContent(), await T('row-state').textContent(), await T('row-amount').textContent(), await T('row').locator('[data-col="kind"], [data-col="project"]').locator('.pf-tcell-words').allTextContents(), await fits(page)], ['Amtrak', 'Train to the bakery', 'Not billed yet', '$84.50', ['Travel', 'Website care'], true], 'it stands in the list of its month')
     await tap('row-more')
     await tap('expense-bill')
     t.eq([await T('bill-told').textContent(), await T('bill-detail').isVisible(), await fits(page)], ['Together $84.50', false, true], 'an invoice for it alone')
@@ -133,6 +133,7 @@ const stories = {
       await page.locator(q(name) + ':visible').first().tap()
       await settled(page)
     }
+    const figures = () => Promise.all(['came', 'spent', 'left'].map((id) => T('year-figures').locator('[data-id="' + id + '"] ' + q('figure-value')).textContent()))
     const { web } = await seed(page)
     await tap('page-finance')
     await tap('viewtab-finance-year')
@@ -146,7 +147,7 @@ const stories = {
       })
     }, { web, year })
     await settled(page)
-    t.eq([await T('year-money').locator('dd').allTextContents(), await T('group-title').allTextContents(), await T('row-title').allTextContents(), await fits(page)], [['$0', '$1,339', '-$1,339'], ['By month', 'What you spent'], ['January', 'Equipment', 'Software'], true], 'what was spent adds up by month and by kind')
+    t.eq([await figures(), await T('group-title').allTextContents(), await T('row-title').allTextContents(), await T('year-kinds').locator(q('bar-label')).allTextContents(), await fits(page)], [['$0', '$1,339', '-$1,339'], ['January to March'], ['January'], ['Equipment', 'Software'], true], 'what was spent adds up by month and by kind')
     const [file] = await Promise.all([page.waitForEvent('download'), tap('year-csv')])
     t.eq(file.suggestedFilename(), 'Money ' + year + '.csv', 'and goes out as a table')
     await page.evaluate(() => {
@@ -162,13 +163,13 @@ const stories = {
       const all = page.locator('[data-test^="viewtab-' + of + '-"]')
       return [await all.allTextContents(), await all.evaluateAll((els) => els.every((el) => Array.from(el.children).every((kid) => kid.scrollWidth <= kid.clientWidth + 1)))]
     }
-    t.eq(await tabs('finance'), [['Invoices1', 'Expenses', 'Year'], true], 'the views fit, also when one of them counts')
+    t.eq(await tabs('finance'), [['Overview', 'Invoices1', 'Expenses', 'Year'], true], 'the views fit, also when one of them counts')
     await tap('page-sales')
     t.eq(await tabs('sales'), [['Leads', 'Quotes1', 'Clients', 'Emails'], true], 'and so do four of them')
     await tap('page-finance')
     await tap('viewtab-finance-year')
     await tap('year-back')
-    t.eq([await T('year-name').textContent(), await T('year-money').locator('dd').nth(1).textContent(), await T('year-back').isDisabled()], [String(year - 1), '$70', true], 'the year before')
+    t.eq([await T('year-name').textContent(), (await figures())[1], await T('year-back').isDisabled()], [String(year - 1), '$70', true], 'the year before')
     t.eq(page.errors, [], 'no error in the console')
   },
 }

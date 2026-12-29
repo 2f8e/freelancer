@@ -10,7 +10,7 @@ import { entriesOf } from '../parts/time-report.js'
 import { amount, hours } from '../parts/time-words.js'
 import { columnChart, figureRow } from '../shell/charts.js'
 import { h } from '../shell/dom.js'
-import { createList, pageHead } from '../shell/listpage.js'
+import { createList } from '../shell/listpage.js'
 import { createQueue } from '../shell/queue.js'
 import { cashOf, hourWords, newInvoice } from './bill-make.js'
 import { chooser, openBringIn } from './bring-in.js'
@@ -18,6 +18,7 @@ import { dueState, followWords, pathOf } from './common.js'
 import { finishFollowUp, openNote } from './feed.js'
 import { newClient, newFollowUp, newLead, newProject } from './make.js'
 import { MONEY_SETS, monthMarks, shortCash } from './money-words.js'
+import { overviewPage } from './overview.js'
 import { mountRound } from './round.js'
 import { currencyOf, todayOf, weekStartOf } from './time-common.js'
 import { sumOf } from './time-lists.js'
@@ -31,7 +32,6 @@ export function mountHome(ctx) {
   const { store } = ctx
   const cash = cashOf(ctx)
   let waiting = []
-  const head = pageHead(ctx, { title: 'Home', test: 'home', action: { label: 'New lead', icon: 'bolt', test: 'home-lead', run: () => newLead(ctx) }, others: [{ label: 'New invoice', icon: 'bill', test: 'home-invoice', run: () => newInvoice(ctx) }] })
   /** Nothing is in the file yet: the first steps are all there is to show. */
   const isNew = () => ['customer', 'project', 'activity', 'document', 'board', 'card', 'time'].every((type) => store.list(type).length === 0)
 
@@ -70,7 +70,7 @@ export function mountHome(ctx) {
   queue.el.classList.add('fl-home-queue')
   figures.el.classList.add('fl-home-figures')
   const places = h('div', { class: 'fl-home' }, queue.el, figures.el, way, h('div', { class: 'fl-home-side' }, time.el), h('div', { class: 'fl-home-side' }, next, money, bring))
-  const el = h('div', { class: 'pf-page', test: 'home-page' }, h('div', { class: 'pf-page-in' }, head.el, places))
+  const { el, head } = overviewPage(ctx, { head: { title: 'Home', test: 'home', action: { label: 'New lead', icon: 'bolt', test: 'home-lead', run: () => newLead(ctx) }, others: [{ label: 'New invoice', icon: 'bill', test: 'home-invoice', run: () => newInvoice(ctx) }] }, parts: [places] })
 
   function paintFile() {
     const [hasBoards, hasTime] = [store.list('board').length > 0, store.list('time').length > 0]

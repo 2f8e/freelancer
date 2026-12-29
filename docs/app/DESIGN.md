@@ -156,7 +156,7 @@ Everything that can be opened has an address: `#/projects/leads`, `#/project/p_â
 
 ## 5. What the screens are made of
 
-This is what keeps the interface from being built three times. **Six kinds of screen and twelve pieces.** Each is written once. Settings and the file window are the skeleton's and stay as they are.
+This is what keeps the interface from being built three times. **Seven kinds of screen and twelve pieces.** Each is written once. Settings and the file window are the skeleton's and stay as they are.
 
 ### Kinds of screen
 
@@ -166,6 +166,7 @@ This is what keeps the interface from being built three times. **Six kinds of sc
 | **Record** | Way back, name, facts, next step, steps or tabs, content, activity | Project, Client |
 | **Paper** | Editor and preview side by side, Edit and Preview as buttons when narrow; state, versions, Send | Spec, quote, invoice, credit note |
 | **Form** | A window with few fields, one of them required, and "More" for the rest | New anything, payment, expense, time entry, follow-up, Accept, What to bill, Send |
+| **Overview** | Title and main action as on a list, a sentence, figures, drawings and short lists that lead to where they come from. Nothing is filtered or typed in on it. (`src/pages/overview.js`; added for section 15) | Home, the first page of Finance |
 | **Week** | The grid of days | Time only |
 | **Board** | One row with the way back, the project and "â‹¯", then the name; below it the board, which has the rest of the window and scrolls by itself. The page does not scroll. On a phone one list fills the width | A board. (Built) |
 
@@ -481,7 +482,7 @@ const answer = await ctx.services.run('Email', 'send', message) // { ok } | { re
 
 **How it stays that way**
 
-- A screen is one of the six kinds. A test reads `src/pages` and refuses one that builds its own list, tabs or window.
+- A screen is one of the kinds in section 5. A test reads `src/pages` and refuses one that builds its own list, tabs or window.
 - Each screen has its test from the first page on, at 320 px by touch and on a computer by keyboard, and somebody looks at the picture.
 - The stories in section 10 become tests that run from end to end, each as soon as its last screen exists.
 
@@ -562,6 +563,15 @@ The first interface worked, and felt "like it's from when Trello was born": ever
 **"What happened" is put together from the records:** papers given out, answers and payments stand among notes and emails. What went out by email stands there once, as the email. Nothing is written into the file for it, so it is right for old files too, and an Undo takes it away again.
 
 **Emails** shows what did not leave first, whatever way somebody came. On a phone the subject says what it is about, and the column "About" is left out.
+
+### Finance, as it is built
+
+**Two kinds of numbers are never added up in one:** money that moved (came in, spent, left: counted on the day it moved) and what was billed. Each figure says which it is.
+
+- **Overview** (`src/pages/finance.js`, counted in `src/parts/money-read.js`): "When money should come" puts every open invoice into the week it is due, by what is still open of it. What is not billed yet stands beside it where it would be due if it were billed today. Late is a column of its own and speaks first; without anything late there is none. Another currency is named and is in no sum.
+- **Invoices** (`src/pages/bill-list.js`): in groups, what is late first. What was never billed is in the same list, because it is the next invoice. A late one offers "Remind them"; for seven days after a reminder it offers "Enter payment".
+- **Expenses** (`src/pages/spend.js`): an expense is on an invoice, can go on one, or is your own. A press on a kind, here or on the overview, searches for it.
+- **Year** (`src/pages/year.js`): what the drawings show stands as numbers in the table below, by quarter, since taxes are often paid by quarter. The app adds up and gives no advice about tax.
 
 ### New kinds of drawing
 

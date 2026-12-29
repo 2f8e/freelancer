@@ -37,6 +37,7 @@ import { mountTimer } from './time-timer.js'
 import { mountWeek } from './time-week.js'
 import { expenseLine, expenseTitle, mountExpenses, newExpense, openExpense } from './spend.js'
 import { mountHome } from './home.js'
+import { mountFinance } from './finance.js'
 import { mountYear } from './year.js'
 import { waitingCount } from './waiting.js'
 
@@ -83,9 +84,10 @@ export const SCREEN = {
       { id: 'report', label: 'Report', icon: 'print', words: 'sums export csv spreadsheet print', mount: mountReport },
     ] },
     { id: 'finance', label: 'Finance', icon: 'wallet', words: 'money finances', views: [
+      { id: 'overview', label: 'Overview', icon: 'chart', words: 'income costs cash flow profit money dashboard', mount: mountFinance },
       { id: 'invoices', label: 'Invoices', icon: 'bill', words: 'bills payments owed paid overdue numbers credit notes export csv spreadsheet', mount: mountInvoices, count: (ctx) => moneyNeeds(ctx.store, todayOf(ctx)).late.length },
       { id: 'expenses', label: 'Expenses', icon: 'wallet', words: 'costs spending receipts purchases paid export csv spreadsheet', mount: mountExpenses },
-      { id: 'year', label: 'Year', icon: 'chart', words: 'income profit tax totals sums report export csv spreadsheet print accountant bookkeeping', mount: mountYear },
+      { id: 'year', label: 'Year', icon: 'calendar', words: 'income profit tax totals sums report export csv spreadsheet print accountant bookkeeping', mount: mountYear },
     ] },
   ],
   // Until 2026.12 the pages were Today, Projects, Clients, Time and Finances. What somebody kept leads there still.

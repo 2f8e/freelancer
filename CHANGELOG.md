@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.14
+
+Not released yet.
+
+- **Finance begins with an overview:** what came in and was spent this year, what is owed to you and what is late, when the rest should arrive week by week, where your costs go, and the newest invoices. A press on any of it leads to what is behind it.
+- **Invoices are a table:** when each is due, for how long it has been late, what is paid of it. Show only those that are late, not paid, still to be billed or paid; search them, or sort them by any heading. "Remind them" stands on what is late, unless they were reminded this week.
+- **Expenses are a table** with what you spend by month and by kind. What a client can pay for has its own figure, and "Make an invoice" on its row.
+- **The year** draws its twelve months and says who paid you and what you spent it on. "For your tax return" has the spreadsheet of every payment and prints the page.
+
 ## 2026.12.13
 
 Not released yet.

@@ -8,12 +8,12 @@ import { suite } from '../../lib/assert.mjs'
 
 const t = suite('pages')
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'src', 'pages')
-/** What a page would build its own of, and who may: bring-in.js is a window that leads through steps, feed.js is the piece "Activity", paper-edit.js the piece "Blocks", time-week.js the screen "Week", board.js the screen "Board", whose menu takes the rows that the modules of the board add. */
+/** What a page would build its own of, and who may: bring-in.js is a window that leads through steps, feed.js is the piece "Activity", paper-edit.js the piece "Blocks", overview.js the screen "Overview", time-week.js the screen "Week", board.js the screen "Board", whose menu takes the rows that the modules of the board add. */
 const OWN = [
   ['a window', /\bsheetFrame\b|\blayers\s*\.\s*(sheet|open)\b|\.sheet\s*\(/, ['bring-in.js', 'board.js']],
   ['a list', /\bcreateRows\b|\bh\(\s*'(ul|ol|table|li)'/, ['feed.js', 'bring-in.js', 'time-week.js', 'paper-edit.js']],
   ['tabs or a record page', /role:\s*'tab|'pf-step|'pf-record/, []],
-  ['a page of its own', /'pf-page[ ']/, ['home.js', 'time-week.js', 'board.js']],
+  ['a page of its own', /'pf-page[ ']/, ['overview.js', 'time-week.js', 'board.js']],
 ]
 const find = (name, code) => OWN.filter(([, sign, may]) => sign.test(code) && !may.includes(name)).map(([what]) => name + ' builds ' + what)
 const files = readdirSync(dir).filter((name) => name.endsWith('.js'))
