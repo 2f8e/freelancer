@@ -1,5 +1,5 @@
 <!-- Made by tests/app/screenshots.mjs: change the words and the list of pictures there. -->
-<!-- Pictures of Freelancer 2026.12.32.2 -->
+<!-- Pictures of Freelancer 2026.12.33 -->
 
 # Screenshots
 

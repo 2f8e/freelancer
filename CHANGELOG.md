@@ -2,7 +2,7 @@
 
 ## 2026.12.33
 
-Not released yet.
+Your work stays as it is, and nothing about the file changes.
 
 - **The link to pay online can be pressed in the PDF** of an invoice, also in one that was sent already and is saved anew. Nothing else on a paper changes.
 - **A paper in Polish, Greek, Russian or Japanese** can be searched and copied from in its PDF. It looked right before, but was only a picture.
