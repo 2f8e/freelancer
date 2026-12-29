@@ -573,6 +573,18 @@ The first interface worked, and felt "like it's from when Trello was born": ever
 - **Expenses** (`src/pages/spend.js`): an expense is on an invoice, can go on one, or is your own. A press on a kind, here or on the overview, searches for it.
 - **Year** (`src/pages/year.js`): what the drawings show stands as numbers in the table below, by quarter, since taxes are often paid by quarter. The app adds up and gives no advice about tax.
 
+### The project, as it is built
+
+A **Record** (section 5), from the first call to the last payment (`src/pages/project.js`).
+
+- **One panel on top:** the mark, the name, the facts, what to do next, and the steps. The page opens at Lead for a lead or a lost one, else at Work.
+- **The steps are the tabs:** Lead, Spec, Quote, Work, Invoices. Each says in a word what became of it and is ticked off when it is over, never before. Work has a bar for the time used. When they do not fit beside each other they stand in two even rows; on a phone they are rows that open as pages.
+- **Hours against the budget** (`src/pages/time-budget.js`, counted in `src/parts/time-budget.js`): a line that climbs towards the budget, and the day it is used up at the pace of the last four weeks. The pace is only said after a week with at least three days of work, and never more than a year ahead. Without a budget the page offers to set one, once there is time on the project.
+- **A colour for each project:** it has one by itself; a press on the mark, or "Colour", chooses another. It is the same on every page, in every chart and on every mark.
+- **Tasks** are ticked off where they stand, with a bar for the time used of what was estimated.
+- **People** (`src/pages/people.js`): who is there at the client, the one of this project first, and how to reach them. They and "What happened" stand beside the page where there is room, else under Activity.
+- What is seldom done, such as the report for somebody else or deleting it, stands in sight at the end of Lead and Work.
+
 ### New kinds of drawing
 
 | Piece | What it is | Where it belongs |
