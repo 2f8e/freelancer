@@ -110,7 +110,7 @@ const stories = {
     t.eq([await T('record-heading').textContent(), (await T('project-money').textContent()).includes('Paid$135'), await fits(page)], ['Invoices', true, true], 'and it leads to the project, where the money stands')
     await go(page, 'time/entries')
     t.ok(await fits(page), 'the entries fit')
-    await page.locator('[data-id="' + long + '"] button').first().tap()
+    await page.locator('[data-id="' + long + '"] ' + q('row-open')).tap()
     await settled(page)
     t.ok((await T('time-held').textContent()).includes('invoice ' + year + '-A001'), 'an entry that is billed says where, and is not changed', await T('time-held').textContent())
     t.eq(page.errors, [], 'no error in the console')

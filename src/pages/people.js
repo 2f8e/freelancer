@@ -1,8 +1,12 @@
-// Whom a project is for, to be looked up and put right wherever somebody is: on its steps and on its papers.
+// Whom a project is for, to be looked up and put right wherever somebody is: on its steps and on its papers; and the people one
+// talks to there, beside the page.
 import { clientOf, contactOf, contactsOf, nameOf } from '../parts/crm-read.js'
-import { h } from '../shell/dom.js'
+import { button, h } from '../shell/dom.js'
+import { createList } from '../shell/listpage.js'
+import { initials } from '../shell/pieces.js'
 import { pickButton } from '../shell/picker.js'
-import { clientOptions } from './make.js'
+import { openContact } from './feed.js'
+import { clientOptions, newContact } from './make.js'
 
 /** The client and the contact of a project. → { el, paint() } */
 export function mountPeople(ctx, projectId) {
@@ -31,4 +35,28 @@ export function mountPeople(ctx, projectId) {
       contact.el.hidden = !has
     },
   }
+}
+
+/** Who is there at the client of a project, the one of this project first: a press shows and changes how to reach them. → { el, paint() } */
+export function mountReach(ctx, projectId) {
+  const { store } = ctx
+  const client = () => clientOf(store, store.get(projectId))
+  const list = createList(ctx, {
+    test: 'project-people',
+    read() {
+      const main = contactOf(store, store.get(projectId))
+      const all = client() ? contactsOf(store, client().id) : []
+      return { groups: [{ id: 'all', rows: [...all.filter((rec) => rec === main), ...all.filter((rec) => rec !== main)].map((rec) => ({
+        id: rec.id, title: nameOf(store, rec), mark: { text: initials(nameOf(store, rec)), colour: 'gray' }, line: store.value(rec, 'role') || '', facts: [store.value(rec, 'phone'), store.value(rec, 'email')], open: () => openContact(ctx, rec.id),
+      })) }] }
+    },
+    empty: () => ({ text: 'Whom do you talk to there?' }),
+  })
+  const add = button('Add contact', { class: 'pf-btn', test: 'people-add', icon: 'plus', onclick: () => newContact(ctx, client().id) })
+  const el = h('section', { class: 'fl-people', 'aria-label': 'People' }, h('header', { class: 'pf-group-head' }, h('h2', null, 'People'), add), list.el)
+  return { el, paint() {
+    el.hidden = !client()
+    add.hidden = ctx.frozen()
+    if (!el.hidden) list.paint()
+  } }
 }

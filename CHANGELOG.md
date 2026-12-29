@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.15
+
+- **The page of a project shows how far it is.** Its steps, from the lead to the last invoice, say what became of each and are ticked off when they are over, and the work shows how much of its time is used.
+- **Hours against the budget** are drawn as a line that climbs towards it, with the day it will be reached at this pace.
+- **A colour of your own for each project:** press its mark, or "Colour" on its page.
+- **Tasks are ticked off where they stand,** with a bar for the time used.
+- The people of the client stand beside the project, with how to reach them, and what happened hangs on a line.
+
 ## 2026.12.14
 
 Not released yet.

@@ -239,7 +239,7 @@ export function mountProjectBills(ctx, projectId) {
     list.paint()
   } }
 }
-/** The step in a word. */
+/** The step in a word. It is over once everything was billed and came in. */
 export function billStep(ctx, projectId) {
   const { store } = ctx
   const today = todayOf(ctx)
@@ -249,8 +249,10 @@ export function billStep(ctx, projectId) {
   if (states.includes('late')) return { word: states.filter((one) => one === 'late').length + ' late', tone: 'bad' }
   if (work && work.sum > 0) return { word: cashOf(ctx)(work.sum) + ' to bill', tone: 'plain' }
   if (drafts.length) return { word: 'Draft', tone: 'plain' }
-  if (states.some((one) => one === 'open' || one === 'part')) return { word: 'Open', tone: 'info' }
-  return states.includes('paid') ? { word: 'Paid', tone: 'good' } : null
+  const all = states.filter((one) => ['open', 'part', 'paid'].includes(one)).length // one that was taken back is not counted
+  const paid = states.filter((one) => one === 'paid').length
+  if (paid < all) return { word: paid ? paid + ' of ' + all + ' paid' : 'Open', tone: 'info' }
+  return paid ? { word: paid > 1 ? 'All ' + paid + ' paid' : 'Paid', tone: 'good', done: true } : null
 }
 
 /** The same of a client, as a tab says it. */

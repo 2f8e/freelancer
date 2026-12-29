@@ -180,7 +180,7 @@ export function mountExpenses(ctx) {
     figures.paint([
       { id: 'month', label: monthWords(now.month, now.month.slice(0, 4)), value: cash(now.spent), line: cash(before.spent) + ' in ' + monthWords(before.month, now.month.slice(0, 4)), values: six.map((one) => one.spent) },
       { id: 'year', label: 'This year', value: cash(year.spent), line: count(all.filter((rec) => (store.value(rec, 'day') || '').startsWith(today.slice(0, 4))).length, 'expense', 'expenses') },
-      { id: 'open', label: 'A client can pay for', value: cash(sumOf(store, waits)), line: waits.length ? 'on ' + count(projects, 'project', 'projects') + ', not billed yet' : 'all of it is billed', tone: waits.length ? 'warn' : null, run: () => ctx.state.set({ 'list:expenses:show': waits.length ? 'open' : 'all' }) },
+      { id: 'open', label: 'A client can pay for', value: cash(sumOf(store, waits)), line: waits.length ? 'on ' + count(projects, 'project', 'projects') + ', not billed yet' : all.some((rec) => billedOn(store, rec.id)) ? 'all of it is billed' : 'once one is for a project', tone: waits.length ? 'warn' : null, run: () => ctx.state.set({ 'list:expenses:show': waits.length ? 'open' : 'all' }) },
       { id: 'billed', label: 'Clients paid for', value: cash(sumOf(store, billed)), line: billed.length ? 'billed to them this year' : 'nothing was billed on yet', run: () => ctx.state.set({ 'list:expenses:show': billed.length ? 'billed' : 'all' }) },
     ])
   }

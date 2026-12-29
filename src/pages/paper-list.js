@@ -4,7 +4,7 @@ import { clientOf } from '../parts/paper-copy.js'
 import { orphanVersions, papersIn, standOf, worthOf } from '../parts/paper-read.js'
 import { nameOf, nextFollowUp } from '../parts/crm-read.js'
 import { quotesOf, QUIET } from '../parts/sales-read.js'
-import { beenWords, dayWords, daysBetween } from '../parts/time-days.js'
+import { beenWords, dayWords, daysBetween, shortDay } from '../parts/time-days.js'
 import { amount } from '../parts/time-words.js'
 import { openFields } from '../shell/forms.js'
 import { createList, listPage } from '../shell/listpage.js'
@@ -174,10 +174,15 @@ export function mountPapers(ctx, projectId, kind) {
     if (spec) quote.hidden = papersIn(store, projectId, 'quote').length > 0
   } }
 }
-/** The step as a word: that of the newest paper. */
+/** The step in words, "Accepted, version 2" or "Agreed Nov 28": of the newest paper. It is over once somebody said yes. */
 export function stepState(ctx, projectId, kind) {
   const all = papersIn(ctx.store, projectId, kind)
   if (all.length === 0) return null
-  const best = all.map((doc) => standOf(ctx.store, doc, todayOf(ctx)))
-  return paperState(kind, best[best.length - 1])
+  const doc = all[all.length - 1]
+  const stand = standOf(ctx.store, doc, todayOf(ctx))
+  const state = paperState(kind, stand)
+  if (stand.now !== 'accepted') return state
+  const version = stand.answered ? stand.versions.indexOf(stand.answered) + 1 : 0
+  const on = ctx.store.value(doc, 'answerDay')
+  return { ...state, word: state.word + (version > 1 ? ', version ' + version : on ? ' ' + shortDay(on) : ''), done: true }
 }

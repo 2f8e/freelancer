@@ -66,7 +66,7 @@ export function mountFeed(ctx, about) {
   const { store } = ctx
   const rows = createRows(store)
   const open = h('ul', { class: 'fl-feed', test: 'feed-open' })
-  const past = h('ul', { class: 'fl-feed', test: 'feed-past' })
+  const past = h('ul', { class: 'fl-feed fl-feed-past', test: 'feed-past' })
   const openHead = h('h3', null, 'To do')
   const pastHead = h('h3', null, 'What happened')
   const none = h('p', { class: 'fl-dim', test: 'feed-none' }, 'Write down what was said, and plan what comes next.')

@@ -3,9 +3,11 @@
 import { boardsIn } from '../parts/board-home.js'
 import { backToLead, finishProject, removeWork, reopenProject, startWork } from '../parts/crm-actions.js'
 import { clientOf, nameOf, nextFollowUp, stateOf } from '../parts/crm-read.js'
+import { colourOf } from '../parts/time-colour.js'
 import { billState, invoicesOn, workOn, worthBilling } from '../parts/bill-read.js'
 import { papersIn, standOf } from '../parts/paper-read.js'
 import { running } from '../parts/time-actions.js'
+import { spent } from '../parts/time-report.js'
 import { beenWords } from '../parts/time-days.js'
 import { amount } from '../parts/time-words.js'
 import { button, h } from '../shell/dom.js'
@@ -16,17 +18,18 @@ import { finishFollowUp, mountFeed } from './feed.js'
 import { remindOf } from './mail.js'
 import { loseIt, newContact, newFollowUp } from './make.js'
 import { openReport } from './export.js'
-import { mountPeople } from './people.js'
+import { mountPeople, mountReach } from './people.js'
 import { mountProjectBoards } from './boards.js'
 import { billStep, mountProjectBills } from './bill-list.js'
 import { sourceButton } from './sources.js'
 import { billIt, enterPayment } from './bill-make.js'
 import { mountPapers, stepState } from './paper-list.js'
 import { acceptIt, declineIt, quoteFor, specFor } from './paper-make.js'
+import { mountBudget } from './time-budget.js'
 import { currencyOf, moneySmart, todayOf } from './time-common.js'
 import { mountProjectExpenses, newExpense, paidOut } from './spend.js'
 import { newTime, newTimer, stopIt } from './time-make.js'
-import { billingFields, billingWords, budgetState, mountProjectTime, mountTasks, spentWords } from './time-work.js'
+import { billingFields, billingWords, budgetState, colourField, mountProjectTime, mountTasks, projectMark, spentWords } from './time-work.js'
 
 const HOME = { lead: { label: 'Leads', path: 'sales/leads' }, open: { label: 'Projects', path: 'work/projects' }, done: { label: 'Projects', path: 'work/projects' }, lost: { label: 'Projects', path: 'work/projects' } }
 
@@ -71,14 +74,28 @@ export function mountProject(ctx, at) {
         recordField(ctx, { id, field: 'expected', label: 'What it could be worth', test: 'project-expected', ...moneySmart(ctx) }),
         sourceButton(ctx, at.id, 'project-source'),
       ),
+      colourField(ctx, at.id),
       seldom(),
     )
   }
 
-  /** The tasks and the time are the skeleton of the work; whom it is for and what it costs stand between them. */
+  const stack = (parts) => ({ el: h('div', { class: 'pf-stack' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) })
+  /** How far it is stands first. The tasks and the time are the skeleton of the work; whom it is for and what it costs stand between them. */
   function mountWork() {
-    const parts = [mountTasks(ctx, at.id), mountProjectBoards(ctx, at.id), card(people(), billingFields(ctx, at.id)), mountProjectTime(ctx, at.id), mountProjectExpenses(ctx, at.id), seldom()]
-    return { el: h('div', { class: 'pf-stack' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) }
+    return stack([mountBudget(ctx, at.id), mountTasks(ctx, at.id), mountProjectBoards(ctx, at.id), card(people(), billingFields(ctx, at.id), colourField(ctx, at.id)), mountProjectTime(ctx, at.id), mountProjectExpenses(ctx, at.id), seldom()])
+  }
+  /** What each step says on its tab: what became of it, and that it is over. */
+  function leadStep(rec) {
+    const now = stateOf(store, rec)
+    const source = store.value(rec, 'source')
+    if (now === 'lead' || now === 'lost') return source ? { word: source } : null
+    return { word: source || 'Won', done: true }
+  }
+  function workStep(rec) {
+    const word = spentWords(ctx, rec) || billingWords(ctx, rec)
+    const budget = store.value(rec, 'budget')
+    const done = stateOf(store, rec) === 'done'
+    return word || done ? { word: word || 'Finished', tone: (budgetState(ctx, rec) || {}).tone, done, part: budget ? (spent(store).get(rec.id) || 0) / (budget * 60) : null, colour: colourOf(store, rec) } : null
   }
 
   /** What to do now: the follow-up that is planned, and what the state of the project leads to. */
@@ -130,6 +147,7 @@ export function mountProject(ctx, at) {
       const client = clientOf(store, rec)
       return client ? { label: nameOf(store, client), path: 'customer/' + client.id } : HOME[stateOf(store, rec)]
     },
+    mark: (rec) => projectMark(ctx, rec),
     state: (rec) => stateMarkOf(store, rec),
     facts(rec) {
       const expected = store.value(rec, 'expected')
@@ -138,12 +156,12 @@ export function mountProject(ctx, at) {
     },
     next,
     tabs: [
-      { id: 'lead', label: 'Lead', mount: mountLead },
+      { id: 'lead', label: 'Lead', state: leadStep, mount: mountLead },
       { id: 'spec', label: 'Spec', state: () => stepState(ctx, at.id, 'spec'), mount: () => mountPapers(ctx, at.id, 'spec') },
       { id: 'quote', label: 'Quote', state: () => stepState(ctx, at.id, 'quote'), mount: () => mountPapers(ctx, at.id, 'quote') },
-      { id: 'work', label: 'Work', state: (rec) => (spentWords(ctx, rec) || billingWords(ctx, rec) ? { word: spentWords(ctx, rec) || billingWords(ctx, rec), tone: (budgetState(ctx, rec) || {}).tone } : null), mount: mountWork },
+      { id: 'work', label: 'Work', state: workStep, mount: mountWork },
       { id: 'invoices', label: 'Invoices', state: () => billStep(ctx, at.id), mount: () => mountProjectBills(ctx, at.id) },
-      { id: 'activity', label: 'Activity', aside: true, mount: () => mountFeed(ctx, about) },
+      { id: 'activity', label: 'Activity', aside: true, mount: () => stack([mountReach(ctx, at.id), mountFeed(ctx, about)]) },
     ],
     first: (rec) => (['lead', 'lost'].includes(stateOf(store, rec)) ? 'lead' : 'work'),
     menu(rec) {
