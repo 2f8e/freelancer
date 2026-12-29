@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.19
+
+Not released yet.
+
+- **Nothing on Home lies over anything else:** the round shows as many projects of each stage as there is room for, those that wait for you first, and says how many more there are. On a phone the names of the stages stand clear of the projects.
+
 ## 2026.12.18
 
 Not released yet.

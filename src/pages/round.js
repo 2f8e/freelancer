@@ -16,7 +16,10 @@ import { standing } from '../parts/time-report.js'
 
 const LABELS = { lead: 'Leads', quote: 'Quotes', work: 'Work', bill: 'To bill', owed: 'Owed' }
 const WAYS = { lead: 'sales/leads', quote: 'sales/quotes', work: 'work/projects', bill: 'finance/invoices', owed: 'finance/invoices' }
-const MOST = 3 // so many projects of a stage are on the ring; the list of the stage has them all
+const MOST = 3 // so many marks of a stage are on the ring at most, and fewer where they would lie over one another; the list of the stage has all its projects
+const ASIDE = [0, 5, 10, 15, 20, 25] // degrees a mark that stands alone may go out of the way, upwards
+const PLACES = { 2: [32, 40, 48].flatMap((span) => [[span, 0.7, 0.66], [span, 0.78, 0.74]]), 3: [50, 56, 62].flatMap((span) => [[span, 0.7, 0.66], [span, 0.78, 0.74]]) } // [degrees from the first to the last, how far out they stand]
+const apart = (a, b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
 const GAP = 1.6 // degrees between two stages
 /** "3:10", and from ten hours on "38": it stands in little room. */
 const workHours = (seconds) => (seconds < 36000 ? hours(seconds).replace(/:00$/, '') : String(Math.round(seconds / 3600)))
@@ -90,27 +93,48 @@ export function mountRound(ctx, { pick, begin }) {
     const waits = new Map() // project → the first thing that waits about it
     for (const one of waiting) if (one.project && !waits.has(one.project)) waits.set(one.project, one.id)
     const seen = new Set()
+    const taken = [{ left: cx - hubSize - 12, right: cx + hubSize + 12, top: cy - hubSize - 12, bottom: cy + hubSize + 12 }] // the middle, and below it the names of the stages
     now.forEach((stage, i) => {
       const from = -90 + i * 72 + GAP
       const { el, sum } = stages.get(stage.id)
       shapes.push({ d: arc(from, from + 72 - 2 * GAP, rx, ry), kind: stage.projects.some((one) => waits.has(one.project.id)) ? 'ring-waits' : 'ring' })
-      const [x, y] = at(from + 36 - GAP + (big ? [0, 9, 0, -9, 0] : [0, -24, 0, 24, 0])[i], rx, ry)
-      el.style.left = Math.max(44, Math.min(width - 44, x)) + 'px'
-      el.style.top = y + 'px'
       const said = stage.amount ? (stage.id === 'lead' ? '~' : '') + (big ? cashOf : shortCash)(ctx)(stage.amount) : stage.projects.length ? String(stage.projects.length) : stage.amount === null && stage.id === 'owed' ? 'several' : 'none'
       if (sum.textContent !== said) sum.textContent = said
       el.setAttribute('aria-label', LABELS[stage.id] + ': ' + said + (stage.projects.length ? ', ' + count(stage.projects.length, 'project', 'projects') : ''))
-
+      const [half, high] = [el.offsetWidth / 2, el.offsetHeight / 2]
+      const [x, y] = at(from + 36 - GAP + (big ? [0, 9, 0, -9, 0] : [0, 16, 0, -16, 0])[i], rx, ry)
+      const mid = Math.max(half - 6, Math.min(width - half + 6, x)) // the panel is a little wider than the round
+      el.style.left = round(mid) + 'px'
+      el.style.top = y + 'px'
+      taken.push({ left: mid - half, right: mid + half, top: y - high, bottom: y + high })
+    })
+    // Every stage has one mark. Then each gets a second and a third, as long as nothing comes to lie over anything else.
+    const side = big ? 62 : width > 324 ? 52 : 40 // half of what .fl-node is wide
+    const boxOf = ([x, y]) => ({ left: x - side, right: x + side, top: y - 28, bottom: y + (big ? 62 : 56) }) // its picture and two lines
+    const alone = (i, aside) => [at(-54 + i * 72 + (big ? 0 : [0, -9, 0, 9, 0][i]) + aside * [0, -1, 0, 1, 0][i], rx * (big ? 0.7 : 0.66), ry * (big ? 0.66 : [0.68, 0.6, 0.58, 0.6, 0.68][i]))]
+    const placed = now.map((stage, i) => (stage.projects.length ? alone(i, 0) : []))
+    const free = (spots, i) => {
+      const boxes = spots.map(boxOf)
+      const others = taken.concat(placed.flatMap((list, k) => (k === i ? [] : list.map(boxOf))))
+      return boxes.every((box, k) => others.every((other) => apart(box, other)) && boxes.slice(k + 1).every((other) => apart(box, other)))
+    }
+    now.forEach((stage, i) => {
+      if (stage.projects.length) placed[i] = ASIDE.map((aside) => alone(i, aside)).find((spots) => free(spots, i)) || placed[i]
+    })
+    if (big) for (let n = 2; n <= MOST; n++) now.forEach((stage, i) => {
+      if (stage.projects.length < n) return
+      const fits = PLACES[n].map(([span, a, b]) => Array.from({ length: n }, (_, k) => at(-54 + i * 72 + (span / (n - 1)) * k - span / 2, rx * a, ry * b))).find((spots) => free(spots, i))
+      if (fits) placed[i] = fits
+    })
+    now.forEach((stage, i) => {
+      const n = placed[i].length
       const list = stage.projects.slice().sort((a, b) => Number(waits.has(b.project.id)) - Number(waits.has(a.project.id)))
-      // where there is little room, one stands for all of its stage and says how many there are besides
-      const shown = big ? (list.length > MOST ? list.slice(0, MOST - 1) : list) : list.slice(0, 1)
-      const spots = shown.map((one) => ({ key: one.project.id, id: one.project.id, name: nameOf(store, one.project), line: wordsOf(ctx, stage.id, one), mark: markOf(ctx, one.project), waits: waits.get(one.project.id) || null, path: 'project/' + one.project.id, more: big ? 0 : list.length - 1 }))
-      if (big && list.length > shown.length) spots.push({ key: 'more ' + stage.id, id: 'more-' + stage.id, name: 'and ' + (list.length - shown.length) + ' more', line: '', mark: { text: '+' + (list.length - shown.length), colour: null }, waits: null, path: WAYS[stage.id], more: 0 })
+      // where there is room for one, it stands for all of its stage and says how many there are besides
+      const shown = list.length > n && n > 1 ? list.slice(0, n - 1) : list.slice(0, n)
+      const spots = shown.map((one) => ({ key: one.project.id, id: one.project.id, name: nameOf(store, one.project), line: wordsOf(ctx, stage.id, one), mark: markOf(ctx, one.project), waits: waits.get(one.project.id) || null, path: 'project/' + one.project.id, more: n === 1 ? list.length - 1 : 0 }))
+      if (n > 1 && list.length > shown.length) spots.push({ key: 'more ' + stage.id, id: 'more-' + stage.id, name: 'and ' + (list.length - shown.length) + ' more', line: '', mark: { text: '+' + (list.length - shown.length), colour: null }, waits: null, path: WAYS[stage.id], more: 0 })
       spots.forEach((spot, k) => {
-        const n = spots.length
-        const span = [0, 0, 32, 50][n]
-        const turn = n > 1 ? (span / (n - 1)) * k - span / 2 : big ? [0, -9, 0, 9, 0][i] : 0
-        const [nx, ny] = at(-54 + i * 72 + turn, rx * (big ? 0.7 : 0.66), ry * (big ? 0.66 : [0.68, 0.6, 0.58, 0.6, 0.68][i]))
+        const [nx, ny] = placed[i][k]
         seen.add(spot.key)
         nodeOf(spot.key).paint({ ...spot, stage: LABELS[stage.id], x: nx, y: ny })
         if (!spot.waits) return

@@ -616,7 +616,7 @@ A **Record** (section 5), from the first call to the last payment (`src/pages/pr
 
 | Piece | What it is | Where it belongs |
 | --- | --- | --- |
-| **The round** | Every open project on a ring of five stages: Lead, Quote, Work, To bill, Owed, each with its amount. A line leads to the middle from what waits. More than three in one stage: those that wait first, then "+4" | Freelancer, drawn with the skeleton's pieces |
+| **The round** | Every open project on a ring of five stages: Lead, Quote, Work, To bill, Owed, each with its amount. A line leads to the middle from what waits. Up to three marks in one stage, fewer where they would lie over one another: those that wait first, then "+4" | Freelancer, drawn with the skeleton's pieces |
 | **The queue** | What waits, one card at a time, with the button that does it, "Later" and the others below. Enter on that button does it, once for each press. Undo takes it back | Skeleton: a list shown one by one |
 | **The day** | Today as a line of hours. Drawing over a gap enters time; "Add time" does the same without drawing | Time |
 | **Charts:** bars, columns by month, a line against a limit, dots by age | Every mark says its value by mouse, touch and keyboard. A chart has a table or list with the same numbers on its page | Skeleton |

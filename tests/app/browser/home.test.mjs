@@ -84,6 +84,61 @@ const stories = {
     t.ok((await T('home-money-said').textContent()).includes('$45'), 'and each says its sums', await T('home-money-said').textContent())
     t.eq(page.errors, [], 'no error in the console')
   },
+  'the round, with much in every stage': async () => {
+    const page = await b.open({ width: 1440, height: 900 })
+    page.setDefaultTimeout(4000)
+    await page.evaluate(() => {
+      const { store } = window.planfile
+      const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10)
+      const [bill, offer] = ['vs_2', 'vs_1'].map((id) => store.value(store.get(id), 'copy'))
+      store.tx('Seed', (x) => {
+        const client = x.create('customer', { name: 'Northwind Cycles' })
+        for (let i = 0; i < 5; i++) {
+          const make = (name, more) => x.create('project', { name: name + ' ' + 'ABCDE'[i], customer: client, ...more })
+          make('Seasonal campaign', { state: 'lead', expected: 300000 })
+          const [quoted, done, owed] = [make('Workshop signup page', { state: 'lead' }), make('Booking calendar', { state: 'done', rate: 9000, billing: 'hourly' }), make('Autumn window labels', { state: 'done' })]
+          make('Studio guide and signs', { rate: 9000, budget: 2400 })
+          x.create('time', { project: done, projectName: 'Booking calendar', day: day(-50), minutes: 300, billable: true, rate: 9000 })
+          x.create('activity', { kind: 'follow-up', project: quoted, text: 'Call', due: day(-1) })
+          const quote = x.create('document', { kind: 'quote', project: quoted, customer: client, title: 'Signup' })
+          x.create('version', { document: quote, kind: 'quote', number: 1, at: new Date(Date.now() - 8 * 864e5).toISOString(), title: 'Signup', customer: client, project: quoted, layout: 1, copy: { ...offer, day: day(-8), until: day(22) } })
+          const invoice = x.create('document', { kind: 'invoice', customer: client, title: 'Labels', day: day(-10) })
+          const serial = '2031-' + (100 + i)
+          x.create('version', { document: invoice, kind: 'invoice', number: 1, serial, at: new Date(Date.now() - 10 * 864e5).toISOString(), title: 'Labels', customer: client, layout: 1, copy: { ...bill, serial, client, day: day(-10), due: day(9), items: [{ ...bill.items[0], project: owed, times: null }] } })
+        }
+      })
+    })
+    await settled(page)
+    /** What of the round lies over something else in it: pictures, words, the names of the stages and the middle. */
+    const over = () => page.evaluate(() => {
+      const root = document.querySelector('[data-test="round"]')
+      const parts = Array.from(root.querySelectorAll('.fl-stage, .fl-hub, .fl-node > .pf-tile, .fl-node > b, .fl-node > span:last-child')).map((el) => ({ of: el.closest('button'), box: el.getBoundingClientRect(), says: el.closest('button').getAttribute('aria-label') || 'the middle' })).filter((one) => one.box.width && one.box.height)
+      const found = new Set()
+      parts.forEach((a, i) => parts.slice(i + 1).forEach((c) => {
+        if (a.of === c.of) return
+        const hub = [a, c].find((one) => one.of.matches('.fl-hub'))
+        if (hub) { // the middle is round: what counts is how near to it the other comes
+          const [other, r, mx, my] = [hub === a ? c.box : a.box, hub.box.width / 2, (hub.box.left + hub.box.right) / 2, (hub.box.top + hub.box.bottom) / 2]
+          if (Math.hypot(Math.max(other.left - mx, 0, mx - other.right), Math.max(other.top - my, 0, my - other.bottom)) < r - 1) found.add('the middle / ' + (hub === a ? c : a).says.split(',')[0])
+          return
+        }
+        const wide = Math.min(a.box.right, c.box.right) - Math.max(a.box.left, c.box.left)
+        const high = Math.min(a.box.bottom, c.box.bottom) - Math.max(a.box.top, c.box.top)
+        if (wide > 1 && high > 1) found.add(a.says.split(',')[0] + ' / ' + c.says.split(',')[0])
+      }))
+      const frame = root.closest('.fl-home-round').getBoundingClientRect()
+      return [Array.from(found), parts.filter((one) => one.box.left < frame.left - 1 || one.box.right > frame.right + 1).map((one) => one.says)]
+    })
+    const stages = () => page.evaluate(() => Array.from(document.querySelectorAll('.fl-stage')).map((el) => Number((el.getAttribute('aria-label').match(/(\d+) projects/) || [])[1])))
+    t.ok((await stages()).every((n) => n >= 5), 'every stage has five projects or more', JSON.stringify(await stages()))
+    for (const [width, height] of [[1920, 1080], [1440, 900], [1280, 800], [1024, 768], [768, 1024], [390, 844], [320, 640]]) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(700) // the projects glide to their places
+      await settled(page)
+      t.eq(await over(), [[], []], 'at ' + width + ' px nothing in the round lies over anything else')
+    }
+    t.eq(page.errors, [], 'no error in the console')
+  },
   'the old addresses': async () => {
     const page = await b.open({ text: b.html })
     const got = []
