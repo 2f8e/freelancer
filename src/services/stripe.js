@@ -49,6 +49,9 @@ export const STRIPE = {
       if (status === 403) return { refused: true, field: 'key', why: 'This key lacks a permission: ' + what + '.' }
       if (status !== 200 || !json) return { refused: true, field: 'key', why: said(status, json) }
     }
+    // Whether it may write is seen with a link that does not exist: that changes nothing. "No such link" is the good answer
+    const { status } = await request('/v1/payment_links/plink_none', { headers: heads(keys), form: { active: 'false' }, harmless: true })
+    if (status === 403) return { refused: true, field: 'key', why: 'This key may only read payment links. It lacks a permission: Payment Links, \u201cWrite\u201d.' }
     return { ok: true }
   },
 

@@ -32,12 +32,12 @@ function fileOf({ out = false } = {}) {
 }
 
 let count = 0
+const strays = [] // in any story
 /** `stripe.mode`: 'take', 'refuse', 'cut' (nobody answers), 'lost' (it made the link, and the answer never came) */
 async function start(text, { touch = false, width = 1280, height = 800, connected = true } = {}) {
   const ctx = await b.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] })
   const stripe = { links: new Map(), made: [], off: [], asked: 0, paid: [], mode: 'take' }
   const mails = []
-  const strays = []
   await ctx.route(/^https?:/, async (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -62,6 +62,8 @@ async function start(text, { touch = false, width = 1280, height = 800, connecte
     }
     const body = Object.fromEntries(new URLSearchParams(request.postData()))
     if (url.pathname !== '/v1/payment_links') {
+      if (stripe.mode === 'stuck') return route.abort('connectionreset')
+      if (url.pathname.endsWith('/plink_none')) return say(404, { error: { message: 'No such payment link' } }) // it looks whether the key may write
       stripe.off.push(url.pathname.split('/').at(-1))
       return say(200, { id: stripe.off.at(-1), active: false })
     }
@@ -87,7 +89,7 @@ async function start(text, { touch = false, width = 1280, height = 800, connecte
   await settled(page)
   const T = (name) => page.locator(q(name) + ':visible').first()
   return {
-    page, stripe, mails, strays, T,
+    page, stripe, mails, T,
     async tap(name) {
       await T(name).tap()
       await settled(page)
@@ -114,7 +116,7 @@ const payments = (page) => page.evaluate(() => window.planfile.store.list('payme
 
 const stories = {
   'the first invoice paid online, from the first screen, on a phone': async () => {
-    const { page, stripe, mails, strays, T, tap, pass, says, pay } = await start(fileOf(), { touch: true, width: 320, height: 640, connected: false })
+    const { page, stripe, mails, T, tap, pass, says, pay } = await start(fileOf(), { touch: true, width: 320, height: 640, connected: false })
     const toInvoice = async () => {
       await tap('page-finance')
       await tap('viewtab-finance-invoices')
@@ -167,7 +169,7 @@ const stories = {
     const asked = stripe.asked
     await pass(601000)
     await pass(601000)
-    t.eq([stripe.asked, stripe.off, await payments(page), strays], [asked, [], [[480000, 'Stripe']], []], 'then nobody is asked any more, and nobody else was')
+    t.eq([stripe.asked, stripe.off, await payments(page)], [asked, [], [[480000, 'Stripe']]], 'then nobody is asked any more')
     t.eq(page.errors.filter((line) => !line.includes('40')), [], 'no error in the console')
   },
 
@@ -259,6 +261,35 @@ const stories = {
     t.eq(await says('record-next').then((text) => text.includes('more came in than it was for')), true, 'and that it is too much is said')
   },
 
+  'a link that cannot be switched off is never replaced': async () => {
+    const { page, stripe, mails, T, enter, pass, says } = await start(fileOf({ out: true }))
+    await page.evaluate(() => window.__ctx.go('finance/invoices'))
+    await settled(page)
+    await enter('row-open')
+    await enter('pay-make')
+    await has(page, 'pay-link', 'link1')
+    stripe.mode = 'stuck'
+    await enter('bill-pay')
+    await T('payment-amount').fill('1000')
+    await enter('payment-go')
+    await pass(2000)
+    await has(page, 'pay-how', 'That did not work')
+    await enter('bill-remind')
+    await enter('remind-go')
+    await pass(10500)
+    await has(page, 'mail-words', '1 not sent')
+    t.eq([stripe.made.length, mails.length, (await says('pay-words')).includes('$4,800')], [1, 0, true], 'as long as they could still pay the $4,800, no link for the rest is made, and the reminder waits')
+    await enter('mail-open')
+    await T('row-open').click()
+    await settled(page)
+    t.eq((await says('mail-how')).includes('the one before could not be switched off'), true, 'and says why')
+    await page.keyboard.press('Escape')
+    stripe.mode = 'take'
+    await pass(61000)
+    await page.waitForFunction(() => window.planfile.store.list('message').some((one) => window.planfile.store.value(one, 'state') === 'sent'))
+    t.eq([stripe.off, stripe.made.length, stripe.made.at(-1).body['line_items[0][price_data][unit_amount]'], (mails[0].text_body.match(/pay online/g) || []).length, mails[0].text_body.includes('/link2')], [['plink_1'], 2, '380000', 1, true], 'then the old one goes first, and the reminder leaves with the new one')
+  },
+
   'a reminder has the link': async () => {
     const { page, stripe, mails, T, enter, pass } = await start(fileOf({ out: true }))
     await page.evaluate(() => window.__ctx.go('finance/invoices'))
@@ -284,4 +315,5 @@ await Promise.all(Object.entries(stories).filter(([name]) => !only || name.inclu
   }
 }))
 await b.close()
+t.eq(strays, [], 'in no story was anybody else asked for anything')
 t.done()

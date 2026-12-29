@@ -59,6 +59,18 @@ export function mountPay(ctx) {
     if (got.refused) refused.set(id, { why: lower(got.why), n: n + 1 })
     return { why: got.none ? noService() : lower(got.why), refused: got.refused === true }
   }
+  /** The link before this one goes first: nobody is to pay an amount that is not open any more. What came through it counts. */
+  async function instead(id) {
+    const old = store.value(store.get(id), 'payId')
+    if (old && !store.value(store.get(id), 'payOff')) {
+      const got = await ask({ version: id, id: old })
+      const why = got.ok ? (store.get(id) && !store.value(store.get(id), 'payOff') ? await switchOff(id, old) : '') : said.get(id).why
+      if (why) return { why: 'the one before could not be switched off: ' + why, refused: false }
+    }
+    const version = store.get(id)
+    const cents = version ? openOn(store, version) : 0
+    return cents ? create(id, version, cents) : { none: true }
+  }
   async function make(id, { paper = false, again = false } = {}) {
     while (making.has(id)) await making.get(id).catch(() => {})
     const version = store.get(id)
@@ -66,11 +78,10 @@ export function mountPay(ctx) {
     const had = linkOf(store, version)
     let got = had ? { link: had } : null
     if (!got) {
-      const cents = openOn(store, version)
-      if (!cents) return { none: true }
+      if (!openOn(store, version)) return { none: true }
       if (!ready()) return { why: noService(), refused: false }
       if (refused.has(id) && !again) return { why: refused.get(id).why, refused: true }
-      const task = create(id, version, cents)
+      const task = instead(id)
       making.set(id, task)
       try {
         got = await task

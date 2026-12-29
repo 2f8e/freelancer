@@ -4,11 +4,41 @@
 
 Not released yet.
 
-- **Clients can pay an invoice online,** with Stripe. Connect it once, and an invoice leaves with a link of its own: in the email, on the PDF and on paper. It takes one payment, of exactly what is open. When they pay, the app enters it by itself while it is open.
-- **"Pay online" on the page of an invoice:** make a link for one that is out already, copy it, ask Stripe now, or switch it off. A check that comes in, or a credit note, switches the link off by itself. A reminder brings the link along.
-- When Stripe cannot make a link, the email waits and says why, and you can send it without. Stripe keeps a fee of each payment; the app does not know it, so enter it as an expense.
-- This is new and was built from Stripe's documentation. Send yourself a small invoice first, and pay it.
-- "Take it back" is no longer offered for an invoice that was saved as a PDF or printed when it was made final, and whose email was cancelled later: they may have it.
+Ten new things since 2026.12.21. The versions between were never published; what is said here holds for all of them.
+
+**Know first:**
+
+- Your work stays as it is. The new version adds to what the file can hold and changes nothing in it. Update every device that opens the file: an older version keeps what it does not know, but does not show it.
+- Paying online with Stripe, and sending with Brevo, Mailgun, Gmail or Outlook, were built from the documentation of these services and are new. Try each with an invoice to yourself first.
+- The numbers under Taxes are an estimate, and no tax advice.
+
+**Getting paid**
+
+- **Clients can pay an invoice online,** with Stripe. Connect it once, and an invoice leaves with a link of its own: in the email, on the PDF and on paper. It takes one payment, of exactly what is open. When they pay, the app enters it by itself while it is open. A check that comes in, or a credit note, switches the link off. Stripe keeps a fee of each payment; the app does not know it, so enter it as an expense.
+- **Invoices that come again,** under Finance, "Repeating": what for, how much, how often. On its day the invoice waits on Home, and nothing goes out by itself. A retainer includes hours of a project; what is above them stands on the next invoice.
+- **Bring in a bank statement** (CSV, QFX or OFX) on Finance or Invoices. It finds which invoices were paid and which lines are expenses. You see every line before anything changes, and the file stays on your computer.
+- **Four more ways to send:** Brevo, Mailgun, and your own mailbox at Gmail or Outlook. The last two want an app registered in your name; the form says how.
+- **"Take it back"** makes an invoice whose email never went out a draft again. Its number is not used again.
+
+**Selling**
+
+- **A price list** under Sales, with items and texts you use again and again, and templates of your own for specs and quotes.
+- **Extra work:** a small quote on an open project. Once it is accepted, the price and the time of the project go up by it.
+
+**Books and taxes**
+
+- **Taxes,** under Finance: what to set aside and what to pay by when. It knows the United States; for any other country you choose the share. One press makes a ZIP for your accountant.
+- **Receipts in a folder:** add the photo or PDF to an expense, and it goes into a folder on your computer, sorted and named. This needs Chrome or Edge on a computer.
+- **Bring in a list** of clients or expenses from a CSV file.
+
+**Looking ahead**
+
+- **Ahead,** under Work: how full your next eight weeks are, and what money should come in which month. Projects and leads have "Begins" and "Finish by".
+
+**Put right**
+
+- A second quote no longer changes how a project is billed, and "Take the answer back" takes its price off the project again. Accepted once more, it was counted twice: if you did that before, look at the price of that project.
+- Entries of one day without a time of day stand in the order you wrote them in.
 
 ## 2026.12.31
 

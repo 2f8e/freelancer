@@ -181,9 +181,11 @@ for (const one of SIGN) {
   t.ok(/does not know this key/.test((await connect()).why), 'Stripe: a key it does not know')
   answer = ({ url }) => (url.includes('sessions') ? { status: 403, body: { error: { message: 'no' } } } : { status: 200, body: { data: [] } })
   t.ok(/Checkout Sessions/.test((await connect()).why), 'Stripe: a permission that is missing is named')
-  answer = () => ({ status: 200, body: { data: [] } })
+  answer = ({ method }) => (method === 'POST' ? { status: 403, body: { error: { message: 'no' } } } : { status: 200, body: { data: [] } })
+  t.ok(/Payment Links, \u201cWrite\u201d/.test((await connect()).why), 'Stripe: a key that may only read links is refused, and not at the first invoice')
+  answer = ({ method }) => (method === 'POST' ? { status: 404, body: { error: { code: 'resource_missing', message: 'No such payment link' } } } : { status: 200, body: { data: [] } })
   asked.length = 0
-  t.eq([(await connect()).ok, asked.map((one) => one.method), asked[0].headers.Authorization], [true, ['GET', 'GET'], 'Bearer ' + KEY], 'Stripe: both permissions are looked at, and nothing is changed')
+  t.eq([(await connect()).ok, asked.map((one) => one.method), asked[0].headers.Authorization, asked[2].url], [true, ['GET', 'GET', 'POST'], 'Bearer ' + KEY, 'https://api.stripe.com/v1/payment_links/plink_none'], 'Stripe: each permission is looked at, writing with a link that does not exist')
   const WHAT = { key: 'k1', cents: 480000, currency: 'USD', name: 'Invoice 2027-A001: Shop', invoice: '2027-A001', version: 'vs_1' }
   answer = () => ({ status: 200, body: { id: 'plink_1', url: 'https://buy.stripe.com/abc', active: true } })
   asked.length = 0

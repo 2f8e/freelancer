@@ -21,6 +21,7 @@ export function payPart(ctx, { cents, currency, version = null, paper = false, w
   const why = pay.cannot(cents, currency)
   const on = !!pay.ready() && cents > 0 && !why
   const there = version ? linkOf(ctx.store, version) : null
+  const old = version ? ctx.store.value(version, 'payLink') : null // an email that did not go out may have it in its text
   const goes = (now, byMail) => byMail || (paper && ['pdf', 'print'].includes(now.how))
   const words = h('p', { class: 'fl-dim', test: 'pay-hint' }, why || 'They could pay it online by card, with a link of Stripe on the invoice and in the email.')
   const hint = h('div', { class: 'pf-stack' }, words, !why && h('div', null, button('Let them pay online\u2026', { class: 'pf-btn', test: 'pay-connect', onclick: () => {
@@ -33,7 +34,8 @@ export function payPart(ctx, { cents, currency, version = null, paper = false, w
     fields: (byMail) => (cents <= 0 ? [] : on ? [{ id: 'pay', label: 'With a link to pay it online', kind: 'check', value: was ? was.pay === true : true, when: (now) => goes(now, byMail(now)) }] : [{ id: 'payhint', kind: 'own', el: hint, paint() {}, when: (now) => goes(now, byMail(now)) }]),
     told: (now, byMail) => (now.how === 'copy' ? (hasPlace(now.text) ? 'The line with [link] is left out: make a payment link on the page of the invoice first.' : '') : now.pay && goes(now, byMail) && !there ? (byMail ? 'The link takes the place of [link] when it leaves.' : 'The link is made now.') : ''),
     /** What the email says, with a place for the address or without a word of it. */
-    text(now, text) {
+    text(now, before) {
+      const text = old && old !== there ? placed(before, '[link]', old) : before
       if (!now.pay || !on) return unplaced(text, there)
       const full = hasPlace(text) || (there && String(text || '').includes(there)) ? text : (text || '') + '\n\n' + LINE
       return there ? placed(full, there) : full
