@@ -8,6 +8,7 @@ import { button, fill, h } from '../shell/dom.js'
 import { filePick, readFileText, sheetFrame } from '../shell/filesheets.js'
 import { closedName, errorWords } from '../shell/filewords.js'
 import { menuItem } from '../shell/popover.js'
+import { isTable, openBringTable } from './bring-table.js'
 
 const count = (n, one, many) => n + ' ' + (n === 1 ? one : many)
 const quote = (text) => '\u201c' + closedName(text) + '\u201d'
@@ -16,7 +17,7 @@ const para = (text, test) => h('p', { class: 'pf-fs-text', test }, text)
 const APPS = { time: 'Time', freelancer: 'Freelancer' }
 
 /** The button that chooses a file: a real file input, so it works in every browser and by keyboard. */
-export const chooser = (label, test, onFile, quiet = false) => filePick(label, { test, accept: '.html,.htm,.json,text/html,application/json', icon: 'folder', quiet, onFile })
+export const chooser = (label, test, onFile, quiet = false) => filePick(label, { test, accept: '.html,.htm,.json,.csv,.tsv,text/html,application/json,text/csv', icon: 'folder', quiet, onFile })
 
 /** Open the window; with `picked`, on that file. */
 export function openBringIn(ctx, picked) {
@@ -34,6 +35,10 @@ export function openBringIn(ctx, picked) {
 
   async function look(chosen) {
     if (view === 'busy') return
+    if (isTable(chosen)) { // a list of another program has a window of its own
+      sheet.close()
+      return void openBringTable(ctx, chosen)
+    }
     failed = ''
     view = 'busy'
     draw()
@@ -129,7 +134,7 @@ export function openBringIn(ctx, picked) {
       fill(
         main,
         failed && h('p', { class: 'pf-fs-alert', test: 'bring-error', role: 'alert' }, failed),
-        para('Choose a file of Planfile, Time or Freelancer. You see what is in it before anything changes, and Undo takes it back.', 'bring-intro'),
+        para('Choose a file of Planfile, Time or Freelancer, or a list of clients or expenses as CSV. You see what is in it before anything changes, and Undo takes it back.', 'bring-intro'),
         h('div', { class: 'pf-fs-actions' }, chooser(failed ? 'Choose another file\u2026' : 'Choose a file\u2026', 'bring-file', look)),
       )
     }

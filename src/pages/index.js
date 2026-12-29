@@ -80,7 +80,7 @@ export const SCREEN = {
     { id: 'sales', label: 'Sales', icon: 'filter', words: 'crm customers', views: [
       { id: 'leads', label: 'Leads', icon: 'bolt', words: 'requests inquiries prospects export csv spreadsheet', mount: mountLeads, count: (ctx) => needsYou(ctx.store, ctx.now()).quiet.length },
       { id: 'quotes', label: 'Quotes', icon: 'text', words: 'offers estimates proposals prices export csv spreadsheet', mount: mountQuotes, count: quotesWaiting },
-      { id: 'clients', label: 'Clients', icon: 'users', words: 'customers contacts people companies delete erase remove export csv spreadsheet', mount: mountClients },
+      { id: 'clients', label: 'Clients', icon: 'users', words: 'customers contacts people companies address book delete erase remove import export csv spreadsheet', mount: mountClients },
       { id: 'emails', label: 'Emails', icon: 'mail', words: 'mail messages sent outbox sending smtp2go', mount: mountEmails, count: (ctx) => unsentMails(ctx).length },
       { id: 'prices', label: 'Price list', icon: 'star', words: 'items services products rates catalog templates texts snippets terms saved reuse', mount: mountSaved },
     ] },
@@ -97,7 +97,7 @@ export const SCREEN = {
       { id: 'overview', label: 'Overview', icon: 'chart', words: 'income costs cash flow profit money dashboard', mount: mountFinance },
       { id: 'invoices', label: 'Invoices', icon: 'bill', words: 'bills payments owed paid overdue numbers credit notes export csv spreadsheet', mount: mountInvoices, count: (ctx) => moneyNeeds(ctx.store, todayOf(ctx)).late.length },
       { id: 'repeating', label: 'Repeating', icon: 'repeat', words: 'recurring monthly subscription retainer hosting maintenance plan', mount: mountRepeats, count: (ctx) => repeatsDue(ctx.store, todayOf(ctx)).length },
-      { id: 'expenses', label: 'Expenses', icon: 'wallet', words: 'costs spending receipts purchases paid export csv spreadsheet', mount: mountExpenses },
+      { id: 'expenses', label: 'Expenses', icon: 'wallet', words: 'costs spending receipts purchases paid import export csv spreadsheet', mount: mountExpenses },
       { id: 'year', label: 'Year', icon: 'calendar', words: 'income profit tax totals sums report export csv spreadsheet print accountant bookkeeping', mount: mountYear },
     ] },
   ],

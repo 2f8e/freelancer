@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.26
+
+Not released yet.
+
+- **Bring in a list:** clients with their contacts, or expenses, from a CSV file of Excel, Google Sheets, Google Contacts or another program. "Bring in a list" stands on Clients and on Expenses. You see row by row what would come and untick what you do not want, and one Undo takes all of it back. The same file a second time brings only what is new in it, and nothing you have is overwritten.
+
 ## 2026.12.25
 
 Not released yet.

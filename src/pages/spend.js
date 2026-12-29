@@ -14,6 +14,7 @@ import { recordCheck, recordField } from '../shell/pieces.js'
 import { pickButton } from '../shell/picker.js'
 import { billIt, cashOf, wayOf, WAYS } from './bill-make.js'
 import { dateWords, markOf } from './common.js'
+import { bringButton, bringFirst } from './bring-table.js'
 import { csvButton } from './export.js'
 import { shortCash } from './money-words.js'
 import { count, moneySmart, pastSmart, projectOptions, todayOf } from './time-common.js'
@@ -192,7 +193,7 @@ export function mountExpenses(ctx) {
       return all.length ? cash(sumOf(store, all.filter((rec) => (store.value(rec, 'day') || '').startsWith(month)))) + ' in ' + monthWords(month, month.slice(0, 4)) + '.' + (waits ? ' ' + cash(waits) + ' can go on an invoice.' : '') : ''
     },
     action: add('expenses-new'),
-    others: [csvButton(ctx, 'expenses-csv', 'expenses')],
+    others: [bringButton(ctx, 'expenses-bring', 'expense'), csvButton(ctx, 'expenses-csv', 'expenses')],
     above,
     paintAbove() {
       const today = todayOf(ctx)
@@ -225,7 +226,7 @@ export function mountExpenses(ctx) {
       }
     },
     empty: () => (all.length === 0
-      ? { title: 'No expenses yet', text: 'Write down what you paid for your work: a train ride, a font, your phone. What was for a client\u2019s project goes onto their next invoice, if you want.', actions: [add('expenses-first')] }
+      ? { title: 'No expenses yet', text: 'Write down what you paid for your work: a train ride, a font, your phone. What was for a client\u2019s project goes onto their next invoice, if you want.', actions: [add('expenses-first'), bringFirst(ctx, 'expenses-first-bring')] }
       : { title: 'None of these', text: 'No expense fits what you chose above.' }),
   })
   return page

@@ -289,6 +289,17 @@ Two things are kept for later, in one place under Sales, "Price list".
 - **A price is never taken for a rate here either.** For an hour in a quote with fixed prices: the price of its time, or none when nobody knows how long it takes. A price for one in a quote by the hour: the rate of the project, else what price and time come to, else none.
 - A quote made from a spec takes the price of an item whose name is in the list. It is a draft, and somebody looks at it.
 
+### Lists from other programs
+
+Clients with their contacts, and expenses, come in from a CSV file: a spreadsheet, an address book, another program (`table.js`, `table-in.js`, `bring-table.js`).
+
+- **"Bring in a list" stands on Clients and on Expenses**, on their empty pages too, and "Bring in another file" takes such a file as well. An Excel file is refused, with the words that make a CSV of it.
+- **Nothing changes before somebody has seen it.** Every row stands there with what would come of it: new, here already and gets what is missing, looks like one that is here, deleted before, here already, left out and why. Each can be ticked or unticked. All of it is one step of undo.
+- **The app finds out what is what** by the headings, or by what stands in the columns where there are none. "More" shows which column was taken for what, and a column it cannot do without and did not find is in sight. Where 3/4 could be a day of March or of April, it asks.
+- **What stands here is never overwritten.** A client is known by its name, a contact by address or name, and only what is empty is filled in.
+- **The same file twice brings nothing twice.** An expense keeps a mark of the line it came from (`origin`): the day, the amount and the words, and a number when the same line stands there more than once, so two coffees on one day are two. One that was deleted here does not come back by itself. An expense written by hand with the same day and amount is shown as one that looks like it, and stays unticked.
+- **Another currency is left out**, as no amount is ever converted, and so is money that came back.
+
 ### A wrong invoice
 
 **"Correct…"** makes the credit note final, for all of it, and begins a new draft with the same lines, as one window. What was paid already counts for the new one. The credit note comes first, so no hour is on two invoices at any moment. A part can be credited too: a draft of a credit note with the lines, to be cut down. A credit note is never more than what it corrects.
@@ -383,9 +394,9 @@ Built in 2026.12.7. Four things are handed to others, and each has its button wh
 | `repeat` | `rp` | – | An invoice that comes again: customer, contact, project, title, tax rate, its lines as plain data, first day, unit and how many of them, which time it is for, until, the day of the last one dealt with, those left out. For a retainer also the minutes included and the rate above them. (Built) A `line` made of it says how many minutes were included (`included`), and so does its version |
 | `saved` | `sv` | – | What is used again: kind (item, text), name, details or words, price, whether that is for an hour, unit, minutes, without tax |
 | `template` | `tp` | – | kind (spec, quote), name, billing, its blocks as plain data |
-| `payment` | `y` | – | document, day, amount (below zero: paid back), way, note. Lasting. The id at the payment service comes with that service |
+| `payment` | `y` | – | document, day, amount (below zero: paid back), way, note, origin (as with an expense). Lasting. The id at the payment service comes with that service |
 | `message` | `ms` | – | kind (paper, reminder), version, document, customer, project, to and the name, copy, subject, text, state, device and its name, when, which try it is and which one was begun, when it was sent, service, its answer. Lasting. (Built) Erasing a client empties it |
-| `expense` | `ex` | – | project and its name as it was, day, payee, amount, text, kind of cost, how it was paid, where the receipt is, billable. (Built) On which invoice it is stands on the line, not here, as with time |
+| `expense` | `ex` | – | project and its name as it was, day, payee, amount, text, kind of cost, how it was paid, where the receipt is, billable, origin (a mark of the line of a list it came from). (Built) On which invoice it is stands on the line, not here, as with time |
 | workspace | – | – | **Added:** business name, address, email, phone, website, tax number, tax rate and name, days a quote is valid, its terms, paper size. How to pay, days to pay, and a text for the emails of each kind of paper. (Built) |
 
 - Money is in whole cents, a quantity in hundredths, time in minutes. Rounding is per line.

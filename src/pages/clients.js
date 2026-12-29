@@ -17,6 +17,7 @@ import { mailRow } from './mail.js'
 import { paperRow } from './paper-list.js'
 import { newQuote } from './paper-make.js'
 import { count, currencyOf, moneySmart, todayOf } from './time-common.js'
+import { bringButton, bringFirst } from './bring-table.js'
 import { csvButton } from './export.js'
 import { finishFollowUp, mountFeed, openContact } from './feed.js'
 import { sourceButton } from './sources.js'
@@ -89,7 +90,7 @@ export function mountClients(ctx) {
       return many(who) + (who === 1 ? ' client owes' : ' clients owe') + ' you ' + (now.mixed ? 'money in several currencies' : amount(now.open, now.currency || currencyOf(ctx))) + (now.late > 0 && !now.mixed ? (now.late === now.open ? ', and it is late.' : ', ' + amount(now.late, now.currency || currencyOf(ctx)) + ' of it late.') : '.')
     },
     action: { label: 'New client', icon: 'plus', test: 'clients-new', run: () => newClient(ctx) },
-    others: [csvButton(ctx, 'clients-csv', 'clients')],
+    others: [bringButton(ctx, 'clients-bring', 'customer'), csvButton(ctx, 'clients-csv', 'clients')],
     above: figures.el,
     paintAbove() {
       all = clientsAt(store, todayOf(ctx))
@@ -109,7 +110,7 @@ export function mountClients(ctx) {
       const rows = lists[which].map((rec) => clientRow(ctx, rec, all.get(rec.id))).sort((a, b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase()))
       return { groups: [{ id: 'all', rows }], counts: { which: Object.fromEntries(Object.entries(lists).map(([id, list]) => [id, list.length])) } }
     },
-    empty: ({ which }) => (which === 'away' ? { title: 'Nobody is put away', text: 'A client you no longer work for can be put away. Projects and time stay.' } : which === 'owe' ? { title: 'Nobody owes you anything', text: 'Clients with an invoice that is not paid stand here.' } : which === 'work' ? { title: 'No client has open work', actions: [{ label: 'New project', test: 'clients-project', icon: 'plus', run: () => newProject(ctx) }] } : { title: 'No clients yet', text: 'Everyone you work for, or might. They are added along with a lead or a project, too.', actions: [{ label: 'New client', test: 'clients-first', icon: 'plus', run: () => newClient(ctx) }] }),
+    empty: ({ which }) => (which === 'away' ? { title: 'Nobody is put away', text: 'A client you no longer work for can be put away. Projects and time stay.' } : which === 'owe' ? { title: 'Nobody owes you anything', text: 'Clients with an invoice that is not paid stand here.' } : which === 'work' ? { title: 'No client has open work', actions: [{ label: 'New project', test: 'clients-project', icon: 'plus', run: () => newProject(ctx) }] } : { title: 'No clients yet', text: 'Everyone you work for, or might. They are added along with a lead or a project, too. If you have them in a spreadsheet or an address book, bring that in.', actions: [{ label: 'New client', test: 'clients-first', icon: 'plus', run: () => newClient(ctx) }, bringFirst(ctx, 'clients-first-bring')] }),
   })
 }
 

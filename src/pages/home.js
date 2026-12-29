@@ -41,7 +41,7 @@ export function mountHome(ctx) {
     empty() {
       const [lead, client, project] = [{ label: 'New lead', test: 'home-new-lead', icon: 'plus', run: () => newLead(ctx) }, { label: 'New client', test: 'home-client', run: () => newClient(ctx) }, { label: 'New project', test: 'home-project', run: () => newProject(ctx) }]
       return isNew()
-        ? { title: 'Begin with the work you have', text: 'A lead is work somebody asked about, a project is agreed. Or bring in a file of Planfile or Time.', actions: [lead, project, client, { label: 'Bring in a file\u2026', test: 'home-bring', icon: 'folder', run: () => openBringIn(ctx) }] }
+        ? { title: 'Begin with the work you have', text: 'A lead is work somebody asked about, a project is agreed. Or bring in a file of Planfile or Time, or a list of your clients.', actions: [lead, project, client, { label: 'Bring in a file\u2026', test: 'home-bring', icon: 'folder', run: () => openBringIn(ctx) }] }
         : { title: 'That was all of it', text: 'Here stand follow-ups and cards when their day has come, leads that nothing is planned for, quotes that nobody answered, and invoices that are late.', actions: [{ label: 'Plan a follow-up', test: 'home-follow', icon: 'plus', run: () => newFollowUp(ctx) }] }
     },
     chosen: () => mark(),
