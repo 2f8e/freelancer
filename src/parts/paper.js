@@ -65,8 +65,13 @@ export const PAPER = Object.freeze({
         covers: oneOf(['next', 'past'], 'next'), until: date, through: date, skipped: json, minutes: int, rate: int,
       },
     },
+    // What is put on papers again and again (saved-read.js). text: its name. detail: what stands below it, and for a text all of its
+    // words. price: cents, for one of them or, with `hourly`, for an hour. minutes: how long it takes
+    saved: { prefix: 'sv', parent: null, ordered: false, fields: { kind: oneOf(['item', 'text'], 'item'), text: str, detail: text, price: int, hourly: bool, unit: str, minutes: int, untaxed: bool } },
     // The numbers one computer gives to invoices: "2027-A014" has its letter and the number that comes after `last`
     series: { prefix: 'sr', parent: null, ordered: false, fields: { letter: str, last: counter, name: str } },
+    // What a spec or a quote can begin with. lines: its blocks, [{ role, text, detail, quantity, unit, price, minutes, optional, untaxed }]
+    template: { prefix: 'tp', parent: null, ordered: false, fields: { kind: oneOf(['spec', 'quote'], 'quote'), name: str, billing: oneOf(['fixed', 'hourly'], 'fixed'), lines: json } },
     // serial: the number of an invoice or a credit note. number: which one of its document. layout: the one it is drawn with (paper-layout.js). copy: all that stands on it
     // (paper-copy.js). It belongs to nothing, so it stays when its document, project or client is deleted
     version: {
@@ -83,14 +88,16 @@ export const PAPER = Object.freeze({
     message: { one: 'email', many: 'emails', title: 'subject' },
     payment: { one: 'payment', many: 'payments', title: 'note' },
     repeat: { one: 'repeating invoice', many: 'repeating invoices', title: 'title' },
+    saved: { one: 'saved item or text', many: 'saved items and texts', title: 'text' },
     series: { one: 'series of numbers', many: 'series of numbers' },
+    template: { one: 'template', many: 'templates', title: 'name' },
     version: { one: 'version of a paper', many: 'versions of papers', title: 'title' },
   },
   fieldWords: {
     business: 'business name', website: 'website', taxNumber: 'tax number', taxName: 'name of the tax', taxRate: 'tax rate', quoteDays: 'days a quote is valid', quoteTerms: 'terms of a quote', paperSize: 'size of the paper',
     title: 'title', until: 'last day', answer: 'answer', answerDay: 'day of the answer', answered: 'version that was answered', from: 'where it came from', text: 'text', detail: 'details', quantity: 'quantity', unit: 'unit',
     minutes: 'length', optional: 'optional mark', number: 'number', layout: 'layout', copy: 'copy',
-    payDays: 'days to pay', howToPay: 'how to pay', due: 'last day to pay', corrects: 'invoice it corrects', bills: 'what it bills', times: 'time it bills', untaxed: 'mark for no tax', amount: 'amount', way: 'way it was paid', letter: 'letter', last: 'last number', serial: 'number', payee: 'who was paid', category: 'category', receipt: 'place of the receipt', expense: 'expense it bills', included: 'time a retainer includes', lines: 'what stands on it', first: 'first day', every: 'how often it comes', covers: 'which time it is for', through: 'last one dealt with', skipped: 'those left out', takes: 'line it takes back', replaces: 'invoice it replaces',
+    payDays: 'days to pay', howToPay: 'how to pay', due: 'last day to pay', corrects: 'invoice it corrects', bills: 'what it bills', times: 'time it bills', untaxed: 'mark for no tax', amount: 'amount', way: 'way it was paid', letter: 'letter', hourly: 'mark for a price per hour', last: 'last number', serial: 'number', payee: 'who was paid', category: 'category', receipt: 'place of the receipt', expense: 'expense it bills', included: 'time a retainer includes', lines: 'what stands on it', first: 'first day', every: 'how often it comes', covers: 'which time it is for', through: 'last one dealt with', skipped: 'those left out', takes: 'line it takes back', replaces: 'invoice it replaces',
     mailSpec: 'words of an email with a spec', mailQuote: 'words of an email with a quote', mailInvoice: 'words of an email with an invoice', mailCredit: 'words of an email with a credit note', mailReminder: 'words of a reminder',
     toName: 'who gets it', to: 'address', cc: 'copies', subject: 'subject', deviceName: 'device that sends it', attempt: 'number of tries', doneAt: 'when it was sent', service: 'mail service'
   },

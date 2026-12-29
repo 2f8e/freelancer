@@ -41,6 +41,7 @@ import { expenseLine, expenseTitle, mountExpenses, newExpense, openExpense } fro
 import { mountHome } from './home.js'
 import { mountFinance } from './finance.js'
 import { mountRepeats, newRepeat } from './repeat.js'
+import { mountSaved, openSaved, openTemplate } from './saved.js'
 import { mountYear } from './year.js'
 import { waitingCount } from './waiting.js'
 
@@ -78,6 +79,7 @@ export const SCREEN = {
       { id: 'quotes', label: 'Quotes', icon: 'text', words: 'offers estimates proposals prices export csv spreadsheet', mount: mountQuotes, count: quotesWaiting },
       { id: 'clients', label: 'Clients', icon: 'users', words: 'customers contacts people companies delete erase remove export csv spreadsheet', mount: mountClients },
       { id: 'emails', label: 'Emails', icon: 'mail', words: 'mail messages sent outbox sending smtp2go', mount: mountEmails, count: (ctx) => unsentMails(ctx).length },
+      { id: 'prices', label: 'Price list', icon: 'star', words: 'items services products rates catalog templates texts snippets terms saved reuse', mount: mountSaved },
     ] },
     { id: 'work', label: 'Work', icon: 'folder', words: 'jobs', views: [
       { id: 'projects', label: 'Projects', icon: 'folder', words: 'jobs open active current done finished lost archive export csv spreadsheet', mount: mountWork },
@@ -130,6 +132,8 @@ export const SCREEN = {
     task: { icon: 'check', fields: ['name'], line: (ctx, rec) => nameOf(ctx.store, ctx.store.get(rec.project)), path: (ctx, rec) => 'project/' + rec.project + '/work' },
     time: { icon: 'clock', mark: (ctx, rec) => projectMark(ctx, rec.project, entry(ctx, rec).projectName), fields: ['note', 'projectName', 'taskName'], title: (ctx, rec) => ctx.store.value(rec, 'note') || placeWords(entry(ctx, rec)), line: (ctx, rec) => [entry(ctx, rec).day && beenWords(entry(ctx, rec).day, todayOf(ctx)), hours(entry(ctx, rec).seconds) + ' h', placeWords(entry(ctx, rec))].filter(Boolean).join(' \u00b7 '), path: () => 'time/entries', open: (ctx, rec) => openTime(ctx, rec.id) },
     message: { icon: 'mail', fields: ['subject', 'toName', 'to', 'text'], line: (ctx, rec) => 'Email to ' + ctx.store.value(rec, 'to'), path: () => 'sales/emails', open: (ctx, rec) => openMail(ctx, rec.id) },
+    saved: { icon: 'star', fields: ['text', 'detail'], line: (ctx, rec) => (ctx.store.value(rec, 'kind') === 'text' ? 'Text in your price list' : 'Item in your price list'), path: () => 'sales/prices', open: (ctx, rec) => openSaved(ctx, rec.id) },
+    template: { icon: 'star', fields: ['name'], line: (ctx, rec) => 'Template of a ' + ctx.store.value(rec, 'kind'), path: () => 'sales/prices', open: (ctx, rec) => openTemplate(ctx, rec.id) },
     expense: { icon: 'wallet', fields: ['payee', 'text', 'category', 'receipt', 'projectName'], title: expenseTitle, line: expenseLine, path: () => 'finance/expenses', open: (ctx, rec) => openExpense(ctx, rec.id) },
   },
   services: SERVICES,

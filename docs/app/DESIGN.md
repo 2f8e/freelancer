@@ -268,6 +268,17 @@ One window says what will happen, and one press does it: the project opens, each
 - Hours that were not used do not move on to the next month. (Nobody asked for that yet.)
 - After the last invoice, what is above what was included still waits, once the time is over. A month that was left out includes nothing: its hours are billed like others.
 
+### What is used again
+
+Two things are kept for later, in one place under Sales, "Price list".
+
+- **An item or a text** (`saved`). An item has its name, details, a price for one or for an hour, a unit, how long it takes, and whether it has no tax. A text has a name and its words. They are kept from a paper with the star beside a block, or written on the page itself. Keeping one whose name is there already changes that one, and says so.
+- **A template** (`template`): all blocks of a spec or a quote, with prices, without the client, the dates and the answer. "Save as a template" stands in the menu of a paper; under the name of one that is there it takes its place. A new spec or quote can begin with one.
+- **What is put on a paper is a copy.** A price that changes in the list changes no paper. The paper does not know where a block is from.
+- **"From your list" stands beside "Item", "Text" and "Heading"** on every paper, also while the list is empty: then it says how something gets there. Several can be put in one after the other. A block nobody has written in gives way to them; a text goes below the heading of its own name when nothing stands there yet.
+- **A price is never taken for a rate here either.** For an hour in a quote with fixed prices: the price of its time, or none when nobody knows how long it takes. A price for one in a quote by the hour: the rate of the project, else what price and time come to, else none.
+- A quote made from a spec takes the price of an item whose name is in the list. It is a draft, and somebody looks at it.
+
 ### A wrong invoice
 
 **"Correct…"** makes the credit note final, for all of it, and begins a new draft with the same lines, as one window. What was paid already counts for the new one. The credit note comes first, so no hour is on two invoices at any moment. A part can be credited too: a draft of a credit note with the lines, to be cut down. A credit note is never more than what it corrects.
@@ -360,6 +371,8 @@ Built in 2026.12.7. Four things are handed to others, and each has its button wh
 | `version` | `vs` | – | document, kind, number, when, title, customer, project, layout, the complete copy. (Built) **With invoices:** the number people read, `2027-A014` |
 | `series` | `sr` | – | The numbers one computer gives: its letter, the last number (only grows), the name of the computer. Lasting |
 | `repeat` | `rp` | – | An invoice that comes again: customer, contact, project, title, tax rate, its lines as plain data, first day, unit and how many of them, which time it is for, until, the day of the last one dealt with, those left out. For a retainer also the minutes included and the rate above them. (Built) A `line` made of it says how many minutes were included (`included`), and so does its version |
+| `saved` | `sv` | – | What is used again: kind (item, text), name, details or words, price, whether that is for an hour, unit, minutes, without tax |
+| `template` | `tp` | – | kind (spec, quote), name, billing, its blocks as plain data |
 | `payment` | `y` | – | document, day, amount (below zero: paid back), way, note. Lasting. The id at the payment service comes with that service |
 | `message` | `ms` | – | kind (paper, reminder), version, document, customer, project, to and the name, copy, subject, text, state, device and its name, when, which try it is and which one was begun, when it was sent, service, its answer. Lasting. (Built) Erasing a client empties it |
 | `expense` | `ex` | – | project and its name as it was, day, payee, amount, text, kind of cost, how it was paid, where the receipt is, billable. (Built) On which invoice it is stands on the line, not here, as with time |

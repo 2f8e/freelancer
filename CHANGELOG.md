@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.24
+
+Not released yet.
+
+- **A price list:** under Sales. What you sell again and again, with its price, and texts you write on every paper. "From your list" puts them on a spec, a quote or an invoice, and the star beside a block keeps one from a paper. Papers that have it already stay as they are.
+- **Templates of your own:** "Save as a template" stands in the menu of a spec and of a quote, and the next one can begin with it.
+- **A quote made from a spec** has the prices of your list already, where the names are the same.
+
 ## 2026.12.23
 
 Not released yet.

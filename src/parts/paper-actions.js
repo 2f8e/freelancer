@@ -5,6 +5,7 @@ import { clientOf, contactFor, copyOf, itemOf, numbered, titleOfPaper } from './
 import { LAYOUT } from './paper-layout.js'
 import { linesOf, missingIn, papersIn, standOf, versionsOf } from './paper-read.js'
 import { paperMoney } from './paper-words.js'
+import { linesOfTemplate, pricedOf, priceOn, sameName, savedNamed } from './saved-read.js'
 
 const refuse = (message, info) => new PlanfileError('E_VALIDATION', message, info)
 const live = (store, id, type) => {
@@ -23,7 +24,7 @@ const LINE = ['role', 'text', 'detail', 'quantity', 'unit', 'price', 'minutes', 
 const fieldsOf = (store, line, names) => Object.fromEntries(names.map((name) => [name, store.value(line, name)]))
 
 /** The rate an hour of a project costs: its own, else the usual one of its client, else null. */
-function rateFor(store, project) {
+export function rateFor(store, project) {
   const own = project ? store.value(project, 'rate') : null
   const client = project && store.value(project, 'customer') ? store.get(store.value(project, 'customer')) : null
   return own !== null ? own : client ? store.value(client, 'rate') : null
@@ -37,20 +38,30 @@ function place(t, store, { project, client }) {
   return { project: t.create('project', { name: project.create, customer, state: 'lead' }), title: project.create }
 }
 
-/** A new spec, from the template. → its id */
-export function addSpec(store, where) {
+/** The blocks of the template `id`, of that kind of paper. */
+function blocksOf(store, id, kind) {
+  const rec = live(store, id, 'template')
+  if (store.value(rec, 'kind') !== kind) throw refuse('it is a template of another kind of paper')
+  return linesOfTemplate(store, rec)
+}
+
+/** A new spec, from the usual page or from the template `template` (saved-actions.js). → its id */
+export function addSpec(store, { template = null, ...where }) {
+  const blocks = template ? blocksOf(store, template, 'spec') : TEMPLATE.map(([role, text]) => ({ role, text }))
   return store.tx('New spec', (t) => {
     const id = t.create('document', { kind: 'spec', ...place(t, store, where) })
-    for (const [role, text] of TEMPLATE) t.create('line', { document: id, role, text })
+    for (const one of blocks) t.create('line', { ...one, document: id })
     return id
   })
 }
 
 /**
  * A new quote. `from`: a spec or a quote of the project, whose items come along, each knowing where it is from. From a
- * spec the items become lines to put a price on; from a quote everything comes. → its id
+ * spec the items become lines to put a price on, and one whose name is in the price list has its price; from a quote
+ * everything comes. `template`: it begins with that one instead, and is billed as that says. → its id
  */
-export function addQuote(store, { from = null, billing = null, ...where }) {
+export function addQuote(store, { from = null, billing = null, template = null, ...where }) {
+  if (template) return quoteOf(store, template, where)
   const source = from ? live(store, from, 'document') : null
   const isQuote = !!source && store.value(source, 'kind') === 'quote'
   const at = source ? { project: { id: store.value(source, 'project') } } : where
@@ -63,14 +74,32 @@ export function addQuote(store, { from = null, billing = null, ...where }) {
     const lines = source ? linesOf(store, source.id).filter((line) => isQuote || (store.value(line, 'role') === 'item' && store.value(line, 'text'))) : []
     for (const line of lines) {
       const fields = fieldsOf(store, line, LINE)
-      if (fields.role === 'item' && fields.price === null) fields.price = rate
+      if (fields.role === 'item' && fields.price === null) {
+        const listed = savedNamed(store, 'item', fields.text)
+        const theirs = listed ? pricedOf(store, listed) : null
+        fields.price = theirs ? priceOn({ ...theirs, minutes: fields.minutes ?? theirs.minutes }, way === 'hourly', rate) : rate
+        if (listed && store.value(listed, 'untaxed') === true) fields.untaxed = true
+      }
       t.create('line', { ...fields, document: id, from: line.id })
     }
     if (!lines.some((line) => store.value(line, 'role') === 'item')) t.create('line', { document: id, role: 'item', price: rate })
-    if (!isQuote && ws(store, 'quoteTerms')) {
-      t.create('line', { document: id, role: 'heading', text: 'Terms' })
-      t.create('line', { document: id, role: 'text', text: ws(store, 'quoteTerms') })
-    }
+    if (!isQuote) usualTerms(t, store, id)
+    return id
+  })
+}
+/** The terms from Settings, at the end of a new quote. */
+function usualTerms(t, store, id) {
+  if (!ws(store, 'quoteTerms')) return
+  t.create('line', { document: id, role: 'heading', text: 'Terms' })
+  t.create('line', { document: id, role: 'text', text: ws(store, 'quoteTerms') })
+}
+function quoteOf(store, template, where) {
+  const blocks = blocksOf(store, template, 'quote')
+  return store.tx('New quote', (t) => {
+    const id = t.create('document', { kind: 'quote', ...place(t, store, where), billing: store.value(live(store, template, 'template'), 'billing'), taxRate: ws(store, 'taxRate') })
+    for (const one of blocks) t.create('line', { ...one, document: id })
+    if (!blocks.some((one) => one.role === 'item')) t.create('line', { document: id, role: 'item' })
+    if (!blocks.some((one) => one.role === 'heading' && sameName(one.text, 'Terms'))) usualTerms(t, store, id)
     return id
   })
 }

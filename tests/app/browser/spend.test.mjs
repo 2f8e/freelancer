@@ -165,7 +165,7 @@ const stories = {
     }
     t.eq(await tabs('finance'), [['Overview', 'Invoices1', 'Repeating', 'Expenses', 'Year'], true], 'the views fit, also when one of them counts')
     await tap('page-sales')
-    t.eq(await tabs('sales'), [['Leads', 'Quotes1', 'Clients', 'Emails'], true], 'and so do four of them')
+    t.eq(await tabs('sales'), [['Leads', 'Quotes1', 'Clients', 'Emails', 'Price list'], true], 'and so do those of Sales')
     await tap('page-finance')
     await tap('viewtab-finance-year')
     await tap('year-back')

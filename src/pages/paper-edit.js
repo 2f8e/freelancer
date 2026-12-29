@@ -14,6 +14,7 @@ import { billIt, openLineTime } from './bill-make.js'
 import { daySmart } from './common.js'
 import { openExpense } from './spend.js'
 import { mountPeople } from './people.js'
+import { fromList, keepIt } from './saved.js'
 import { rateSmart } from './paper-make.js'
 import { budgetSmart, count, currencyOf, moneySmart, todayOf } from './time-common.js'
 
@@ -43,7 +44,8 @@ function blockRow(ctx, line, hourly, placed) {
     removeLine(store, line.id)
     ctx.sayUndo((role === 'item' ? 'Item' : role === 'heading' ? 'Heading' : 'Text') + ' deleted', 'paper')
   }))
-  const tools = h('div', { class: 'fl-line-tools' }, h('span', { class: 'fl-line-kind', 'aria-hidden': 'true' }, role === 'item' ? 'Item' : role === 'heading' ? 'Heading' : 'Text'), up, down, gone)
+  const keep = role !== 'heading' && tool('Keep it for other papers', 'star', 'line-keep', () => keepIt(ctx, line.id))
+  const tools = h('div', { class: 'fl-line-tools' }, h('span', { class: 'fl-line-kind', 'aria-hidden': 'true' }, role === 'item' ? 'Item' : role === 'heading' ? 'Heading' : 'Text'), keep, up, down, gone)
   const doc = () => store.get(line.document)
   const kind = store.value(doc(), 'kind')
   const bill = numbered(kind)
@@ -57,6 +59,7 @@ function blockRow(ctx, line, hourly, placed) {
     const at = placed.get(rec.id)
       if (role === 'text') text.input.placeholder = HINTS[at.above] || 'Text. A line that begins with \u201c- \u201d is a point of a list, **two stars** make it bold.'
       text.paint()
+      if (keep) keep.disabled = !store.value(rec, 'text')
       up.disabled = at.first
       down.disabled = at.last
       tools.hidden = ctx.frozen()
@@ -110,6 +113,7 @@ function blockRow(ctx, line, hourly, placed) {
   return { el, paint(rec) {
     const at = placed.get(rec.id)
     for (const one of [name, detail, ...numbers]) one.paint()
+    keep.disabled = !store.value(rec, 'text')
     if (optional) optional.paint()
     if (untaxed) {
       untaxed.paint()
@@ -167,7 +171,7 @@ export function mountPaperEdit(ctx, docId) {
       if (el) el.focus()
     })
   }
-  const adds = h('div', { class: 'fl-adds' }, button('Item', { class: 'pf-btn', test: 'add-item', icon: 'plus', onclick: () => add('item') }), bill && button('Hours', { class: 'pf-btn', test: 'add-hours', icon: 'plus', onclick: () => add('hours') }), button('Text', { class: 'pf-btn', test: 'add-text', icon: 'plus', onclick: () => add('text') }), button('Heading', { class: 'pf-btn', test: 'add-heading', icon: 'plus', onclick: () => add('heading') }))
+  const adds = h('div', { class: 'fl-adds' }, button('Item', { class: 'pf-btn', test: 'add-item', icon: 'plus', onclick: () => add('item') }), bill && button('Hours', { class: 'pf-btn', test: 'add-hours', icon: 'plus', onclick: () => add('hours') }), button('Text', { class: 'pf-btn', test: 'add-text', icon: 'plus', onclick: () => add('text') }), button('Heading', { class: 'pf-btn', test: 'add-heading', icon: 'plus', onclick: () => add('heading') }), button('From your list', { class: 'pf-btn', test: 'add-saved', icon: 'star', onclick: () => fromList(ctx, docId) }))
   const restWords = h('span')
   const rest = button('', { class: 'pf-btn', test: 'add-unbilled', icon: 'clock', onclick: () => billIt(ctx, { into: docId }) })
   rest.append(restWords)

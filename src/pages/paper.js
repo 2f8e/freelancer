@@ -18,6 +18,7 @@ import { mountPaperEdit } from './paper-edit.js'
 import { paperState, worthWords } from './paper-list.js'
 import { acceptIt, declineIt, openBusiness, quoteFor } from './paper-make.js'
 import { repeatIt } from './repeat.js'
+import { templateIt } from './saved.js'
 import { drawSheets, largerButton, printer, savePdf } from './paper-out.js'
 import { count, todayOf } from './time-common.js'
 
@@ -168,6 +169,7 @@ export function mountPaper(ctx, at) {
         out && out.standing.length === 1 && { label: 'Credit a part\u2026', icon: 'minus', test: 'paper-menu-credit', run: () => creditPart(ctx, at.id) },
         now.last && { label: 'Send it by email\u2026', icon: 'comment', test: 'paper-menu-send', run: () => sendVersion(ctx, now.last.id) },
         project(rec) && { label: 'Copy into a new quote', icon: 'plus', test: 'paper-copy', run: () => quoteFor(ctx, project(rec).id, at.id) },
+        !bill && { label: 'Save as a template\u2026', icon: 'star', test: 'paper-template', run: () => templateIt(ctx, at.id) },
         ['accepted', 'declined'].includes(now.now) && { label: 'Take the answer back', icon: 'undo', test: 'paper-unanswer', run: () => ctx.act('Take the answer back', () => {
           takeAnswerBack(store, at.id)
           ctx.sayUndo('There is no answer any more', 'paper')

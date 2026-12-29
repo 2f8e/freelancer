@@ -4,6 +4,7 @@ import { acceptPlan, acceptQuote, addQuote, addSpec, declinePaper } from '../par
 import { businessName, QUOTE_DAYS } from '../parts/paper-copy.js'
 import { papersIn } from '../parts/paper-read.js'
 import { rateWords, readRate } from '../parts/paper-words.js'
+import { templatesOf } from '../parts/saved-read.js'
 import { aboutOf, nameOf, projectsIn } from '../parts/crm-read.js'
 import { amount } from '../parts/time-words.js'
 import { h } from '../shell/dom.js'
@@ -41,11 +42,18 @@ function askWhere(ctx, about, { test, title, submit, more = [], run }) {
     run: (values) => 'document/' + run(values),
   })
 }
-export const newSpec = (ctx, about) => askWhere(ctx, about, { test: 'new-spec', title: 'New spec', submit: 'Write the spec', run: (values) => addSpec(ctx.store, values) })
-export const newQuote = (ctx, about) => askWhere(ctx, about, {
+/** What it begins with, asked only of somebody who has a template. `chosen`: the one picked already. */
+function templateField(ctx, kind, chosen) {
+  const all = templatesOf(ctx.store, kind).map((rec) => ({ id: rec.id, label: ctx.store.value(rec, 'name') || 'No name' }))
+  return all.length ? [{ id: 'template', label: 'Begin with', kind: 'pick', placeholder: kind === 'spec' ? 'The usual headings' : 'The items of the spec, or nothing', none: kind === 'spec' ? 'The usual headings' : 'No template', value: all.find((one) => one.id === chosen) || null, options: () => all }] : []
+}
+const templateIn = (values) => (values.template ? values.template.id : null)
+/** `template`: the id of the one it begins with, when that was chosen before (the price list). */
+export const newSpec = (ctx, about, template = null) => askWhere(ctx, about, { test: 'new-spec', title: 'New spec', submit: 'Write the spec', more: templateField(ctx, 'spec', template), run: (values) => addSpec(ctx.store, { project: values.project, client: values.client, template: templateIn(values) }) })
+export const newQuote = (ctx, about, template = null) => askWhere(ctx, about, {
   test: 'new-quote', title: 'New quote', submit: 'Make the quote',
-  more: [{ id: 'billing', label: 'Price', kind: 'choice', value: 'fixed', options: [{ id: 'fixed', label: 'Fixed' }, { id: 'hourly', label: 'By the hour' }] }],
-  run: (values) => addQuote(ctx.store, { ...values, from: newestSpec(ctx, values.project) }),
+  more: [...templateField(ctx, 'quote', template), { id: 'billing', label: 'Price', kind: 'choice', value: 'fixed', options: [{ id: 'fixed', label: 'Fixed' }, { id: 'hourly', label: 'By the hour' }], when: (now) => !now.template }],
+  run: (values) => addQuote(ctx.store, { ...values, template: templateIn(values), from: newestSpec(ctx, values.project) }),
 })
 /** The spec a quote of a project begins with, or null. */
 function newestSpec(ctx, project) {

@@ -259,3 +259,5 @@
 .fl-repeat-line { display: grid; grid-template-columns: minmax(0, 1fr) 124px auto; gap: 8px; align-items: end; }
 .fl-repeat-line > .pf-icon-btn { margin-bottom: 2px; }
 @media (max-width: 480px) { .fl-repeat-line { grid-template-columns: minmax(0, 1fr) 104px auto; } }
+/* What is in a template */
+.fl-inside { max-height: 320px; margin: 0; padding: 12px; overflow: auto; border-radius: 12px; background: var(--pf-slot); font: 400 14px/22px var(--pf-font); overflow-wrap: anywhere; white-space: pre-line; }
