@@ -1,10 +1,16 @@
 # Changelog
 
+## 2026.12.11
+
+Not released yet.
+
+- The clock to choose from marks the length that stands in the field, and writes times as the rest of the app does.
+
 ## 2026.12.10
 
 Not released yet.
 
-- **A calendar and a clock in every field for a day, a time or a length:** follow-ups, the dates of quotes and invoices, payments, expenses and time. Press the sign in the field, or the arrow down. Typing goes on working as before.
+- **A calendar and a clock in every field for a day or a time:** follow-ups, the dates of quotes and invoices, payments, expenses, and time spent. How long something may take is still typed. Press the sign in the field, or the arrow down. Typing goes on working as before.
 
 ## 2026.12.9
 

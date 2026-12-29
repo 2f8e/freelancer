@@ -2,14 +2,14 @@
  "takes": {
   "board": {
    "from": "skeleton",
-   "version": "2026.12.27",
+   "version": "2026.12.28",
    "files": {
     "src/parts/board.js": "ad44bf12af67d82b729faba63530933aaf751cc364bfd8c3b63cc6cf6171c5a5"
    }
   },
   "time": {
    "from": "time",
-   "version": "2026.12.5",
+   "version": "2026.12.6",
    "files": {
     "src/commands/time.js": "d195dd6d277249c921db04bc05071e3d8ed3ce53c09141c51282207aa1c50b05",
     "src/css/parts/time.css": "2d7465598f381c5518dcbcc1cd98ceaa33978a154a5d00ae4504df95f34322ae",
@@ -31,7 +31,7 @@
     "src/parts/time-report.js": "53b51099d34c57fb53d8b33d377fd9010b910720db1abf5b156573bb26e0c0be",
     "src/parts/time-words.js": "7863b45200a5ceb227b997ce9c4666406bebf50c93ff15ac6b1c8fa7dc9fff60",
     "src/parts/time.js": "13d4cb9738750dc6ef33f7058602f3dfe7165768cc859c8375e6785d4144b611",
-    "tests/app/browser/time.test.mjs": "fb04e622404ecf2ad932f9f5997726137334742424b676a7aaded764216ed015",
+    "tests/app/browser/time.test.mjs": "76ee1f97605479b8a5f3c9d20ba1d2c1b25b27b58dc870f973bc394d3d875516",
     "tests/app/lib.mjs": "1c88ef69b0e31d04ecfdceab77970e3359bac2efd00120319765e7db437262c2",
     "tests/app/unit/actions.test.mjs": "063832ada6180d70723b8e901f2f7601f2bb5e4a3d47bd21a30ee5b342048b54",
     "tests/app/unit/commands.test.mjs": "00edf431ffad0d6b71efff615b57901b7154e1120cc35c2eff7f2f0e40013926",
