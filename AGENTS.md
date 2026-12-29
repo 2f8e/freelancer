@@ -14,4 +14,17 @@ It is one HTML file that saves into itself, built on the skeleton. Read `docs/PA
 - **Some files are Time's and the skeleton's, unchanged** (`parts.json`, `docs/app/SHARED.md`), among them every `src/pages/time-*.js`. Never edit them here. Change the original with its test, take it over with `node tools/skeleton.mjs take time --from ../time`, and run `node tests/app/siblings.mjs`.
 - **The board is Planfile's:** `src/pages/board/`, `src/css/parts/board-*.css` and `tests/app/unit/board-*.test.mjs` (but not `board-home.test.mjs`) are written by `tests/app/board-port.mjs`. Never edit them. What has to differ is an entry in that script (`docs/app/SHARED.md`, "The board").
 - **The version is year.month.number**, as Planfile's: the first in a month is 1. (Decided 2026-12-28.) Every build that goes into somebody's file gets the next one, in `package.json`, `src/core/version.js` and `CHANGELOG.md`.
+- **A push never publishes, and only the maintainer says when a version does:** see "A release" below.
 - **Links between the parts are never required.** Time mentions a card or a project and keeps its name. It has to make sense when that is gone.
+
+## A release
+
+People's copies offer a release as soon as it is there, and it cannot be called back from the files it went into. So it is made only when the maintainer has said yes to that version.
+
+1. The section `## <version>` in `CHANGELOG.md` becomes the text of the release. Write it for the people who use Freelancer, and what they have to know first comes first. The versions between two releases were never published: say here what matters of them.
+2. The number stands in `package.json` and `src/core/version.js`, and is higher than that of every release before.
+3. All checks pass on exactly that commit, `node tests/app/siblings.mjs` among them, and it is on `main`.
+4. `gh workflow run release.yml -f version=<version>`. It refuses a number that is not the one on `main`, or that is released already, runs every test, and then makes the tag and the release (`.github/workflows/release.yml`). Without a version it tests and builds, and publishes nothing.
+5. Compare the SHA-256 of the released `freelancer.html` with `dist/freelancer.html` built here from that commit. They are equal.
+
+The command-line tool is not part of a release: its programs (`tools/native`) are the skeleton's and call themselves "planfile". It runs from the sources, with Node.

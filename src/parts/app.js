@@ -7,7 +7,7 @@ export const APP = Object.freeze({
   family: 'planfile',
   app: 'freelancer', // an update only ever puts Freelancer in place of Freelancer
   file: 'freelancer', // the name of a new file, and of the file in a release, without .html
-  repo: null, // no releases yet, so the app never asks for one
+  repo: '2f8e/freelancer', // where its releases are (AGENTS.md, "A release")
   place: 'page', // "does not show on a page"
   holder: 'list, board or project', // "has lost the list, board or project it belongs to"
   // Said after "Download a copy", which holds everything.

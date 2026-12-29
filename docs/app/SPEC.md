@@ -44,7 +44,7 @@ Begun on 2026-12-28. A freelancer's whole business in one file: clients and lead
 | What | Blocks | Where it is put right |
 | --- | --- | --- |
 | **The skeleton does not keep the moves of cards.** Planfile does (`6ad01e4`), and the skeleton's `docs/UPSTREAM.md` says it has to come before an app shows cards in lists. Until then a card moved here leaves a gap in Planfile's timeline | Milestone 8 | The skeleton |
-| **Planfile does not refuse another app of its family.** Its `update-app` would put Freelancer into a board's file, or the other way round, without a question | A release | Planfile |
+| **Planfile does not refuse another app of its family.** Its `update-app` would put Freelancer into a board's file, or the other way round, without a question. Freelancer refuses it (`E_OTHER_APP`). The records stay byte for byte the same, and Planfile's tool puts the right app back, with `--force` when that one is older (tried both ways with 2026.12.9 on 2026-12-29) | A release, unless the maintainer accepts it | Planfile |
 | **Two letters of the suite's list are taken**, `e` and `x`. An id may begin with more than one letter (tested), so nothing is short. The list in DESIGN.md, section 9, replaces the suite's | Nothing any more | The suite's list, before the types are declared |
 
 ### One home for the parts

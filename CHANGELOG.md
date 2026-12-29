@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026.12.21
+
+The first version to download. Freelancer keeps the work of a freelancer in one HTML file that saves into itself. It works offline and needs no server and no account.
+
+- **From the first call to the money:** a lead becomes a quote, an accepted quote becomes a project with its tasks and its budget, and its hours or its price become an invoice. Home says what waits for you.
+- **Papers** go out by email, as PDF or on paper, and what somebody was given stays as it was.
+- **Time** is tracked with a timer that is in sight on every page, and stands in a table by week and in a report.
+- **Boards** show the work of a project as cards. Boards from Planfile and hours from Time can be brought in.
+- **Expenses, payments and the year,** with spreadsheets for your books.
+- **New versions come to you:** Freelancer looks for one twice a day and offers it. Nothing is changed until you say so, and your work stays as it is. Settings, "About and updates", has it as well, and switches it off.
+
+To begin, download `freelancer.html` below and open it in Chrome or Edge, which can save into the file. In other browsers you save by downloading a copy.
+
 ## 2026.12.20
 
 Not released yet.
