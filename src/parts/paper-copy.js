@@ -71,7 +71,7 @@ function billsOf(store, line) {
   const times = bills === 'time' ? timesOf(store.value(line, 'times')) : []
   const cameFrom = store.value(line, 'takes') || store.value(line, 'from')
   const expense = bills === 'expense' ? store.value(line, 'expense') : null
-  return { project: store.value(line, 'project'), bills, ...(times.length ? { times: Object.fromEntries(times) } : {}), ...(expense ? { expense } : {}), ...(cameFrom ? { from: cameFrom } : {}) }
+  return { project: store.value(line, 'project'), bills, ...(times.length ? { times: Object.fromEntries(times), ...(store.value(line, 'included') !== null ? { included: store.value(line, 'included') } : {}) } : {}), ...(expense ? { expense } : {}), ...(cameFrom ? { from: cameFrom } : {}) }
 }
 
 /** The blocks of a paper without those that say nothing: an empty text, and a heading with nothing below it. */

@@ -217,7 +217,8 @@ export function mountProjectBills(ctx, projectId) {
   const what = h('p', { class: 'fl-dim', test: 'project-unbilled' })
   const elsewhere = button('Already billed elsewhere\u2026', { class: 'pf-btn pf-quiet', test: 'project-settle', onclick: () => billedElsewhere(ctx, [projectId], nameOf(store, project())) })
   const make = button('Make an invoice', { class: 'pf-btn pf-primary', test: 'project-bill', icon: 'plus', onclick: () => billIt(ctx, { project: projectId }) })
-  const adds = h('div', { class: 'fl-adds' }, make, elsewhere)
+  const again = button('Bill it regularly\u2026', { class: 'pf-btn pf-quiet', test: 'project-repeat', icon: 'repeat', onclick: () => ctx.hooks.newRepeat({ type: 'project', id: projectId }) })
+  const adds = h('div', { class: 'fl-adds' }, make, again, elsewhere)
   const list = createList(ctx, {
     test: 'project-invoices',
     read() {
@@ -269,17 +270,18 @@ export function mountClientBills(ctx, clientId) {
   const sums = figures('client-money')
   const what = h('p', { class: 'fl-dim', test: 'client-unbilled' })
   const make = button('Make an invoice', { class: 'pf-btn pf-primary', test: 'client-bill', icon: 'plus', onclick: () => billIt(ctx, { client: clientId }) })
+  const again = button('Bill them regularly\u2026', { class: 'pf-btn pf-quiet', test: 'client-repeat', icon: 'repeat', onclick: () => ctx.hooks.newRepeat({ type: 'customer', id: clientId }) })
   const list = createList(ctx, {
     test: 'client-invoices',
     read: () => ({ groups: [{ id: 'all', rows: [...bookOf(store).drafts.filter((doc) => store.value(doc, 'customer') === clientId).map((doc) => billDraftRow(ctx, doc, { whose: false })), ...invoicesFor(store, clientId).map((one) => billRow(ctx, one, { whose: false }))] }] }),
     empty: () => ({ title: 'No invoice yet', text: 'One invoice can cover several of their projects.' }),
   })
-  return { el: h('div', { class: 'pf-stack' }, h('div', { class: 'pf-card pf-stack' }, sums.el, what, h('div', { class: 'fl-adds' }, make)), list.el), paint() {
+  return { el: h('div', { class: 'pf-stack' }, h('div', { class: 'pf-card pf-stack' }, sums.el, what, h('div', { class: 'fl-adds' }, make, again)), list.el), paint() {
     const works = theirs()
     const open = owed(store, todayOf(ctx), clientId)
     sums.paint([['Owes you', owedWords(ctx, open), open.open > 0], ['Not billed yet', cashOf(ctx)(works.reduce((sum, one) => sum + one.sum, 0)), works.length > 0]])
     what.textContent = works.length ? capital(workWords(ctx, works)) + ', before tax.' : 'Nothing is left to bill.'
-    make.hidden = ctx.frozen()
+    make.hidden = again.hidden = ctx.frozen()
     list.paint()
   } }
 }

@@ -7,6 +7,7 @@ import { byHour, copyOf, itemOf, timesOf } from './paper-copy.js'
 import { mailedReminder } from './mail-read.js'
 import { linesOf, whole } from './paper-read.js'
 import { timesHours } from './paper-words.js'
+import { includedUntil } from './repeat-plan.js'
 import { dayOfEntry, isRunning, secondsOf } from './time-count.js'
 import { daysBetween } from './time-days.js'
 
@@ -163,7 +164,8 @@ export function byRate(entries) {
   for (const one of entries) push(rates, one.rate, one)
   return Array.from(rates, ([rate, mine]) => ({ rate, entries: mine, ...hoursAt(mine, rate) })).sort((a, b) => b.minutes - a.minutes)
 }
-const settledBefore = (store, project, entry, day) => {
+/** Whether an entry or expense of a project was billed elsewhere, as somebody said (settleElsewhere). */
+export const settledBefore = (store, project, entry, day) => {
   const [till, at] = [store.value(project, 'settled'), store.value(project, 'settledAt')]
   return has(till) && has(at) && day <= till && stampTime(entry.c) <= Date.parse(at)
 }
@@ -192,14 +194,16 @@ export function unbilled(store) {
     }
     return works.get(id)
   }
-  for (const entry of store.list('time')) {
+  const times = store.list('time')
+  const covered = includedUntil(store, times.reduce((last, entry) => ((dayOfEntry(entry) || '') > last ? dayOfEntry(entry) : last), ''))
+  for (const entry of times) {
     const id = v(entry, 'project')
     if (!id || v(entry, 'billable') !== true || isRunning(entry) || book.claims.has(entry.id)) continue
     const seconds = secondsOf(entry, 0)
     if (seconds === 0) continue
     const project = store.get(id)
     const day = dayOfEntry(entry) || ''
-    if (project && settledBefore(store, project, entry, day)) continue
+    if (project && (settledBefore(store, project, entry, day) || covered(id, day))) continue
     const fixed = !!project && v(project, 'billing') === 'fixed'
     const own = v(entry, 'rate')
     if (own === null && (fixed || !project)) continue // the price covers it, or nobody knows any more what it was worth
@@ -379,7 +383,7 @@ export function timeOn(store, line) {
       seconds += now
     }
   }
-  out.minutes = Math.round(seconds / 60)
+  out.minutes = Math.max(0, Math.round(seconds / 60) - (line.included || 0))
   return out
 }
 

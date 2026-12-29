@@ -255,3 +255,7 @@
   .fl-print .pf-paper { box-shadow: none; outline: 0; break-after: page; }
   .fl-print .pf-paper:last-child { break-after: auto; }
 }
+/* One line of an invoice that comes again: what for, how much, and away with it */
+.fl-repeat-line { display: grid; grid-template-columns: minmax(0, 1fr) 124px auto; gap: 8px; align-items: end; }
+.fl-repeat-line > .pf-icon-btn { margin-bottom: 2px; }
+@media (max-width: 480px) { .fl-repeat-line { grid-template-columns: minmax(0, 1fr) 104px auto; } }

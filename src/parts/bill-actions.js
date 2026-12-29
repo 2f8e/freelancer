@@ -3,6 +3,7 @@
 import { PlanfileError } from '../core/errors.js'
 import { billCopy, bookOf, byRate, expenseOn, invoiceOf, seriesFor, serialAfter, timeOn, workOn } from './bill-read.js'
 import { nameOf } from './crm-read.js'
+import { hoursDetail } from './bill-words.js'
 import { clientOf, contactFor, numbered, timesOf, titleOfPaper } from './paper-copy.js'
 import { LAYOUT } from './paper-layout.js'
 import { linesOf, missingIn, papersIn } from './paper-read.js'
@@ -126,7 +127,12 @@ export function setTimes(store, lineId, ids) {
   for (const id of mine) if (ids.includes(id) && !out.has(id)) times[id] = secondsOf(store.get(id), 0)
   store.tx('Change the time on the invoice', (t) => {
     if (Object.keys(times).length === 0) t.remove(lineId)
-    else t.update(lineId, { times, minutes: Math.round(Object.values(times).reduce((sum, one) => sum + one, 0) / 60) })
+    else {
+      const all = (some) => Math.round(Object.values(some).reduce((sum, one) => sum + one, 0) / 60)
+      const free = store.value(line, 'included') // of a retainer: only what is above it is billed, and the words say so
+      const said = free !== null && store.value(line, 'detail') === hoursDetail(all(Object.fromEntries(timesOf(store.value(line, 'times')))), free)
+      t.update(lineId, { times, minutes: Math.max(0, all(times) - (free || 0)), ...(said ? { detail: hoursDetail(all(times), free) } : {}) })
+    }
   })
 }
 /** Take over how the time is now. */
@@ -246,7 +252,7 @@ export function againInvoice(store, docId) {
   const doc = one.doc
   const copy = store.value(one.last, 'copy')
   // The draft itself, when it is still there: it has the texts and headings between the items as well
-  const LINE = ['role', 'text', 'detail', 'quantity', 'unit', 'price', 'minutes', 'untaxed', 'project', 'bills', 'times', 'expense']
+  const LINE = ['role', 'text', 'detail', 'quantity', 'unit', 'price', 'minutes', 'untaxed', 'project', 'bills', 'times', 'included', 'expense']
   const kept = (line) => ({ ...line, project: here(store, line.project, 'project'), expense: here(store, line.expense, 'expense') })
   const lines = doc ? linesOf(store, doc.id).map((line) => ({ ...Object.fromEntries(LINE.map((field) => [field, store.value(line, field)])), from: line.id })).map(kept) : copy.items.map((item) => ({ role: 'item', ...Object.fromEntries(LINE.slice(1).map((field) => [field, item[field] === undefined ? null : item[field]])), untaxed: item.untaxed === true, bills: item.bills || 'else' })).map(kept)
   const client = one.client && store.get(one.client) ? { id: one.client } : null

@@ -17,6 +17,7 @@ import { loseIt, newFollowUp } from './make.js'
 import { mountPaperEdit } from './paper-edit.js'
 import { paperState, worthWords } from './paper-list.js'
 import { acceptIt, declineIt, openBusiness, quoteFor } from './paper-make.js'
+import { repeatIt } from './repeat.js'
 import { drawSheets, largerButton, printer, savePdf } from './paper-out.js'
 import { count, todayOf } from './time-common.js'
 
@@ -160,6 +161,7 @@ export function mountPaper(ctx, at) {
       return [
         { label: 'Save as PDF', icon: 'download', test: 'paper-menu-pdf', run: save },
         { label: 'Print', icon: 'print', test: 'paper-menu-print', run: () => paper.print() },
+        kindOf(rec) === 'invoice' && { label: 'Repeat this invoice\u2026', icon: 'repeat', test: 'paper-repeat', run: () => repeatIt(ctx, at.id) },
         out && { label: out.open < 0 ? 'Enter money paid back' : 'Enter a payment', icon: 'check', test: 'paper-menu-pay', run: () => enterPayment(ctx, at.id) },
         out && out.open > 0 && { label: 'Remind them\u2026', icon: 'comment', test: 'paper-menu-remind', run: () => remindOf(ctx, at.id) },
         out && out.standing.length > 0 && out.notes.length === 0 && { label: 'Correct\u2026', icon: 'pen', test: 'paper-menu-correct', run: () => correctIt(ctx, at.id) },

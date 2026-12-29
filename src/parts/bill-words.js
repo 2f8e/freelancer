@@ -1,4 +1,5 @@
-// How a share of a price is typed. Pure.
+// How a share of a price is typed, and what an invoice says of the hours of a retainer. Pure.
+import { paperHours } from './paper-words.js'
 import { readAmount } from './time-words.js'
 
 /** A share of a price: "50%", "half", "1/3", or an amount → { value: cents } or { problem }. Never more than is left of it. */
@@ -11,3 +12,6 @@ export function readShare(text, whole, left) {
   if (got.value <= 0) return { problem: 'That is nothing.' }
   return got.value > left ? { problem: 'Only ' + (left / 100).toFixed(2) + ' of it is left to bill.' } : { value: got.value }
 }
+
+/** The hours of a retainer on its invoice, in minutes: "18 h, all included", "23:30 h, of which 20 h are included". */
+export const hoursDetail = (minutes, included) => paperHours(minutes) + (minutes <= included ? ', all included' : included > 0 ? ', of which ' + paperHours(included) + ' are included' : '')

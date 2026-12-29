@@ -102,7 +102,7 @@ function blockRow(ctx, line, hourly, placed) {
     }) }] })
     const { gone, changed, taken, minutes } = n ? timeOn(store, rec) : { gone: [], changed: [], taken: [], minutes: 0 }
     const off = gone.length + taken.length
-    other.paint(!off && !changed.length ? null : { tone: 'warn', text: [taken.length && count(taken.length, 'entry is', 'entries are') + ' on ' + (taken[0].serial ? 'invoice ' + taken[0].serial : 'another draft'), gone.length && count(gone.length, 'entry was', 'entries were') + ' deleted', changed.length && count(changed.length, 'entry was', 'entries were') + ' changed'].filter(Boolean).join(', ') + ' since.', actions: ctx.frozen() ? [] : [{ label: minutes ? 'Make it ' + paperHours(minutes) : 'Take the line off', test: 'line-renew', run: () => ctx.act('Change the time on the invoice', () => {
+    other.paint(!off && !changed.length ? null : { tone: 'warn', text: [taken.length && count(taken.length, 'entry is', 'entries are') + ' on ' + (taken[0].serial ? 'invoice ' + taken[0].serial : 'another draft'), gone.length && count(gone.length, 'entry was', 'entries were') + ' deleted', changed.length && count(changed.length, 'entry was', 'entries were') + ' changed'].filter(Boolean).join(', ') + ' since.', actions: ctx.frozen() ? [] : [{ label: minutes || (store.value(rec, 'included') !== null && gone.length + taken.length < n) ? 'Make it ' + paperHours(minutes) : 'Take the line off', test: 'line-renew', run: () => ctx.act('Change the time on the invoice', () => {
       renewTimes(store, line.id)
       ctx.sayUndo('The line is as the time is now', 'paper')
     }) }] })

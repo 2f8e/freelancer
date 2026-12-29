@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.23
+
+Not released yet.
+
+- **Invoices that come again:** under Finance, "Repeating". Say what for, how much, and how often. On its day the invoice waits on Home; you make it with one press, look at it and send it. Nothing goes out by itself. "Repeat this invoice" makes one of an invoice you have.
+- **Retainers:** a repeating invoice can include hours of a project. The project shows how many are used and left, month by month, and hours above them stand on the next invoice.
+- **On a phone** the names of the views above a page are never cut off.
+
 ## 2026.12.22
 
 Not released yet.

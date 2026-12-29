@@ -163,7 +163,7 @@ const stories = {
       const all = page.locator('[data-test^="viewtab-' + of + '-"]')
       return [await all.allTextContents(), await all.evaluateAll((els) => els.every((el) => Array.from(el.children).every((kid) => kid.scrollWidth <= kid.clientWidth + 1)))]
     }
-    t.eq(await tabs('finance'), [['Overview', 'Invoices1', 'Expenses', 'Year'], true], 'the views fit, also when one of them counts')
+    t.eq(await tabs('finance'), [['Overview', 'Invoices1', 'Repeating', 'Expenses', 'Year'], true], 'the views fit, also when one of them counts')
     await tap('page-sales')
     t.eq(await tabs('sales'), [['Leads', 'Quotes1', 'Clients', 'Emails'], true], 'and so do four of them')
     await tap('page-finance')

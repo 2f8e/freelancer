@@ -6,6 +6,7 @@ import { clientOf, nameOf, nextFollowUp, stateOf } from '../parts/crm-read.js'
 import { colourOf } from '../parts/time-colour.js'
 import { billState, invoicesOn, workOn, worthBilling } from '../parts/bill-read.js'
 import { papersIn, standOf } from '../parts/paper-read.js'
+import { goesOn, repeatsOf } from '../parts/repeat-read.js'
 import { running } from '../parts/time-actions.js'
 import { spent } from '../parts/time-report.js'
 import { beenWords } from '../parts/time-days.js'
@@ -25,6 +26,7 @@ import { sourceButton } from './sources.js'
 import { billIt, enterPayment } from './bill-make.js'
 import { mountPapers, stepState } from './paper-list.js'
 import { acceptIt, declineIt, quoteFor, specFor } from './paper-make.js'
+import { mountRetainer, newRepeat } from './repeat.js'
 import { mountBudget } from './time-budget.js'
 import { currencyOf, moneySmart, todayOf } from './time-common.js'
 import { mountProjectExpenses, newExpense, paidOut } from './spend.js'
@@ -82,7 +84,7 @@ export function mountProject(ctx, at) {
   const stack = (parts) => ({ el: h('div', { class: 'pf-stack' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) })
   /** How far it is stands first. The tasks and the time are the skeleton of the work; whom it is for and what it costs stand between them. */
   function mountWork() {
-    return stack([mountBudget(ctx, at.id), mountTasks(ctx, at.id), mountProjectBoards(ctx, at.id), card(people(), billingFields(ctx, at.id), colourField(ctx, at.id)), mountProjectTime(ctx, at.id), mountProjectExpenses(ctx, at.id), seldom()])
+    return stack([mountRetainer(ctx, at.id), mountBudget(ctx, at.id), mountTasks(ctx, at.id), mountProjectBoards(ctx, at.id), card(people(), billingFields(ctx, at.id), colourField(ctx, at.id)), mountProjectTime(ctx, at.id), mountProjectExpenses(ctx, at.id), seldom()])
   }
   /** What each step says on its tab: what became of it, and that it is over. */
   function leadStep(rec) {
@@ -123,7 +125,7 @@ export function mountProject(ctx, at) {
     }
     const work = workOn(store, at.id)
     const bill = drafts.length ? { label: 'Finish the invoice', test: 'next-bill-draft', run: () => ctx.go('document/' + drafts[0].id) } : work && worthBilling(work) ? { label: 'Make an invoice' + (work.sum ? ' (' + amount(work.sum, currencyOf(ctx)) + ')' : ''), test: 'next-bill', run: () => billIt(ctx, { project: at.id }) } : null
-    const settled = !bill && sent.length > 0 && sent.every((one) => one.open <= 0)
+    const settled = !bill && sent.length > 0 && sent.every((one) => one.open <= 0) && !repeatsOf(store, at.id).some((one) => goesOn(store, one))
     if (now === 'lead') {
       const others = [...(specs.length || quotes.length ? [] : [{ label: 'Write the spec', test: 'next-spec', quiet: true, run: () => specFor(ctx, at.id) }]), ...quote, { label: 'Start work', test: 'next-start', quiet: true, run: () => step('Start work', () => startWork(store, at.id), 'It is an open project now') }, { label: 'Lost\u2026', test: 'next-lost', quiet: true, run: () => loseIt(ctx, at.id) }]
       return follow ? { text: 'Next: ' + planned, tone: due ? due.tone : 'info', actions: [done, ...others] } : { text: 'Nothing is planned. When do you get back to them?', tone: 'warn', actions: [plan, ...others] }
@@ -174,6 +176,7 @@ export function mountProject(ctx, at) {
       return [
         ['lead', 'open'].includes(now) && { label: 'Add time', icon: 'clock', test: 'project-menu-time', run: () => newTime(ctx, about) },
         ['lead', 'open'].includes(now) && { label: 'Add expense', icon: 'tag', test: 'project-menu-expense', run: () => newExpense(ctx, about) },
+        ['lead', 'open'].includes(now) && { label: 'Repeating invoice or retainer\u2026', icon: 'repeat', test: 'project-menu-repeat', run: () => newRepeat(ctx, about) },
         { label: 'Plan a follow-up', icon: 'calendar', test: 'project-follow', run: () => newFollowUp(ctx, about) },
         { label: 'Report for somebody else\u2026', icon: 'text', test: 'project-report', run: () => openReport(ctx, at.id) },
         client && { label: 'New contact at ' + nameOf(store, client), icon: 'user', test: 'project-new-contact', run: () => newContact(ctx, client.id) },

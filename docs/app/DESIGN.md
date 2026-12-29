@@ -251,6 +251,23 @@ One window says what will happen, and one press does it: the project opens, each
 - **Time on a project with a fixed price** is covered by the price and not offered. If it was entered with a rate, before the price was agreed, it is offered but not ticked.
 - **The rest of a fixed price** is the price less all that was billed of it, on drafts too. A deposit is a share of it. Extra lines typed by hand do not count against it.
 
+### What comes again
+
+**A plan makes no invoice by itself.** (Built) When its day has come, "The invoice for January 2027 can go out" waits on Home. One press makes the draft, somebody looks at it and sends it. A page that was closed for three months offers the oldest first and says how many follow.
+
+- **The days** follow from the first one: every so many weeks, months or years. The 31st is the last day of a shorter month. Which one is next is worked out; the plan keeps only the day of the last one somebody dealt with, and those that were left out.
+- **An invoice is for the time after its day or before it,** and its first line says which: "January 2027".
+- **Two computers that make the same draft make one:** its id, and those of its lines, come from the plan and the day.
+- **It is never deleted once something was made of it, only stopped.** It goes on saying which hours were included. When it goes on later, the time between is not billed.
+- What is changed counts from the next one on. A draft that is there stays as it is.
+
+**A retainer includes hours of one project.** All billable time on the project counts, by its day.
+
+- Hours in a stretch of the plan are not offered as "not billed yet". They wait for the invoice after that stretch, which names them all, so each hour is on one invoice, as always. Its line says "23:30 h, of which 20 h are included" and bills what is above.
+- An hour written down late goes onto the next invoice, with what was still free in its own month.
+- Hours that were not used do not move on to the next month. (Nobody asked for that yet.)
+- After the last invoice, what is above what was included still waits, once the time is over. A month that was left out includes nothing: its hours are billed like others.
+
 ### A wrong invoice
 
 **"Correct…"** makes the credit note final, for all of it, and begins a new draft with the same lines, as one window. What was paid already counts for the new one. The credit note comes first, so no hour is on two invoices at any moment. A part can be credited too: a draft of a credit note with the lines, to be cut down. A credit note is never more than what it corrects.
@@ -342,6 +359,7 @@ Built in 2026.12.7. Four things are handed to others, and each has its button wh
 | `line` | `q` | document | role (heading, text, item), text, detail, quantity, unit, price, minutes, optional, the line it came from. (Built) **With invoices:** project, what it bills (`bills`: price, time, expense or something else), the entries of time it bills and how long each was, the expense it bills, without tax. A credit note names the line it takes back by its id in plain words (`takes`), and a new draft the invoice it replaces (`replaces`): those records may be gone |
 | `version` | `vs` | – | document, kind, number, when, title, customer, project, layout, the complete copy. (Built) **With invoices:** the number people read, `2027-A014` |
 | `series` | `sr` | – | The numbers one computer gives: its letter, the last number (only grows), the name of the computer. Lasting |
+| `repeat` | `rp` | – | An invoice that comes again: customer, contact, project, title, tax rate, its lines as plain data, first day, unit and how many of them, which time it is for, until, the day of the last one dealt with, those left out. For a retainer also the minutes included and the rate above them. (Built) A `line` made of it says how many minutes were included (`included`), and so does its version |
 | `payment` | `y` | – | document, day, amount (below zero: paid back), way, note. Lasting. The id at the payment service comes with that service |
 | `message` | `ms` | – | kind (paper, reminder), version, document, customer, project, to and the name, copy, subject, text, state, device and its name, when, which try it is and which one was begun, when it was sent, service, its answer. Lasting. (Built) Erasing a client empties it |
 | `expense` | `ex` | – | project and its name as it was, day, payee, amount, text, kind of cost, how it was paid, where the receipt is, billable. (Built) On which invoice it is stands on the line, not here, as with time |

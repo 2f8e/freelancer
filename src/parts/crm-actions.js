@@ -141,7 +141,7 @@ export function removeClient(store, id, { projects = false, erase = false } = {}
       const was = (type, fits) => store.list(type, { deleted: true, orphans: true }).filter((rec) => rec.deleted === true && fits(rec))
       const oldWork = was('project', (rec) => rec.customer === id)
       const work = new Set([...oldWork.map((rec) => rec.id), ...(projects ? ids : [])])
-      const old = [...oldWork, ...was('contact', (rec) => rec.customer === id), ...was('activity', (rec) => rec.customer === id || work.has(rec.project)), ...was('task', (rec) => work.has(rec.project)), ...was('message', (rec) => mails(rec) || work.has(rec.project)), ...was('version', (rec) => !book(rec) && (rec.customer === id || work.has(rec.project)))]
+      const old = [...oldWork, ...was('contact', (rec) => rec.customer === id), ...was('activity', (rec) => rec.customer === id || work.has(rec.project)), ...was('task', (rec) => work.has(rec.project)), ...was('message', (rec) => mails(rec) || work.has(rec.project)), ...was('repeat', (rec) => rec.customer === id), ...was('version', (rec) => !book(rec) && (rec.customer === id || work.has(rec.project)))]
       const papers = was('document', (rec) => rec.customer === id || work.has(rec.project))
       const sheets = new Set(papers.map((rec) => rec.id))
       old.push(...papers, ...was('line', (rec) => sheets.has(rec.document)))
@@ -169,6 +169,13 @@ export function removeClient(store, id, { projects = false, erase = false } = {}
       }
     }
     if (erase) for (const rec of [...sent, ...drafts, ...gone.filter((one) => one.type === 'message')]) t.remove(rec.id)
+    // An invoice that comes again ends with them. It stays, without what it said: its hours are included, and nobody is to be billed for them
+    for (const rec of store.list('repeat').filter((one) => one.customer === id)) {
+      if (store.value(rec, 'through') === null) {
+        if (erase) t.update(rec.id, blank(rec))
+        t.remove(rec.id)
+      } else t.update(rec.id, { customer: null, contact: null, until: store.value(rec, 'through'), ...(erase ? { title: null, lines: null } : {}) })
+    }
     if (projects) for (const rec of theirs) t.remove(rec.id)
     else for (const rec of theirs) t.update(rec.id, { customer: null, contact: null })
     t.remove(id)

@@ -16,6 +16,7 @@ import { finishFollowUp, openNote } from './feed.js'
 import { mailRow, remindOf, unsentMails } from './mail.js'
 import { newFollowUp } from './make.js'
 import { worthWords } from './paper-list.js'
+import { repeatsWaiting } from './repeat.js'
 import { count, currencyOf, todayOf } from './time-common.js'
 
 const MOST_CARDS = 5
@@ -107,7 +108,7 @@ export function waitingFor(ctx) {
       ...whose(ctx, rec, clientOf(store, rec)), path: pathOf(rec), act: { label: 'Plan next step', icon: 'calendar', run: () => newFollowUp(ctx, { type: 'project', id: rec.id }) },
     }
   })
-  return [...troubles, ...mails, ...follows, ...cards, ...invoices, ...works, ...asked, ...leads]
+  return [...troubles, ...mails, ...follows, ...cards, ...invoices, ...repeatsWaiting(ctx, whose), ...works, ...asked, ...leads]
 }
 
 /** The same as a number, for the menu. */

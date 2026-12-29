@@ -35,10 +35,11 @@ export const PAPER = Object.freeze({
     // offered beside the rest and not in the sum. from: the line it came from. takes: the id of the line a credit note takes back,
     // as plain words, since that line may be gone. On invoices, a line with minutes is billed by
     // the hour. bills: what it takes from: the fixed price of `project`, the time in `times` (seconds by the id of the
-    // entry, as they were), the `expense`, or nothing of these. untaxed: no tax on it
+    // entry, as they were), the `expense`, or nothing of these. untaxed: no tax on it. included: how many minutes of `times` a
+    // retainer covers, so `minutes` are those above it
     line: {
       prefix: 'q', parent: 'document', ordered: true,
-      fields: { document: ref('document', true), role: oneOf(['text', 'heading', 'item'], 'text'), text, detail: text, quantity: int, unit: str, price: int, minutes: int, optional: bool, from: ref('line'), takes: str, project: ref('project'), bills: oneOf(['else', 'price', 'time', 'expense'], 'else'), times: json, expense: ref('expense'), untaxed: bool },
+      fields: { document: ref('document', true), role: oneOf(['text', 'heading', 'item'], 'text'), text, detail: text, quantity: int, unit: str, price: int, minutes: int, optional: bool, from: ref('line'), takes: str, project: ref('project'), bills: oneOf(['else', 'price', 'time', 'expense'], 'else'), times: json, expense: ref('expense'), untaxed: bool, included: int },
     },
     // An email with a paper, or that reminds of an invoice (docs/app/DESIGN.md, section 7). version: what is attached. toName, to: who gets it. cc: copies,
     // with commas. device: the browser that sends it, and nobody else, with its name. attempt: how often somebody asked for it to be
@@ -53,6 +54,17 @@ export const PAPER = Object.freeze({
     },
     // Money that came in for an invoice, or went back: then it is below zero. It belongs to nothing, as a version
     payment: { prefix: 'y', parent: null, ordered: false, fields: { document: ref('document'), day: date, amount: int, way: str, note: text } },
+    // An invoice that comes again (repeat-plan.js). first: the day of the first one, then every so many weeks, months or years, and none
+    // after `until`. covers: whether it is for the time ahead of its day or behind it. through: the day of the last one somebody
+    // dealt with. skipped: the days of those that were left out. lines: what stands on each, [{ role, text, detail, quantity, unit,
+    // price, untaxed }]. minutes: a retainer, the time on `project` it includes; what is above costs `rate`, or that of the project
+    repeat: {
+      prefix: 'rp', parent: null, ordered: false,
+      fields: {
+        customer: ref('customer'), contact: ref('contact'), project: ref('project'), title: str, lines: json, taxRate: int, first: date, unit: oneOf(['week', 'month', 'year'], 'month'), every: int,
+        covers: oneOf(['next', 'past'], 'next'), until: date, through: date, skipped: json, minutes: int, rate: int,
+      },
+    },
     // The numbers one computer gives to invoices: "2027-A014" has its letter and the number that comes after `last`
     series: { prefix: 'sr', parent: null, ordered: false, fields: { letter: str, last: counter, name: str } },
     // serial: the number of an invoice or a credit note. number: which one of its document. layout: the one it is drawn with (paper-layout.js). copy: all that stands on it
@@ -70,6 +82,7 @@ export const PAPER = Object.freeze({
     line: { one: 'line of a paper', many: 'lines of papers', title: 'text' },
     message: { one: 'email', many: 'emails', title: 'subject' },
     payment: { one: 'payment', many: 'payments', title: 'note' },
+    repeat: { one: 'repeating invoice', many: 'repeating invoices', title: 'title' },
     series: { one: 'series of numbers', many: 'series of numbers' },
     version: { one: 'version of a paper', many: 'versions of papers', title: 'title' },
   },
@@ -77,7 +90,7 @@ export const PAPER = Object.freeze({
     business: 'business name', website: 'website', taxNumber: 'tax number', taxName: 'name of the tax', taxRate: 'tax rate', quoteDays: 'days a quote is valid', quoteTerms: 'terms of a quote', paperSize: 'size of the paper',
     title: 'title', until: 'last day', answer: 'answer', answerDay: 'day of the answer', answered: 'version that was answered', from: 'where it came from', text: 'text', detail: 'details', quantity: 'quantity', unit: 'unit',
     minutes: 'length', optional: 'optional mark', number: 'number', layout: 'layout', copy: 'copy',
-    payDays: 'days to pay', howToPay: 'how to pay', due: 'last day to pay', corrects: 'invoice it corrects', bills: 'what it bills', times: 'time it bills', untaxed: 'mark for no tax', amount: 'amount', way: 'way it was paid', letter: 'letter', last: 'last number', serial: 'number', payee: 'who was paid', category: 'category', receipt: 'place of the receipt', expense: 'expense it bills', takes: 'line it takes back', replaces: 'invoice it replaces',
+    payDays: 'days to pay', howToPay: 'how to pay', due: 'last day to pay', corrects: 'invoice it corrects', bills: 'what it bills', times: 'time it bills', untaxed: 'mark for no tax', amount: 'amount', way: 'way it was paid', letter: 'letter', last: 'last number', serial: 'number', payee: 'who was paid', category: 'category', receipt: 'place of the receipt', expense: 'expense it bills', included: 'time a retainer includes', lines: 'what stands on it', first: 'first day', every: 'how often it comes', covers: 'which time it is for', through: 'last one dealt with', skipped: 'those left out', takes: 'line it takes back', replaces: 'invoice it replaces',
     mailSpec: 'words of an email with a spec', mailQuote: 'words of an email with a quote', mailInvoice: 'words of an email with an invoice', mailCredit: 'words of an email with a credit note', mailReminder: 'words of a reminder',
     toName: 'who gets it', to: 'address', cc: 'copies', subject: 'subject', deviceName: 'device that sends it', attempt: 'number of tries', doneAt: 'when it was sent', service: 'mail service'
   },

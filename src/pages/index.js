@@ -5,6 +5,7 @@ import { aboutOf, clientOf, contactsOf, nameOf, needsYou, projectsIn, stateOf } 
 import { bookOf, moneyNeeds } from '../parts/bill-read.js'
 import { clientOf as paperFor, KIND } from '../parts/paper-copy.js'
 import { standOf } from '../parts/paper-read.js'
+import { repeatsDue } from '../parts/repeat-read.js'
 import { beenWords } from '../parts/time-days.js'
 import { entryView } from '../parts/time-report.js'
 import { hours } from '../parts/time-words.js'
@@ -39,6 +40,7 @@ import { mountWeek } from './time-week.js'
 import { expenseLine, expenseTitle, mountExpenses, newExpense, openExpense } from './spend.js'
 import { mountHome } from './home.js'
 import { mountFinance } from './finance.js'
+import { mountRepeats, newRepeat } from './repeat.js'
 import { mountYear } from './year.js'
 import { waitingCount } from './waiting.js'
 
@@ -61,6 +63,8 @@ function billedTime(ctx) {
 }
 /** A window that made a paper hands it to the Send window, which knows that one (bill-make.js). */
 const sendingLater = (ctx) => void (ctx.hooks.sendVersion = (id) => sendVersion(ctx, id))
+/** The lists of invoices offer to plan one, and the plans show invoices. */
+const repeatingLater = (ctx) => void (ctx.hooks.newRepeat = (about) => newRepeat(ctx, about))
 const billOf = (ctx, rec) => bookOf(ctx.store).invoices.get(rec.id)
 /** An entry as Search shows it. */
 const entry = (ctx, rec) => entryView(ctx.store, rec, ctx.now())
@@ -87,6 +91,7 @@ export const SCREEN = {
     { id: 'finance', label: 'Finance', icon: 'wallet', words: 'money finances', views: [
       { id: 'overview', label: 'Overview', icon: 'chart', words: 'income costs cash flow profit money dashboard', mount: mountFinance },
       { id: 'invoices', label: 'Invoices', icon: 'bill', words: 'bills payments owed paid overdue numbers credit notes export csv spreadsheet', mount: mountInvoices, count: (ctx) => moneyNeeds(ctx.store, todayOf(ctx)).late.length },
+      { id: 'repeating', label: 'Repeating', icon: 'repeat', words: 'recurring monthly subscription retainer hosting maintenance plan', mount: mountRepeats, count: (ctx) => repeatsDue(ctx.store, todayOf(ctx)).length },
       { id: 'expenses', label: 'Expenses', icon: 'wallet', words: 'costs spending receipts purchases paid export csv spreadsheet', mount: mountExpenses },
       { id: 'year', label: 'Year', icon: 'calendar', words: 'income profit tax totals sums report export csv spreadsheet print accountant bookkeeping', mount: mountYear },
     ] },
@@ -105,6 +110,7 @@ export const SCREEN = {
     { id: 'spec', label: 'Spec', icon: 'text', run: newSpec },
     { id: 'quote', label: 'Quote', icon: 'tag', run: newQuote },
     { id: 'invoice', label: 'Invoice', icon: 'bill', run: newInvoice },
+    { id: 'repeat', label: 'Repeating invoice', icon: 'repeat', run: newRepeat },
     { id: 'payment', label: 'Payment', icon: 'check', run: newPayment },
     { id: 'expense', label: 'Expense', icon: 'wallet', run: newExpense },
     { id: 'time', label: 'Time', icon: 'clock', run: newTime },
@@ -127,7 +133,7 @@ export const SCREEN = {
     expense: { icon: 'wallet', fields: ['payee', 'text', 'category', 'receipt', 'projectName'], title: expenseTitle, line: expenseLine, path: () => 'finance/expenses', open: (ctx, rec) => openExpense(ctx, rec.id) },
   },
   services: SERVICES,
-  features: [forTime, billedTime, mountTimer, mountMail, sendingLater, mountBringIn, mountExport, mountBoardStage],
+  features: [forTime, billedTime, mountTimer, mountMail, sendingLater, repeatingLater, mountBringIn, mountExport, mountBoardStage],
   state: { ...BOARD_STATE, usual: { ...(BOARD_STATE.usual || {}), accent: 'orange' } },
   tabs: [...FIRST_TABS, workspaceTab(timeSettings, 'currency money week monday sunday timer forgotten'), BUSINESS_TAB, ...BOARD_TABS, EXPORT_TAB, HISTORY_TAB, ...LAST_TABS],
   diagnostics: mountDiagnostics,
