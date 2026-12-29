@@ -29,7 +29,7 @@ export const fileName = (copy) => [copy.paper.title + ' ' + (copy.serial || copy
 export function pdfText(copy, at) {
   const sheet = pagesOf(copy)
   const pictures = sheet.pages.map((page) => (page.foreign ? pictureSheet(sheet, page.ops) : null))
-  return pdfOf(sheet, { title: fileName(copy), author: copy.paper.from.name, at }, pictures)
+  return pdfOf(sheet, { title: fileName(copy), author: copy.paper.from.name, at, words: true }, pictures)
 }
 /** The paper as a PDF among the downloads. → the name of the file */
 export const savePdf = (ctx, copy, at) => ctx.planfile.file.downloadText(fileName(copy) + '.pdf', pdfText(copy, at), 'application/pdf')

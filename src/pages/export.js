@@ -10,16 +10,17 @@ import { cardsCsv, clientsCsv, expensesCsv, invoicesCsv, projectsCsv, quotesCsv 
 import { orphanVersions } from '../parts/paper-read.js'
 import { partsOf, reportOf, reportText, USUAL } from '../parts/project-report.js'
 import { movements, moneyCsv } from '../parts/spend-read.js'
-import { addDays, monthOf, weekOf } from '../parts/time-days.js'
+import { addDays, monthOf, roughSpan, weekOf } from '../parts/time-days.js'
 import { csvOf, entriesOf } from '../parts/time-report.js'
 import { hours } from '../parts/time-words.js'
+import { withPick } from '../shell/calendar.js'
 import { button, fill, h } from '../shell/dom.js'
 import { openFields } from '../shell/forms.js'
 import { pickButton } from '../shell/picker.js'
 import { menuItem } from '../shell/popover.js'
 import { WORKSPACE, quiet } from '../shell/settingspages.js'
 import { drawSheets, largerButton, printOnce, savePdf } from './paper-out.js'
-import { count, currencyOf, todayOf, weekStartOf } from './time-common.js'
+import { count, currencyOf, monthSmart, todayOf, weekStartOf } from './time-common.js'
 
 // ---- lists as spreadsheets ----
 
@@ -59,6 +60,7 @@ const DAYS = [
   ['lastweek', 'Last week', (today, first) => [weekOf(addDays(today, -7), first)[0], weekOf(addDays(today, -7), first)[6]]],
   ['month', 'This month', (today) => monthOf(today)],
   ['lastmonth', 'Last month', (today) => monthOf(today, -1)],
+  ['other', 'Another month'],
 ]
 const TIMES = [['task', 'By task'], ['entry', 'Every entry'], ['none', 'Leave out']]
 
@@ -77,8 +79,9 @@ export function openReport(ctx, projectId) {
   const { store } = ctx
   if (!store.get(projectId)) return
   let days = 'all'
+  let month = monthOf(todayOf(ctx), -2)[0].slice(0, 7) // of 'other': a month, a year, or a day
   const want = { ...USUAL }
-  const range = () => DAYS.find(([id]) => id === days)[2](todayOf(ctx), weekStartOf(ctx))
+  const range = () => (days === 'other' ? roughSpan(month) : DAYS.find(([id]) => id === days)[2](todayOf(ctx), weekStartOf(ctx)))
   const chosen = () => {
     const [first, last] = range()
     return { ...want, first, last }
@@ -88,7 +91,21 @@ export function openReport(ctx, projectId) {
   const period = choice('report-days', 'Days', DAYS, (id) => {
     days = id
     paint()
+    if (id === 'other') when.select()
   })
+  const smart = monthSmart(ctx)
+  const wrong = h('span', { class: 'pf-field-wrong', test: 'report-when-wrong', role: 'alert', hidden: true })
+  const said = (value) => {
+    const got = value ? { value } : when.value.trim() ? smart.read(when.value) : { value: month }
+    wrong.hidden = !got.problem
+    wrong.textContent = got.problem || ''
+    if (got.problem) return
+    month = got.value
+    when.value = smart.show(month)
+    paint()
+  }
+  const when = h('input', { class: 'pf-input', test: 'report-when', type: 'text', autocomplete: 'off', placeholder: smart.placeholder, value: smart.show(month), onchange: () => said(null) })
+  const other = h('label', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'Which month or year?'), withPick(when, smart.pick, { test: 'report-when', label: 'Which month or year?', value: () => month, put: said }).el, wrong)
   const time = choice('report-time', 'Time', TIMES, (id) => {
     want.time = id
     paint()
@@ -138,6 +155,7 @@ export function openReport(ctx, projectId) {
     const [first, last] = range()
     const parts = partsOf(store, projectId, { first, last }, ctx.now())
     period.paint(days)
+    other.hidden = days !== 'other'
     time.el.hidden = parts.entries === 0
     time.paint(want.time)
     for (const one of ticks) one.paint(parts)
@@ -151,7 +169,7 @@ export function openReport(ctx, projectId) {
     drawn = key
     fill(sheets, empty ? null : drawSheets(copy))
   }
-  const el = h('div', { class: 'pf-stack' }, period.el, time.el, h('div', { class: 'fl-ticks', role: 'group', 'aria-label': 'What is in it' }, ticks.map((one) => one.el)), h('div', { class: 'fl-adds' }, pdf, print, text, larger), says, sheets)
+  const el = h('div', { class: 'pf-stack' }, period.el, other, time.el, h('div', { class: 'fl-ticks', role: 'group', 'aria-label': 'What is in it' }, ticks.map((one) => one.el)), h('div', { class: 'fl-adds' }, pdf, print, text, larger), says, sheets)
   openFields(ctx, projectId, { test: 'report-window', title: 'Report on ' + nameOf(store, store.get(projectId)), size: 'wide', fields: [{ el, paint }] })
 }
 

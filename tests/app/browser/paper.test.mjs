@@ -194,6 +194,8 @@ const stories = {
     await settled(page)
     const [, picture] = await download(page, () => T('paper-pdf').click())
     t.ok(picture.includes('/DCTDecode') && !picture.includes('/DCTDecode', picture.indexOf('/DCTDecode') + 1), 'a page with other letters is a picture in the PDF')
+    const letters = Array.from(picture.matchAll(/<[0-9A-F]{2}> <([0-9A-F]{4})>/g), (m) => String.fromCharCode(parseInt(m[1], 16)))
+    t.eq(Array.from('Дизайн').filter((one) => !letters.includes(one)), [], 'and its words lie behind it, to be found and copied')
     t.eq(page.errors, [], 'no error in the console')
   },
 

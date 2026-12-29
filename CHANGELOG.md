@@ -5,6 +5,9 @@
 Not released yet.
 
 - **The link to pay online can be pressed in the PDF** of an invoice, also in one that was sent already and is saved anew. Nothing else on a paper changes.
+- **A paper in Polish, Greek, Russian or Japanese** can be searched and copied from in its PDF. It looked right before, but was only a picture.
+- **A month or a year to look at,** in the entries of Time, in the report and in the report on a project for somebody else. Type "march" or "2026", or choose it on a calendar of months.
+- **"Until" of an invoice that repeats** takes a month as well: "june 2028" is its last day, and the calendar opens on the months.
 
 ## 2026.12.32
 

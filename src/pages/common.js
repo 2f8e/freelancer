@@ -3,9 +3,9 @@
 import { clientOf, contactOf, isFollowUp, lastTouch, nameOf, nextFollowUp, stateOf } from '../parts/crm-read.js'
 import { readDays, readEmail } from '../parts/crm-words.js'
 import { colourOf } from '../parts/time-colour.js'
-import { agoWords, dayWords, dueWords, readDue, shortDay } from '../parts/time-days.js'
+import { agoWords, dayWords, dueWords, readDue, readMonth, roughOf, roughSpan, shortDay } from '../parts/time-days.js'
 import { amount } from '../parts/time-words.js'
-import { dayPick } from '../shell/calendar.js'
+import { dayPick, monthPick } from '../shell/calendar.js'
 import { initials } from '../shell/pieces.js'
 import { count, currencyOf, todayOf, weekStartOf } from './time-common.js'
 import { billingWords, budgetState, spentWords } from './time-work.js'
@@ -19,6 +19,17 @@ export const daySmart = (ctx) => ({
   show: (day) => dayWords(day, todayOf(ctx)),
   pick: dayPick(ctx, { first: () => weekStartOf(ctx), quick: [{ label: 'Today', days: 0 }, { label: 'Tomorrow', days: 1 }, { label: 'In a week', days: 7 }] }),
 })
+/** The last day of something that goes on for months. "June 2028" is its last day, and the calendar opens on the months. */
+export function untilSmart(ctx) {
+  const pick = monthPick(ctx, { first: () => weekStartOf(ctx) })
+  const whole = (day) => (day ? roughOf(day.slice(0, 7) + '-01', day) || day : null)
+  return { ...daySmart(ctx),
+    read(text) {
+      const got = readMonth(text, todayOf(ctx), true)
+      return got.problem ? { problem: got.problem } : { value: roughSpan(got.value)[1] }
+    },
+    pick: { ...pick, open: (anchor, opts) => pick.open(anchor, { ...opts, value: whole(opts.value), put: (value) => opts.put(value && roughSpan(value)[1]) }) } }
+}
 export const emailSmart = { type: 'text', mode: 'email', read: readEmail, show: (text) => text }
 export const daysSmart = { mode: 'numeric', read: readDays, show: (n) => count(n, 'day', 'days') }
 

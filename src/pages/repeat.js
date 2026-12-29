@@ -14,7 +14,7 @@ import { openFields, openForm } from '../shell/forms.js'
 import { listPage } from '../shell/listpage.js'
 import { recordField } from '../shell/pieces.js'
 import { billedElsewhere, cashOf, hourWords } from './bill-make.js'
-import { dateWords, daySmart, markOf } from './common.js'
+import { dateWords, daySmart, markOf, untilSmart } from './common.js'
 import { clientOptions } from './make.js'
 import { rateSmart } from './paper-make.js'
 import { budgetSmart, count, moneySmart, projectOptions, todayOf } from './time-common.js'
@@ -47,7 +47,7 @@ function openNew(ctx, { client = null, project = null, from = null }) {
       { id: 'project', label: 'Hours on which project?', kind: 'pick', placeholder: 'Choose', required: 'Say whose hours are included.', value: pick(project), options: () => projectOptions(ctx), when: (now) => now.retainer },
       { id: 'minutes', label: 'How many hours are included?', kind: 'smart', required: 'Say how many hours.', ...budgetSmart(ctx), when: (now) => now.retainer },
       { id: 'rate', label: 'An hour above that costs', kind: 'smart', ...moneySmart(ctx), placeholder: 'As usual on this project', when: (now) => now.retainer },
-      { id: 'until', label: 'Until when?', kind: 'smart', more: true, ...daySmart(ctx), placeholder: 'Until you stop it' },
+      { id: 'until', label: 'Until when?', kind: 'smart', more: true, ...untilSmart(ctx), placeholder: 'Until you stop it' },
     ].filter(Boolean),
     told(now) {
       const sum = kept ? feeOf(kept) : now.amount
@@ -164,7 +164,7 @@ export function openRepeat(ctx, id) {
           el.disabled = ctx.frozen()
         }
       } },
-      ...(v('through') === null ? [pair(field('first', 'The first one', { keep: true, ...daySmart(ctx) }), field('until', 'Until', { ...daySmart(ctx), placeholder: 'Until you stop it' }))] : [field('until', 'Until', { ...daySmart(ctx), placeholder: 'Until you stop it' })]),
+      ...(v('through') === null ? [pair(field('first', 'The first one', { keep: true, ...daySmart(ctx) }), field('until', 'Until', { ...untilSmart(ctx), placeholder: 'Until you stop it' }))] : [field('until', 'Until', { ...untilSmart(ctx), placeholder: 'Until you stop it' })]),
       ...(retainer ? [pair(field('minutes', 'Hours included', { keep: true, ...budgetSmart(ctx) }), field('rate', 'An hour above that', { ...moneySmart(ctx), placeholder: 'As usual' }))] : []),
       pair(field('title', 'Title of the invoice', { placeholder: titleOfPlan(store, rec()) }), field('taxRate', 'Tax', rateSmart)),
     ],
