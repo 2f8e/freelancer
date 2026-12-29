@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.33
+
+Not released yet.
+
+- **The link to pay online can be pressed in the PDF** of an invoice, also in one that was sent already and is saved anew. Nothing else on a paper changes.
+
 ## 2026.12.32
 
 Ten new things since 2026.12.21. The versions between were never published; what is said here holds for all of them.

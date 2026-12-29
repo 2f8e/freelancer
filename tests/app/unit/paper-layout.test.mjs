@@ -1,9 +1,9 @@
-// The layout of a paper and its PDF (src/parts/paper-layout.js, paper-pdf.js): nothing is lost, cut off or on the wrong
+// The layout of a paper and its PDF (src/parts/paper-layout.js, and pdf.js of the skeleton's part "pdf"): nothing is lost, cut off or on the wrong
 // page, and what was sent once looks the same for ever.
 import { createHash } from 'node:crypto'
 import { suite } from '../../lib/assert.mjs'
 import { layOut, LAYOUT, SIZES } from '../../../src/parts/paper-layout.js'
-import { pdfOf } from '../../../src/parts/paper-pdf.js'
+import { pdfOf } from '../../../src/parts/pdf.js'
 
 const t = suite('paper-layout')
 const item = (i, more) => ({ kind: 'item', text: 'Item ' + i + ' with a name', detail: 'What is in it, said in a line that is long enough to be broken into two when it stands beside three columns of numbers. Number ' + i, cells: ['3 pages', '$' + i + '.00', '$' + 3 * i + '.00'], ...more })
@@ -52,6 +52,7 @@ t.eq([LAYOUT, print('letter'), print('a4')], [1, '4cd9f842598bfdd9', '37fd434282
 
 {
   const pdf = pdfOf(layOut(PAPER, 'letter'), { title: 'Quote', author: 'Swift Studio', at: '2027-01-04T15:00:00.000Z' }, [])
+  t.eq(createHash('sha256').update(pdf).digest('hex').slice(0, 16), 'c6574be060996ac5', 'the PDF is to the byte as it was released: what is sent again is what was sent')
   t.ok(/^[\x0a\x20-\x7e]*$/.test(pdf) && pdf.startsWith('%PDF-1.'), 'the PDF is plain text')
   const start = Number(/startxref\n(\d+)\n%%EOF\s*$/.exec(pdf)[1])
   const rows = pdf.slice(start).split('\n').filter((row) => /^\d{10} 00000 n/.test(row))

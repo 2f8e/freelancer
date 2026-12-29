@@ -405,7 +405,8 @@ Built in 2026.12.32, in the same frame: `src/services/stripe.js`, group "Payment
 - **The app writes the PDF itself.** A page with a built-in font took 603 bytes and was read back correctly, "Café Müller" included. (Tested)
 - **Other scripts.** The built-in fonts cover Western European letters only. For a paper with others, such as Polish or Greek, the page goes in as a picture: about 400 KB each, and its text cannot be selected. (Tested)
 - A version remembers which layout it was made with, so an old invoice looks the same after an update. **Layout 1 is never changed again:** a test holds it to the letter. A change gets the next number, and the old one stays.
-- The layout and the PDF know no record (`src/parts/paper-layout.js`, `paper-pdf.js`, `paper-fonts.js`). The drawing on the screen is the skeleton's (`src/shell/sheet.js`).
+- The layout and the PDF know no record (`src/parts/paper-layout.js`). Letters, lines and the PDF itself are the skeleton's part `pdf` (`src/parts/pdf.js`, `pdf-text.js`, `pdf-fonts.js`), since 2026.12.32.1, and so is the drawing on the screen (`src/shell/sheet.js`). 400 papers of the release before were written to the byte as they were.
+- **A link on a paper** can be pressed in the PDF: today the one to pay online. On the screen it is drawn and no more.
 
 ### Export
 

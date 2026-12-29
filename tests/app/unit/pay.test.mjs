@@ -12,7 +12,7 @@ import { addClient, addWork } from '../../../src/parts/crm-actions.js'
 import { askAgain, cancelMail, keepMail, linkMail, putMail } from '../../../src/parts/mail-actions.js'
 import { mailFor, mailValues } from '../../../src/parts/mail-words.js'
 import { layOut } from '../../../src/parts/paper-layout.js'
-import { pdfOf } from '../../../src/parts/paper-pdf.js'
+import { pdfOf } from '../../../src/parts/pdf.js'
 import { keepLink, linkIsOff, linkOf, linksToAsk, openOn, paidOnline, paperCopy, putOnPaper, staleLinks, takePaid, unplaced, withLink } from '../../../src/parts/pay.js'
 
 const t = suite('pay')
@@ -60,6 +60,14 @@ function start(also) {
   const parts = wide.pages[0].ops.filter((op) => op.link)
   t.eq([parts.length > 1, parts.map((op) => op.text).join(''), parts.every((op) => op.link === long && op.x + op.w <= wide.width - 53)], [true, long, true], 'a long one goes on below, inside the edge')
   t.ok(pdfOf(layOut(paperCopy(store, rec()).paper), { title: 'x', author: 'y', at: '2027-01-20T15:00:00.000Z' }, [null]).includes(URL1), 'and stands in the PDF')
+  const press = (sheet, pictures = []) => Array.from(pdfOf(sheet, { title: 'x', author: 'y', at: '2027-01-20T15:00:00.000Z' }, pictures).matchAll(/\/Subtype \/Link .*?\/Rect \[([^\]]+)\].*?\/URI \(([^)]*)\)/g), (m) => [m[2], m[1].split(' ').map(Number)])
+  const [[to, [left, lower, right, upper]], ...others] = press(layOut(paperCopy(store, rec()).paper))
+  const op = ops.find((one) => one.link)
+  t.eq([to, others.length, left <= op.x, right >= op.x + op.w - 0.01, lower < 792 - op.y, upper > 792 - op.y + 6], [URL1, 0, true, true, true, true], 'where it can be pressed, all along the address and nowhere else')
+  t.eq(press(wide).map(([where]) => where), parts.map(() => long), 'each line of a long one leads to the whole of it')
+  const polish = JSON.parse(JSON.stringify(paperCopy(store, rec()).paper))
+  polish.subject = '\u0414\u0438\u0437\u0430\u0439\u043d'
+  t.eq(press(layOut(polish), [{ jpeg: Uint8Array.from([1, 2, 3]), width: 9, height: 9 }]).map(([where]) => where), [URL1], 'also on a page that goes in as a picture')
   linkIsOff(store, version, T0)
   keepLink(store, version, { id: 'plink_2', url: 'https://buy.stripe.com/new', cents: 480000 })
   t.eq([paperCopy(store, rec()).paper.blocks.at(-3).link, linkOf(store, rec())], [URL1, 'https://buy.stripe.com/new'], 'a new link does not change what they have')

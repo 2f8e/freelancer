@@ -2,7 +2,7 @@
 #
 #   gh workflow run release.yml -f version=2027.1.1
 #
-# A push never publishes: every build that goes into somebody's file has a number here, and most are not releases.
+# A push never publishes: a build to try has a fourth number and is refused here.
 # Without a number everything is tested and built, and nothing is published.
 #
 # A release is a tag v<version> on a commit that adds the built freelancer.html to the sources, and a GitHub release with the
@@ -42,8 +42,10 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           grep -Fqx "export const APP_VERSION = '$version'" src/core/version.js || { echo "::error::package.json says $version, src/core/version.js does not"; exit 1; }
-          node tools/release-notes.mjs "$version" > /dev/null
           if [ -z "$ASKED" ]; then echo "::notice::No version was named: $version is tested and built, and not published."; exit 0; fi
+          printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::$version is a build to try. A release has three numbers"; exit 1; }
+          notes=$(node tools/release-notes.mjs "$version")
+          if printf '%s' "$notes" | grep -qi 'Not released yet'; then echo "::error::CHANGELOG.md still says that $version is not released"; exit 1; fi
           [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Only main is published"; exit 1; }
           [ "$ASKED" = "$version" ] || { echo "::error::$ASKED was asked for, and this is $version"; exit 1; }
           if gh release view "v$version" > /dev/null 2>&1; then echo "::error::v$version is released already. Raise the version to publish a new one."; exit 1; fi

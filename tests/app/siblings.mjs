@@ -24,7 +24,7 @@ const t = suite('siblings')
 const same = (here, there) => readFileSync(join(ROOT, here), 'utf8') === readFileSync(join(beside, there), 'utf8')
 const json = (path) => JSON.parse(readFileSync(path, 'utf8'))
 for (const [part, { files }] of Object.entries(json(join(ROOT, 'parts.json')).takes)) {
-  const from = { board: 'skeleton', time: 'time' }[part]
+  const from = { board: 'skeleton', pdf: 'skeleton', time: 'time' }[part]
   t.eq(Object.keys(files).sort(), json(join(beside, from, 'parts.json')).gives[part].slice().sort(), 'the part "' + part + '" has the files that ' + from + ' gives')
   t.eq(Object.keys(files).filter((path) => !same(path, join(from, path))), [], 'and each of them is as it is there')
 }

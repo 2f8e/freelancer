@@ -149,7 +149,7 @@ const stories = {
     const [{ body }] = stripe.made
     t.eq([stripe.made.length, body['line_items[0][price_data][unit_amount]'], body['line_items[0][price_data][product_data][name]'], body['restrictions[completed_sessions][limit]']], [1, '480000', 'Invoice ' + year + '-A001: Online shop', '1'], 'one link is made, for this invoice, to be paid once')
     const pdf = Buffer.from(mails[0].attachments[0].fileblob, 'base64')
-    t.eq([mails.length, mails[0].text_body.includes('You can pay online: https://buy.stripe.com/link1\n'), pdf.includes('https://buy.stripe.com/link1')], [1, true, true], 'the email leaves after that, with the address in its text and on the paper')
+    t.eq([mails.length, mails[0].text_body.includes('You can pay online: https://buy.stripe.com/link1\n'), pdf.includes('/URI (https://buy.stripe.com/link1)')], [1, true, true], 'the email leaves after that, with the address in its text and to be pressed on the paper')
     await tap('tab-write')
     t.eq([await says('pay-link'), await fits(page)], ['https://buy.stripe.com/link1', true], 'it stands on the page of the invoice')
     const small = await page.evaluate(() => Array.from(document.querySelectorAll('[data-test="pay-card"] button')).filter((el) => el.offsetParent && el.getBoundingClientRect().height < 40).length)

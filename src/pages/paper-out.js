@@ -1,7 +1,7 @@
 // A paper on its way out of the app: as a PDF and in print. Both are drawn from the copy (src/parts/paper-copy.js) by the
 // layout the preview uses, so all three are the same.
 import { layOut } from '../parts/paper-layout.js'
-import { pdfOf } from '../parts/paper-pdf.js'
+import { pdfOf } from '../parts/pdf.js'
 import { button, h } from '../shell/dom.js'
 import { drawSheet, pictureSheet } from '../shell/sheet.js'
 

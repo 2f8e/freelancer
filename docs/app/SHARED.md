@@ -5,6 +5,7 @@ Freelancer puts together the parts of the board and of Time. It holds them uncha
 | Part | From | What it is |
 | --- | --- | --- |
 | `board` | the skeleton | The record types of the board |
+| `pdf` | the skeleton | Printed pages as a PDF: letters, lines, colours, links. What was written once is written so for ever |
 | `time` | Time | The record types of time and their rules, the commands, **the screens** (`src/pages/time-*.js`: timer, week, entries, report, the work on a project, settings), their styles, and the tests of all that |
 
 A change is made in the original, with its test, and then taken over here:

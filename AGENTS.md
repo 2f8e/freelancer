@@ -21,7 +21,7 @@ It is one HTML file that saves into itself, built on the skeleton. Read `docs/PA
 
 People's copies offer a release as soon as it is there, and it cannot be called back from the files it went into. So it is made only when the maintainer has said yes to that version.
 
-1. The section `## <version>` in `CHANGELOG.md` becomes the text of the release. Write it for the people who use Freelancer, and what they have to know first comes first. The versions between two releases were never published: say here what matters of them.
+1. The section `## <version>` in `CHANGELOG.md` becomes the text of the release; "Not released yet." comes out of it. Write it for the people who use Freelancer, and what they have to know first comes first. The versions between two releases were never published: say here what matters of them.
 2. The number stands in `package.json` and `src/core/version.js`, and is higher than that of every release before.
 3. All checks pass on exactly that commit, `node tests/app/siblings.mjs` among them, and it is on `main`.
 4. `gh workflow run release.yml -f version=<version>`. It refuses a number that is not the one on `main`, or that is released already, runs every test, and then makes the tag and the release (`.github/workflows/release.yml`). Without a version it tests and builds, and publishes nothing.
