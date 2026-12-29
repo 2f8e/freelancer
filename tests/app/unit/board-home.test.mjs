@@ -7,7 +7,7 @@ import { createStore } from '../../../src/core/store.js'
 import { SCHEMA } from '../../../src/core/version.js'
 import { linesFor } from '../../../src/parts/bill-actions.js'
 import { workOn } from '../../../src/parts/bill-read.js'
-import { addBoard, boardOf, boardsIn, cardsDue, countsOf, projectOf, setBoardProject, timeByCard } from '../../../src/parts/board-home.js'
+import { addBoard, boardOf, boardsIn, cardsDue, countsOf, projectOf, setBoardProject, timeByCard, timeOnBoard } from '../../../src/parts/board-home.js'
 import { addClient, addWork, removeWork } from '../../../src/parts/crm-actions.js'
 import { logTime, startTimer, stopTimers } from '../../../src/parts/time-actions.js'
 import { deleteBoard } from '../../../src/pages/board/actions-board.js'
@@ -53,6 +53,7 @@ const run = startTimer(store, { project: shop, card: photos }, now())
 t.eq(timeByCard(store).get(photos), { seconds: 5400, running: run }, 'a card has the time that was spent, and says that the timer runs')
 ms += 1800e3
 stopTimers(store, [run], now())
+t.eq([timeOnBoard(store, board), timeOnBoard(store, 'b_none')], [timeByCard(store).get(photos).seconds, 0], 'and a board that of all its cards')
 t.eq([timeByCard(store).get(photos).running, timeByCard(store).get(photos).seconds >= 7200, timeByCard(store).has(form)], [null, true, false], 'once it is stopped its time is added')
 const texts = () => {
   const work = workOn(store, shop)

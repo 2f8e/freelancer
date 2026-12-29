@@ -19,7 +19,7 @@ import { remindOf } from './mail.js'
 import { loseIt, newContact, newFollowUp } from './make.js'
 import { openReport } from './export.js'
 import { mountPeople, mountReach } from './people.js'
-import { mountProjectBoards } from './boards.js'
+import { boardStep, mountProjectBoards } from './boards.js'
 import { billStep, mountProjectBills } from './bill-list.js'
 import { sourceButton } from './sources.js'
 import { billIt, enterPayment } from './bill-make.js'
@@ -154,7 +154,11 @@ export function mountProject(ctx, at) {
       const lead = stateOf(store, rec) === 'lead'
       return [{ icon: 'user', text: reachWords(ctx, rec) }, { icon: 'tag', text: lead && expected !== null ? 'about ' + amount(expected, currencyOf(ctx)) : billingWords(ctx, rec) }, { icon: 'clock', text: spentWords(ctx, rec) + (budgetState(ctx, rec) ? ', ' + budgetState(ctx, rec).word : '') }]
     },
-    next,
+    next(rec) {
+      const now = next(rec)
+      const board = boardStep(ctx, at.id)
+      return board ? { ...now, actions: [...now.actions, board] } : now
+    },
     tabs: [
       { id: 'lead', label: 'Lead', state: leadStep, mount: mountLead },
       { id: 'spec', label: 'Spec', state: () => stepState(ctx, at.id, 'spec'), mount: () => mountPapers(ctx, at.id, 'spec') },

@@ -1,13 +1,15 @@
 // The view "Boards" of Projects, the boards on the page of a project, and the windows for a new board and a new card.
 // A board itself: board.js.
-import { addBoard, boardName, boardOf, boardsIn, cardName, countsOf, projectOf } from '../parts/board-home.js'
-import { nameOf } from '../parts/crm-read.js'
+import { addBoard, boardName, boardOf, boardsIn, cardName, countsOf, projectOf, timeOnBoard } from '../parts/board-home.js'
+import { clientOf, nameOf } from '../parts/crm-read.js'
+import { colourOf } from '../parts/time-colour.js'
+import { hours } from '../parts/time-words.js'
 import { button, h } from '../shell/dom.js'
 import { openForm } from '../shell/forms.js'
-import { createList, listPage } from '../shell/listpage.js'
+import { createList, listPage, openMenu } from '../shell/listpage.js'
 import { archiveBoard, deleteBoard, restoreBoard, shiftBoard } from './board/actions-board.js'
 import { addCards } from './board/actions.js'
-import { aboutLine } from './common.js'
+import { many, markOf } from './common.js'
 import { bookedAt, count, projectOptions, todayOf } from './time-common.js'
 import { addProject } from '../parts/time-actions.js'
 import { csvButton } from './export.js'
@@ -67,15 +69,22 @@ function boardRow(ctx, rec, { place = true } = {}) {
     if (fn(store, rec.id)) ctx.sayUndo(words, 'board')
   })
   const archived = store.value(rec, 'archived') === true
+  const client = project && clientOf(store, project)
+  const done = now.cards - now.open
+  const spent = timeOnBoard(store, rec.id)
   return {
     id: rec.id, title: boardName(store, rec), path: 'board/' + rec.id, done: archived,
-    line: place ? (project ? [nameOf(store, project), aboutLine(ctx, project)].filter(Boolean).join(' \u00b7 ') : '') : String(store.value(rec, 'desc') || '').split('\n')[0],
+    line: place ? (project ? [nameOf(store, project), client && nameOf(store, client)].filter(Boolean).join(' \u00b7 ') : 'No project') : String(store.value(rec, 'desc') || '').split('\n')[0],
+    mark: project ? markOf(ctx, project) : markOf(ctx, null, boardName(store, rec)),
+    cells: { cards: now.cards ? { text: done + ' of ' + now.cards + ' done', part: done ? done / now.cards : undefined, colour: project ? colourOf(store, project) : null } : 'no cards', time: spent ? hours(spent) + ' h' : '' },
+    by: { cards: now.cards ? done / now.cards : null, time: spent || null, state: now.late || null },
     facts: [count(now.lists, 'list', 'lists'), now.cards ? now.open + ' of ' + count(now.cards, 'card', 'cards') + ' open' : 'no cards'],
     state: now.late && !archived ? { word: now.late + ' overdue', tone: 'bad' } : null,
     menu: () => (archived ? [
       { label: 'Bring back', icon: 'restore', test: 'boards-restore', run: () => put('Restore board', restoreBoard, 'The board is back') },
       { label: 'Delete', icon: 'trash', danger: true, test: 'boards-delete', run: () => put('Delete board', deleteBoard, 'Board deleted. Time spent on its cards stays') },
     ] : [
+      place && project && { label: 'Open the project', icon: 'folder', test: 'boards-project', run: () => ctx.go('project/' + project.id) },
       { label: 'Move up', icon: 'up', test: 'boards-up', run: () => put('Move board', () => shiftBoard(store, rec.id, -1), 'Moved') },
       { label: 'Move down', icon: 'down', test: 'boards-down', run: () => put('Move board', () => shiftBoard(store, rec.id, 1), 'Moved') },
       { label: 'Archive', icon: 'archive', test: 'boards-archive', run: () => put('Archive board', archiveBoard, 'Board archived') },
@@ -86,16 +95,33 @@ function boardRow(ctx, rec, { place = true } = {}) {
 
 export function mountBoards(ctx) {
   const { store } = ctx
+  const all = (archived) => boardsIn(store, { archived })
   return listPage(ctx, {
     test: 'boards', title: 'Boards',
+    lead() {
+      const boards = all(false)
+      const sum = boards.map((rec) => countsOf(store, rec.id, todayOf(ctx))).reduce((now, one) => ({ open: now.open + one.open, late: now.late + one.late }), { open: 0, late: 0 })
+      return boards.length ? many(boards.length) + (boards.length === 1 ? ' board, ' : ' boards, ') + (sum.open ? count(sum.open, 'card', 'cards') + ' open' + (sum.late ? ', ' + sum.late + ' of them overdue' : '') : 'nothing open') + '.' : ''
+    },
     action: { label: 'New board', icon: 'plus', test: 'boards-new', run: () => newBoard(ctx) },
     others: [csvButton(ctx, 'boards-csv', 'cards')],
     filters: [{ id: 'which', label: 'Which', usual: 'open', options: [{ id: 'open', label: 'In use' }, { id: 'archived', label: 'Archived' }] }],
-    read: ({ which }) => ({ groups: [{ id: 'all', rows: boardsIn(store, { archived: which === 'archived' }).map((rec) => boardRow(ctx, rec)) }] }),
+    search: 'Search boards',
+    columns: [{ id: 'title', label: 'Board' }, { id: 'cards', label: 'Cards', bar: true, down: true }, { id: 'time', label: 'Time spent', end: true, down: true }, { id: 'state', label: 'State', down: true }],
+    read: ({ which }) => ({ groups: [{ id: 'all', rows: all(which === 'archived').map((rec) => boardRow(ctx, rec)) }], counts: { which: { open: all(false).length, archived: all(true).length } } }),
     empty: ({ which }) => (which === 'archived'
       ? { title: 'No board is archived', text: 'A board that is put away is kept here, with everything on it.' }
       : { title: 'No boards', text: 'A board shows work as cards that move from one list to the next: to do, doing, done.', actions: [{ label: 'New board', test: 'boards-first', icon: 'plus', run: () => newBoard(ctx) }] }),
   })
+}
+
+/** The way from a project to its boards, beside its next step: the one it has, or a choice. For notice(); null without one. */
+export function boardStep(ctx, projectId) {
+  const boards = boardsIn(ctx.store, { project: projectId })
+  if (!boards.length) return null
+  const go = (rec) => ctx.go('board/' + rec.id)
+  if (boards.length === 1) return { label: 'Open the board', icon: 'board', test: 'next-board', quiet: true, run: () => go(boards[0]) }
+  return { label: 'Boards (' + boards.length + ')', icon: 'board', test: 'next-board', quiet: true, run: () => openMenu(ctx, document.querySelector('[data-test="next-board"]'), boards.map((rec) => ({ label: boardName(ctx.store, rec), icon: 'board', test: 'go-board', run: () => go(rec) }))) }
 }
 
 /** The boards of a project, on its step Work. → { el, paint() } */

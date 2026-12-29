@@ -9,7 +9,7 @@ import { boardName, projectOf, setBoardProject } from '../parts/board-home.js'
 import { nameOf } from '../parts/crm-read.js'
 import { button, h, icon } from '../shell/dom.js'
 import { openFields } from '../shell/forms.js'
-import { notice, recordField } from '../shell/pieces.js'
+import { notice, recordField, tile } from '../shell/pieces.js'
 import { pickButton } from '../shell/picker.js'
 import { menuItem } from '../shell/popover.js'
 import { archiveBoard, deleteBoard, restoreBoard, setBoardTicks } from './board/actions-board.js'
@@ -31,6 +31,7 @@ import { mountSelect } from './board/select.js'
 import { mountTemplates } from './board/templates.js'
 import { mountTimeline } from './board/timeline.js'
 import { mountCardTime } from './board-time.js'
+import { markOf } from './common.js'
 import { saveCards } from './export.js'
 import { projectOptions } from './time-common.js'
 
@@ -111,6 +112,7 @@ export function mountBoardPage(ctx, at) {
   const heading = h('h1', { class: 'pf-page-title pf-quiet-title', tabindex: '-1', test: 'board-heading' })
   const name = recordField(ctx, { id: () => id, field: 'name', label: 'Name', what: 'name', quiet: true, long: true, oneLine: true, keep: true, test: 'board-name', placeholder: 'Name' })
   name.el.classList.add('pf-name')
+  const mark = tile()
   const desc = h('p', { class: 'fl-board-desc', test: 'board-desc' })
   const give = pickButton(ctx, {
     test: 'board-project', label: 'Project', placeholder: 'Choose a project', none: 'No project', options: () => projectOptions(ctx),
@@ -123,7 +125,7 @@ export function mountBoardPage(ctx, at) {
   give.el.classList.add('fl-board-project')
   const more = button('', { class: 'pf-icon-btn', test: 'board-more', icon: 'more', label: 'More', 'aria-haspopup': 'menu', onclick: openMenu })
   const away = notice('board-notice')
-  const el = h('div', { class: 'pf-page fl-board', test: 'board-page' }, h('header', { class: 'fl-board-head' }, h('div', { class: 'fl-board-top' }, up, give.el, more), heading, name.el, desc), away.el, stage.el)
+  const el = h('div', { class: 'pf-page fl-board', test: 'board-page' }, h('header', { class: 'fl-board-head' }, h('div', { class: 'fl-board-top' }, up, give.el, more), heading, h('div', { class: 'fl-board-name' }, h('span', { test: 'board-mark', class: 'fl-board-mark' }, mark.el), name.el), desc), away.el, stage.el)
 
   function describe() {
     openFields(ctx, id, { test: 'board-about', title: 'About this board', fields: [{ field: 'name', label: 'Name', test: 'board-about-name', keep: true }, { field: 'desc', label: 'What it is for', long: true, test: 'board-about-desc' }] })
@@ -174,6 +176,7 @@ export function mountBoardPage(ctx, at) {
       if (upWords.textContent !== home) upWords.textContent = home
       if (heading.textContent !== boardName(store, board)) heading.textContent = boardName(store, board)
       name.paint()
+      mark.paint(project() ? markOf(ctx, project()) : null)
       const about = String(store.value(board, 'desc') || '').replace(/\s+/g, ' ').trim()
       desc.hidden = !about
       if (desc.textContent !== about) desc.textContent = about

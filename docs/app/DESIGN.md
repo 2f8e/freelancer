@@ -583,6 +583,12 @@ The first interface worked, and felt "like it's from when Trello was born": ever
 - **Four time budgets** stand above the list, those nearest their end first; without a budget there is no such card. On a phone they stand below the list.
 - The draft had leads and quotes in this list as well. They stay in Sales, as said above, and "Still to come" is therefore "To bill". "Finished" and "Lost" are buttons above the same list.
 
+### Boards, as they are built
+
+- **The list** (`src/pages/boards.js`): cards that are done of all, the time spent on them, what is overdue, with the mark of the project. A board without one has its own letters without a colour. The order is the one somebody gave them, until they sort.
+- **From a project** its board is one press away: a button beside the next step, whatever step is open. It is no step of its own, because a project need not have a board.
+- **On a board** the mark of the project stands beside the name. What Planfile's styles say differently (the choice of the view, the panels of the timeline) is put right in `src/css/app.css` under `.fl-board`; no file of the board is changed for it.
+
 ### The project, as it is built
 
 A **Record** (section 5), from the first call to the last payment (`src/pages/project.js`).
@@ -617,7 +623,7 @@ A number that is drawn is worked out from the records, by the code that is there
 - **Without a choice** it is orange, light or dark like the device.
 - **What has a meaning keeps its colour:** projects, charts, and late, soon and paid. A state is also a word.
 - **The font is Geist** (SIL Open Font License), one file of 30 KB for Latin, kept in the page. Other scripts use the font of the device. Papers keep their own fonts: layout 1 is not touched.
-- **The boards follow by the same values.** Tried on the real board in light and dark: readable without a change to Planfile's code. Still to be looked at: its windows, labels, the timeline, and its own board colours.
+- **The boards follow by the same values.** Tried on the real board in light and dark: readable without a change to Planfile's code. Its windows, labels, menus and timeline were looked at on 2026-12-29, light, dark and on a phone: the values carry over, and the timeline got the app's panels. Its own board colours are left out here, as before.
 
 ### Movement
 

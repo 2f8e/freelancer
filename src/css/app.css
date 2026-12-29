@@ -32,7 +32,17 @@
   .fl-over { order: 2; }
 }
 /* time budgets stand beside each other as far as there is room */
-.fl-budgets > .pf-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 4px 20px; }
+@container (min-width: 480px) {
+  .fl-budgets > .pf-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; }
+}
+@container (min-width: 900px) {
+  .fl-budgets > .pf-bars { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+}
+/* on a small phone there is room for one thing below the name of a project, and that is what comes next */
+@container (max-width: 420px) {
+  [data-test="work"] .pf-tcell-line:has(~ [data-col="next"]:not([data-empty="true"])) { display: none; }
+  .pf-list[data-test="work"] .pf-tcell[data-col="next"]:not([data-empty="true"])::before { content: none; }
+}
 /* ---- the round ---- */
 .fl-round { position: relative; flex: 1; min-height: 470px; }
 .pf-draw-ring, .pf-draw-ring-waits, .pf-draw-wait, .pf-draw-line { fill: none; stroke-linecap: round; }
@@ -135,6 +145,15 @@
 @media (pointer: coarse) {
   .fl-board-project > span:last-child { padding: 10px; }
 }
+.fl-board-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.fl-board-name > .pf-name { flex: 1; min-width: 0; }
+.fl-board-mark { display: contents; }
+/* the timeline and the buttons above a board are panels and choices like those of every other page */
+.fl-board .pf-bd-seg { padding: 3px; border-radius: 12px; background: var(--pf-slot); box-shadow: none; }
+.fl-board .pf-bd-seg-btn { border-radius: 9px; }
+.fl-board .pf-bd-seg-btn[aria-pressed="true"] { background: var(--pf-surface); box-shadow: var(--pf-shadow-card); }
+.fl-board :is(.pf-nums, .pf-tl, .pf-tl-side, .pf-tl-adding) { border-radius: var(--pf-r-panel); background: var(--pf-panel); box-shadow: var(--pf-shadow-panel); }
+.fl-board .pf-tl-meter > i { background: var(--pf-accent); }
 .fl-board-desc { margin: 0; overflow: hidden; color: var(--pf-muted); text-overflow: ellipsis; white-space: nowrap; }
 .fl-board > .pf-notice { flex: none; margin: 0 16px 12px; }
 .fl-board > .pf-stage { background: none; }

@@ -92,6 +92,55 @@ const stories = {
     return page
   },
 
+  'from a project to its board, on a phone': async () => {
+    const page = await open({ width: 320, height: 640, touch: true })
+    const T = on(page)
+    const tap = async (target) => {
+      await (typeof target === 'string' ? page.locator(q(target) + ':visible').first() : target).tap()
+      await settled(page)
+    }
+    const { web } = await seed(page)
+    await tap('page-work')
+    await tap('row-open')
+    t.eq([await where(page), await T('next-board').count()], ['project/' + web, 0], 'a project without a board has no button for one')
+    const make = (name) => page.evaluate(([name, project]) => window.planfile.store.tx('Board', (x) => {
+      const board = x.create('board', { name, project })
+      const list = x.create('list', { board, name: 'To do' })
+      x.create('card', { list, title: 'Photos', done: true })
+      const card = x.create('card', { list, title: 'Opening hours', due: '2026-01-02' })
+      x.create('time', { project, projectName: 'Website care', card, cardTitle: 'Opening hours', day: '2026-01-02', minutes: 90 })
+      return board
+    }), [name, project])
+    const project = web
+    const first = await make('Spring update')
+    await settled(page)
+    t.eq([await T('next-board').textContent(), await T('next-board').evaluate((el) => el.getBoundingClientRect().height >= 40), await fits(page)], ['Open the board', true, true], 'with one it stands at the top')
+    await tap('next-board')
+    t.eq([await where(page), await T('board-mark').textContent(), await fits(page)], ['board/' + first, 'WC', true], 'one press, and the board has the mark of its project')
+    await tap('board-up')
+    t.eq(await where(page), 'project/' + web + '/work', 'and leads back')
+    await page.evaluate((id) => window.__ctx.go('project/' + id), web)
+    const second = await make('Photo day')
+    await settled(page)
+    t.eq(await T('next-board').textContent(), 'Boards (2)', 'with several it says how many')
+    await tap('next-board')
+    t.eq(await T('go-board').allTextContents(), ['Spring update', 'Photo day'], 'and lets somebody choose')
+    await tap(T('go-board').nth(1))
+    t.eq(await where(page), 'board/' + second, 'the one that was chosen opens')
+    await tap('page-work')
+    await tap('viewtab-work-boards')
+    const row = T('row').filter({ hasText: 'Spring update' })
+    t.eq([await T('boards-lead').textContent(), await row.locator('.pf-tile').textContent(), await row.locator('[data-col="cards"] .pf-tcell-words').textContent(), await row.locator('[data-col="time"] .pf-tcell-words').textContent(), await fits(page)], ['Two boards, 2 cards open, 2 of them overdue.', 'WC', '1 of 2 done', '1:30 h', true], 'the list says how far each is, in the colour of its project')
+    await page.evaluate((id) => { const { store } = window.planfile; store.tx('Not done', (x) => { for (const list of store.children(id, 'list')) for (const card of store.children(list.id, 'card')) x.update(card.id, { done: false }) }) }, second)
+    await settled(page)
+    const none = T('row').filter({ hasText: 'Photo day' }).locator('[data-col="cards"]')
+    t.eq([await none.locator('.pf-tcell-words').textContent(), await none.locator('.pf-bar').evaluate((el) => el.hidden)], ['0 of 2 done', true], 'nothing done draws no bar')
+    await tap(row.locator(q('row-more')))
+    await tap('boards-project')
+    t.eq(await where(page), 'project/' + web, 'and leads to the project')
+    return page
+  },
+
   'by keyboard': async () => {
     const page = await open({ width: 1280, height: 800 })
     const T = on(page)

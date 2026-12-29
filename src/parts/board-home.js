@@ -88,3 +88,8 @@ export function timeByCard(store) {
   known.set(store, { version: store.version, cards })
   return cards
 }
+/** The time that was spent on the cards of a board, in seconds, archived ones among them. What still runs is left out. */
+export function timeOnBoard(store, boardId) {
+  const times = timeByCard(store)
+  return store.children(boardId, 'list').flatMap((list) => store.children(list.id, 'card')).reduce((sum, card) => sum + (times.get(card.id) || { seconds: 0 }).seconds, 0)
+}

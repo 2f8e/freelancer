@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.17
+
+Not released yet.
+
+- **A project leads to its board in one press:** "Open the board" stands beside its next step, or "Boards (2)" to choose from when it has several.
+- **Boards are a table:** how many cards are done, how much time was spent on them, and what is overdue, in the colour of the project. Its menu leads to the project.
+- **A board looks like part of the app:** it carries the mark of its project, and the timeline has the panels and buttons of every other page.
+- On a small phone the list of projects says what comes next, and no longer cuts it off behind the client.
+
 ## 2026.12.16
 
 Not released yet.
