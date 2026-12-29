@@ -7,6 +7,7 @@ import { clientOf, KIND, numbered, toWhom } from '../parts/paper-copy.js'
 import { linesOf, missingIn, papersIn, standOf, worthOf } from '../parts/paper-read.js'
 import { nameOf } from '../parts/crm-read.js'
 import { beenWords, dayWords } from '../parts/time-days.js'
+import { amount } from '../parts/time-words.js'
 import { button, fill, h } from '../shell/dom.js'
 import { recordPage } from '../shell/recordpage.js'
 import { billMark, correctIt, creditPart, enterPayment } from './bill-make.js'
@@ -20,7 +21,7 @@ import { acceptIt, declineIt, openBusiness, quoteFor } from './paper-make.js'
 import { repeatIt } from './repeat.js'
 import { templateIt } from './saved.js'
 import { drawSheets, largerButton, printer, savePdf } from './paper-out.js'
-import { count, todayOf } from './time-common.js'
+import { count, currencyOf, todayOf } from './time-common.js'
 
 export function mountPaper(ctx, at) {
   const { store } = ctx
@@ -171,8 +172,8 @@ export function mountPaper(ctx, at) {
         project(rec) && { label: 'Copy into a new quote', icon: 'plus', test: 'paper-copy', run: () => quoteFor(ctx, project(rec).id, at.id) },
         !bill && { label: 'Save as a template\u2026', icon: 'star', test: 'paper-template', run: () => templateIt(ctx, at.id) },
         ['accepted', 'declined'].includes(now.now) && { label: 'Take the answer back', icon: 'undo', test: 'paper-unanswer', run: () => ctx.act('Take the answer back', () => {
-          takeAnswerBack(store, at.id)
-          ctx.sayUndo('There is no answer any more', 'paper')
+          const off = takeAnswerBack(store, at.id)
+          ctx.sayUndo('There is no answer any more' + (off.price ? ', and ' + amount(off.price, currencyOf(ctx)) + ' is off the price of the project' : off.minutes ? ', and its time is off the project' : ''), 'paper')
         }) },
         !(bill && now.versions.length) && { label: 'Delete ' + KIND[kindOf(rec)].toLowerCase(), icon: 'trash', danger: true, test: 'paper-delete', run: () => ctx.act('Delete', () => {
           const path = bill ? billsPath(rec) : project(rec) ? 'project/' + project(rec).id + '/' + kindOf(rec) : 'sales/quotes'

@@ -6,7 +6,8 @@ import { nameOf } from './crm-read.js'
 import { hoursDetail } from './bill-words.js'
 import { clientOf, contactFor, numbered, timesOf, titleOfPaper } from './paper-copy.js'
 import { LAYOUT } from './paper-layout.js'
-import { linesOf, missingIn, papersIn } from './paper-read.js'
+import { acceptedOf, answeredCopy, isExtra, partsBilled } from './extra-read.js'
+import { linesOf, missingIn } from './paper-read.js'
 import { paperDay, paperMoney } from './paper-words.js'
 import { secondsOf } from './time-count.js'
 
@@ -23,30 +24,19 @@ const cash = (store, cents) => paperMoney(cents, ws(store, 'currency') || 'USD')
 
 // ---- what comes onto an invoice ----
 
-/** The quote whose price a project has, as somebody accepted it: the copy, or null. */
-function acceptedQuote(store, projectId) {
-  const doc = papersIn(store, projectId, 'quote').filter((one) => store.value(one, 'answer') === 'accepted').pop()
-  const version = doc && store.get(store.value(doc, 'answered') || '-')
-  return (version && store.value(version, 'copy')) || null
-}
-/** The items of an accepted quote, when they are the whole price; else null. One that was offered and taken is known by its task. */
-function itemsOfPrice(store, projectId, whole) {
-  const copy = acceptedQuote(store, projectId)
-  if (!copy || copy.billing !== 'fixed' || !Array.isArray(copy.items)) return null
-  const taken = (one) => !!store.get('a' + one.id.slice(1), { deleted: true })
-  for (const fits of [(one) => !one.optional, (one) => !one.optional || taken(one)]) {
-    const items = copy.items.filter((one) => fits(one) && one.sum !== null)
-    if (items.length > 0 && items.reduce((sum, one) => sum + one.sum, 0) === whole) return items
-  }
-  return null
-}
+/** The quote a project began with, as somebody accepted it: the copy, or null. */
+const acceptedQuote = (store, projectId) => acceptedOf(store, projectId).map((doc) => answeredCopy(store, doc)).find(Boolean) || null
 
 function priceLines(store, work, cents, detail) {
   const { whole, before } = work.price
   const line = { role: 'item', project: work.project, bills: 'price', price: cents }
-  const items = detail !== 'one' && before === 0 && cents === whole ? itemsOfPrice(store, work.key, whole) : null
-  if (items) return items.map((one) => ({ ...line, text: one.text || 'Item', detail: one.detail || null, price: one.price, quantity: one.quantity, unit: one.unit, untaxed: one.untaxed === true }))
-  if (before === 0 && cents === whole) return [{ ...line, text: work.name }]
+  const all = before === 0 && cents === whole
+  const parts = partsBilled(store, work.key, work.price, cents)
+  const nameOfPart = ({ doc }) => (doc && isExtra(store, doc) && titleOfPaper(store, doc)) || work.name
+  const itemsOf = ({ items }) => items.map((one) => ({ ...line, text: one.text || 'Item', detail: one.detail || null, price: one.price, quantity: one.quantity, unit: one.unit, untaxed: one.untaxed === true }))
+  if (parts && detail !== 'one' && parts.some((one) => one.items)) return parts.flatMap((one) => (one.items ? itemsOf(one) : [{ ...line, text: nameOfPart(one), price: one.sum }]))
+  if (all) return [{ ...line, text: work.name }]
+  if (parts) return parts.map((one) => ({ ...line, text: nameOfPart(one), price: one.sum }))
   const share = (cents * 100) / whole
   const part = (Number.isInteger(share) ? share + '% of ' : 'Part of ') + cash(store, whole)
   if (before === 0) return [{ ...line, text: 'Deposit for ' + work.name, detail: part }]

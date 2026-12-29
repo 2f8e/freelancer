@@ -17,13 +17,16 @@ export const PAPER = Object.freeze({
     // customer: only when it is not that of its project. day: the day on it, null for the day it is given out. until: valid until, null for that day and quoteDays. billing:
     // whether its items have a price each, or hours and a rate. answered: the version the answer is about. from: the
     // paper it was made from; for an invoice the one it replaces. due: the last day to pay, null for the day and so many days
-    // after it. replaces: the id of that invoice as plain words, since its draft may be gone. corrects: the version of an invoice that a credit note takes back. An invoice names no project, its lines do
+    // after it. replaces: the id of that invoice as plain words, since its draft may be gone. corrects: the version of an invoice that a credit note takes back. An invoice names no project, its lines do.
+    // extra: a quote for what comes on top of what was agreed before. addedPrice, addedBudget: by how much an accepted quote raised the price
+    // of its project and the time it may take, so that it can be taken off again. priceBefore: the price it found (extra-read.js)
     document: {
       prefix: 'd', parent: null, ordered: false,
       fields: {
         kind: oneOf(['spec', 'quote', 'invoice', 'credit'], 'spec'), customer: ref('customer'), project: ref('project'), contact: ref('contact'),
         title: str, day: date, until: date, billing: oneOf(['fixed', 'hourly'], 'fixed'), taxRate: int,
         answer: oneOf(['none', 'accepted', 'declined'], 'none'), answerDay: date, answered: ref('version'), from: ref('document'), due: date, replaces: str, corrects: ref('version'),
+        extra: bool, addedPrice: int, addedBudget: int, priceBefore: int,
       },
     },
     // Money that was spent. day: when it was paid. text: what for. category: which kind of cost, in the person's own words.
@@ -97,7 +100,7 @@ export const PAPER = Object.freeze({
     business: 'business name', website: 'website', taxNumber: 'tax number', taxName: 'name of the tax', taxRate: 'tax rate', quoteDays: 'days a quote is valid', quoteTerms: 'terms of a quote', paperSize: 'size of the paper',
     title: 'title', until: 'last day', answer: 'answer', answerDay: 'day of the answer', answered: 'version that was answered', from: 'where it came from', text: 'text', detail: 'details', quantity: 'quantity', unit: 'unit',
     minutes: 'length', optional: 'optional mark', number: 'number', layout: 'layout', copy: 'copy',
-    payDays: 'days to pay', howToPay: 'how to pay', due: 'last day to pay', corrects: 'invoice it corrects', bills: 'what it bills', times: 'time it bills', untaxed: 'mark for no tax', amount: 'amount', way: 'way it was paid', letter: 'letter', hourly: 'mark for a price per hour', last: 'last number', serial: 'number', payee: 'who was paid', category: 'category', receipt: 'place of the receipt', expense: 'expense it bills', included: 'time a retainer includes', lines: 'what stands on it', first: 'first day', every: 'how often it comes', covers: 'which time it is for', through: 'last one dealt with', skipped: 'those left out', takes: 'line it takes back', replaces: 'invoice it replaces',
+    payDays: 'days to pay', howToPay: 'how to pay', due: 'last day to pay', corrects: 'invoice it corrects', bills: 'what it bills', times: 'time it bills', untaxed: 'mark for no tax', amount: 'amount', way: 'way it was paid', letter: 'letter', hourly: 'mark for a price per hour', last: 'last number', serial: 'number', payee: 'who was paid', category: 'category', receipt: 'place of the receipt', expense: 'expense it bills', included: 'time a retainer includes', extra: 'mark for extra work', addedPrice: 'what it added to the price', addedBudget: 'time it added', priceBefore: 'price it was added to', lines: 'what stands on it', first: 'first day', every: 'how often it comes', covers: 'which time it is for', through: 'last one dealt with', skipped: 'those left out', takes: 'line it takes back', replaces: 'invoice it replaces',
     mailSpec: 'words of an email with a spec', mailQuote: 'words of an email with a quote', mailInvoice: 'words of an email with an invoice', mailCredit: 'words of an email with a credit note', mailReminder: 'words of a reminder',
     toName: 'who gets it', to: 'address', cc: 'copies', subject: 'subject', deviceName: 'device that sends it', attempt: 'number of tries', doneAt: 'when it was sent', service: 'mail service'
   },

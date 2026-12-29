@@ -3,7 +3,8 @@
 import { PlanfileError } from '../core/errors.js'
 import { clientOf, contactFor, copyOf, itemOf, numbered, titleOfPaper } from './paper-copy.js'
 import { LAYOUT } from './paper-layout.js'
-import { linesOf, missingIn, papersIn, standOf, versionsOf } from './paper-read.js'
+import { acceptedOf, answeredCopy, broughtBy, isExtra, lostRaise } from './extra-read.js'
+import { linesOf, missingIn, standOf, versionsOf } from './paper-read.js'
 import { paperMoney } from './paper-words.js'
 import { linesOfTemplate, pricedOf, priceOn, sameName, savedNamed } from './saved-read.js'
 
@@ -69,7 +70,7 @@ export function addQuote(store, { from = null, billing = null, template = null, 
   const way = billing || (source && isQuote ? store.value(source, 'billing') : known && store.value(known, 'billing') === 'hourly' && store.value(known, 'rate') !== null ? 'hourly' : 'fixed')
   return store.tx('New quote', (t) => {
     const { project, title } = place(t, store, at)
-    const id = t.create('document', { kind: 'quote', project, from, billing: way, title: (source && store.value(source, 'title')) || title, contact: source ? store.value(source, 'contact') : null, taxRate: isQuote ? store.value(source, 'taxRate') : ws(store, 'taxRate') })
+    const id = t.create('document', { kind: 'quote', project, from, ...(isQuote && isExtra(store, source) ? { extra: true } : {}), billing: way, title: (source && store.value(source, 'title')) || title, contact: source ? store.value(source, 'contact') : null, taxRate: isQuote ? store.value(source, 'taxRate') : ws(store, 'taxRate') })
     const rate = way === 'hourly' ? rateFor(store, known) : null
     const lines = source ? linesOf(store, source.id).filter((line) => isQuote || (store.value(line, 'role') === 'item' && store.value(line, 'text'))) : []
     for (const line of lines) {
@@ -199,19 +200,44 @@ export function declinePaper(store, docId, today) {
   if (!last) throw refuse('nobody has it yet')
   store.tx('Quote declined', (t) => t.update(docId, { answer: 'declined', answerDay: today, answered: last.id }))
 }
-/** The answer was a mistake. What came of it, such as tasks, stays: it may have been worked on. */
+/**
+ * The answer was a mistake. What came of it, such as tasks, stays: it may have been worked on. But what a quote put on top of
+ * what was agreed before goes off the price and the time again, or it would count twice once it is accepted after all.
+ * → { price, minutes } that went off
+ */
 export function takeAnswerBack(store, docId) {
-  live(store, docId, 'document')
-  store.tx('Take the answer back', (t) => t.update(docId, { answer: 'none', answerDay: null, answered: null }))
+  const doc = live(store, docId, 'document')
+  const project = store.get(store.value(doc, 'project') || '-')
+  const raised = store.value(doc, 'kind') === 'quote' && store.value(doc, 'answer') === 'accepted' && project && (isExtra(store, doc) || acceptedOf(store, project.id).length > 1)
+  const by = raised ? broughtBy(store, doc) : { price: 0, minutes: 0 }
+  const off = {}
+  const [price, budget] = project ? [store.value(project, 'price'), store.value(project, 'budget')] : [null, null]
+  if (by.price && price !== null && store.value(project, 'billing') === 'fixed') off.price = Math.max(0, price - by.price)
+  if (by.minutes && budget !== null) off.budget = Math.max(0, budget - by.minutes) || null
+  store.tx('Take the answer back', (t) => {
+    t.update(docId, { answer: 'none', answerDay: null, answered: null, addedPrice: null, addedBudget: null, priceBefore: null })
+    if (Object.keys(off).length) t.update(project.id, off)
+  })
+  return { price: 'price' in off ? price - off.price : 0, minutes: 'budget' in off ? budget - (off.budget || 0) : 0 }
+}
+
+/** Two quotes were accepted at once on two devices, and the project has the price of one: put the other on top as well. */
+export function addLost(store, projectId) {
+  const project = live(store, projectId, 'project')
+  const lost = lostRaise(store, projectId)
+  if (!lost) return
+  const budget = store.value(project, 'budget')
+  store.tx('Add extra work to the price', (t) => t.update(projectId, { price: store.value(project, 'price') + lost.price, ...(budget !== null && lost.minutes ? { budget: budget + lost.minutes } : {}) }))
 }
 
 /** The id of the task that comes from a line: the same on every device, so that two that accept at once make one. */
 export const taskIdOf = (lineId) => 'a' + lineId.slice(1)
 
 /**
- * What accepting a quote would do, to be shown and changed before: { items, picked, first, billing, price, rate, budget }.
- * `first`: no other quote of the project was accepted. For a further one, price and time are those of the project and
- * this one together.
+ * What accepting a quote would do, to be shown and changed before: { items, picked, first, billing, price, rate, budget, aside }.
+ * `first`: nothing was agreed before. Else it comes on top: price and time are those of the project and this one together,
+ * and the project stays billed as it is. Hours that are quoted beside a fixed price are added to it. `aside`: a fixed price
+ * beside hours; there is no price it could be added to, so it is billed by itself.
  */
 export function acceptPlan(store, docId, today, picked = null) {
   const doc = live(store, docId, 'document')
@@ -221,44 +247,52 @@ export function acceptPlan(store, docId, today, picked = null) {
   const ids = picked || copy.items.filter((one) => !one.optional).map((one) => one.id)
   const items = copy.items.filter((one) => ids.includes(one.id))
   const project = store.get(store.value(doc, 'project') || '-')
-  const others = project ? papersIn(store, project.id, 'quote').filter((one) => one.id !== docId && store.value(one, 'answer') === 'accepted') : []
-  const first = others.length === 0
-  const hourly = copy.billing === 'hourly'
+  const now = (field) => (project ? store.value(project, field) : null)
+  const others = project ? acceptedOf(store, project.id).filter((one) => one.id !== docId) : []
+  const first = others.length === 0 && !(isExtra(store, doc) && (now('billing') === 'fixed' ? now('price') : now('rate')) !== null)
+  const quoted = copy.billing === 'hourly' ? 'hourly' : 'fixed'
+  const billing = first || !project ? quoted : now('billing')
   const sum = (field) => items.reduce((all, one) => all + (one[field] || 0), 0)
-  const before = (field) => (first || !project ? 0 : store.value(project, field) || 0)
   const rates = new Set(items.map((one) => one.price))
+  // One rate for the project: that of its items when they agree, else what they come to by the hour
+  const rate = quoted !== 'hourly' ? null : rates.size === 1 ? [...rates][0] : sum('minutes') ? Math.round((sum('sum') * 60) / sum('minutes')) : null
   return {
-    version: last, items, first, billing: hourly ? 'hourly' : 'fixed', total: sum('sum'),
-    price: hourly ? null : before('price') + sum('sum'),
-    // One rate for the project: that of its items when they agree, else what they come to by the hour
-    rate: !hourly ? null : rates.size === 1 ? [...rates][0] : sum('minutes') ? Math.round((sum('sum') * 60) / sum('minutes')) : null,
-    budget: before('budget') + sum('minutes') || null,
+    version: last, items, first, billing, quoted, total: sum('sum'), aside: billing === 'hourly' && quoted === 'fixed',
+    price: billing === 'hourly' ? null : (first ? 0 : now('price') || 0) + sum('sum'),
+    rate: billing !== 'hourly' ? null : first ? rate : now('rate') ?? rate,
+    budget: first ? sum('minutes') || null : now('budget') === null ? null : now('budget') + sum('minutes'), // without a limit before, there is none now
   }
 }
 
 /**
  * A quote is accepted: its project is open, each item is a task with its estimate, and price or rate and the time it may
  * take are set. `picked`: the ids of the items taken; `price`, `rate`, `budget`: as somebody left them in the window;
- * `deposit`: cents of the price to begin an invoice with, or null. → { tasks: how many were made, invoice: its id or null }
+ * `deposit`: cents of the price to begin an invoice with, or null; `bill`: begin an invoice for what is billed by itself.
+ * → { tasks: how many were made, invoice: its id or null }
  */
-export function acceptQuote(store, docId, { picked, billing, price = null, rate = null, budget = null, tasks = true, deposit = null }, today) {
+export function acceptQuote(store, docId, { picked, billing, price = null, rate = null, budget = null, tasks = true, deposit = null, bill = false }, today) {
   const plan = acceptPlan(store, docId, today, picked)
   if (!plan) throw refuse('nobody has it yet')
   if (plan.items.length === 0) throw refuse('nothing of it was taken')
   const doc = store.get(docId)
   const project = store.get(store.value(doc, 'project') || '-')
+  const before = (field) => (plan.first ? 0 : store.value(project, field) || 0)
   let made = 0
   let invoice = null
   store.tx('Quote accepted', (t) => {
-    t.update(docId, { answer: 'accepted', answerDay: today, answered: plan.version.id })
+    t.update(docId, { answer: 'accepted', answerDay: today, answered: plan.version.id, ...(project ? { addedPrice: billing === 'fixed' && price !== null ? price - before('price') : null, addedBudget: budget !== null ? budget - before('budget') : null, priceBefore: billing === 'fixed' && !plan.first ? before('price') : null } : {}) })
     if (!project) return
     t.update(project.id, { state: 'open', archived: false, lost: null, budget, billing, ...(billing === 'fixed' ? { price } : { rate }) })
+    const copy = store.value(plan.version, 'copy')
+    const name = store.value(project, 'name') || 'the project'
+    const begin = (title) => t.create('document', { kind: 'invoice', customer: store.value(project, 'customer'), contact: store.value(project, 'contact'), title, taxRate: copy.taxRate })
     if (deposit && billing === 'fixed') {
       const share = (deposit * 100) / plan.total
-      const copy = store.value(plan.version, 'copy')
-      const name = store.value(project, 'name') || 'the project'
-      invoice = t.create('document', { kind: 'invoice', customer: store.value(project, 'customer'), contact: store.value(project, 'contact'), title: name, taxRate: copy.taxRate })
+      invoice = begin(name)
       t.create('line', { document: invoice, role: 'item', project: project.id, bills: 'price', price: deposit, text: 'Deposit for ' + name, detail: (Number.isInteger(share) ? share + '% of ' : 'Part of ') + paperMoney(plan.total, copy.currency) })
+    } else if (bill && plan.aside) {
+      invoice = begin(titleOfPaper(store, doc) || name)
+      for (const one of plan.items) t.create('line', { document: invoice, role: 'item', project: project.id, text: one.text || 'Item', detail: one.detail || null, price: one.price, quantity: one.quantity, unit: one.unit, untaxed: one.untaxed === true })
     }
     if (!tasks) return
     for (const one of plan.items) {
@@ -266,11 +300,31 @@ export function acceptQuote(store, docId, { picked, billing, price = null, rate 
       const there = t.get(id, { deleted: true })
       if (there && there.deleted === true) t.restore(id)
       if (there) continue
-      t.create('task', { project: project.id, name: one.text || 'Item', estimate: one.minutes, billable: true }, { id })
+      t.create('task', { project: project.id, name: one.text || 'Item', estimate: one.minutes, billable: !plan.aside }, { id })
       made++
     }
   })
   return { tasks: made, invoice }
+}
+
+/**
+ * A quote for what comes on top of what was agreed: small, and billed as its project is. What is in the price list has its
+ * price, its time and its details from there, unless they are said. → its id
+ */
+export function addExtra(store, projectId, { text, detail = null, price = null, minutes = null }) {
+  const project = live(store, projectId, 'project')
+  if (!text || !text.trim()) throw refuse('say what it is')
+  const hourly = store.value(project, 'billing') === 'hourly' && store.value(project, 'rate') !== null
+  const listed = savedNamed(store, 'item', text)
+  const from = listed ? pricedOf(store, listed) : { price: null, hourly: false, minutes: null }
+  const length = minutes ?? from.minutes
+  const first = acceptedOf(store, projectId).map((doc) => answeredCopy(store, doc)).find(Boolean)
+  return store.tx('New quote', (t) => {
+    const id = t.create('document', { kind: 'quote', project: projectId, extra: true, billing: hourly ? 'hourly' : 'fixed', title: store.value(project, 'name') + ': ' + text.trim(), taxRate: first ? first.taxRate ?? null : ws(store, 'taxRate') })
+    t.create('line', { document: id, role: 'item', text: listed ? store.value(listed, 'text') : text.trim(), detail: detail ?? (listed ? store.value(listed, 'detail') : null), minutes: length, untaxed: !!listed && store.value(listed, 'untaxed') === true, price: hourly ? store.value(project, 'rate') : price ?? priceOn({ ...from, minutes: length }, false) })
+    usualTerms(t, store, id)
+    return id
+  })
 }
 
 /** A deleted paper comes back with its lines. When its project was deleted before, it stands without one. */

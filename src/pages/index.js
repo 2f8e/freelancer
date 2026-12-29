@@ -40,6 +40,7 @@ import { mountWeek } from './time-week.js'
 import { expenseLine, expenseTitle, mountExpenses, newExpense, openExpense } from './spend.js'
 import { mountHome } from './home.js'
 import { mountFinance } from './finance.js'
+import { newExtra } from './extra.js'
 import { mountRepeats, newRepeat } from './repeat.js'
 import { mountSaved, openSaved, openTemplate } from './saved.js'
 import { mountYear } from './year.js'
@@ -66,6 +67,8 @@ function billedTime(ctx) {
 const sendingLater = (ctx) => void (ctx.hooks.sendVersion = (id) => sendVersion(ctx, id))
 /** The lists of invoices offer to plan one, and the plans show invoices. */
 const repeatingLater = (ctx) => void (ctx.hooks.newRepeat = (about) => newRepeat(ctx, about))
+/** The quotes of a project offer extra work, whose card shows quotes. */
+const extraLater = (ctx) => void (ctx.hooks.newExtra = (project) => newExtra(ctx, project))
 const billOf = (ctx, rec) => bookOf(ctx.store).invoices.get(rec.id)
 /** An entry as Search shows it. */
 const entry = (ctx, rec) => entryView(ctx.store, rec, ctx.now())
@@ -137,7 +140,7 @@ export const SCREEN = {
     expense: { icon: 'wallet', fields: ['payee', 'text', 'category', 'receipt', 'projectName'], title: expenseTitle, line: expenseLine, path: () => 'finance/expenses', open: (ctx, rec) => openExpense(ctx, rec.id) },
   },
   services: SERVICES,
-  features: [forTime, billedTime, mountTimer, mountMail, sendingLater, repeatingLater, mountBringIn, mountExport, mountBoardStage],
+  features: [forTime, billedTime, mountTimer, mountMail, sendingLater, repeatingLater, extraLater, mountBringIn, mountExport, mountBoardStage],
   state: { ...BOARD_STATE, usual: { ...(BOARD_STATE.usual || {}), accent: 'orange' } },
   tabs: [...FIRST_TABS, workspaceTab(timeSettings, 'currency money week monday sunday timer forgotten'), BUSINESS_TAB, ...BOARD_TABS, EXPORT_TAB, HISTORY_TAB, ...LAST_TABS],
   diagnostics: mountDiagnostics,

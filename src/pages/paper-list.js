@@ -2,7 +2,7 @@
 import { restorePaper } from '../parts/paper-actions.js'
 import { clientOf } from '../parts/paper-copy.js'
 import { orphanVersions, papersIn, standOf, worthOf } from '../parts/paper-read.js'
-import { nameOf, nextFollowUp } from '../parts/crm-read.js'
+import { nameOf, nextFollowUp, stateOf } from '../parts/crm-read.js'
 import { quotesOf, QUIET } from '../parts/sales-read.js'
 import { beenWords, dayWords, daysBetween, shortDay } from '../parts/time-days.js'
 import { amount } from '../parts/time-words.js'
@@ -166,11 +166,13 @@ export function mountPapers(ctx, projectId, kind) {
     },
   })
   const add = button(spec ? 'Another spec' : 'Another quote', { class: 'pf-btn', test: spec ? 'spec-more' : 'quote-more', icon: 'plus', onclick: () => (spec ? specFor(ctx, projectId) : quoteFor(ctx, projectId, null)) })
+  const extra = !spec && button('Extra work\u2026', { class: 'pf-btn', test: 'quote-extra', icon: 'plus', onclick: () => ctx.hooks.newExtra(projectId) })
   const quote = button('Make a quote from it', { class: 'pf-btn pf-primary', test: 'spec-to-quote', icon: 'plus', onclick: () => quoteFor(ctx, projectId) })
-  const row = h('div', { class: 'fl-adds' }, spec && quote, add)
+  const row = h('div', { class: 'fl-adds' }, spec && quote, extra, add)
   return { el: h('div', { class: 'pf-stack' }, list.el, row), paint() {
     list.paint()
     row.hidden = papersIn(store, projectId, kind).length === 0 || ctx.frozen()
+    if (extra) extra.hidden = stateOf(store, store.get(projectId)) !== 'open'
     if (spec) quote.hidden = papersIn(store, projectId, 'quote').length > 0
   } }
 }

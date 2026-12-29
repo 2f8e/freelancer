@@ -121,17 +121,19 @@ export function acceptIt(ctx, id) {
   const project = store.get(store.value(store.get(id), 'project') || '-')
   const optional = items.filter((one) => one.optional)
   const hourly = plan.billing === 'hourly'
+  const was = !plan.first && project && !hourly ? store.value(project, 'price') : null
   const picked = (values) => items.filter((one) => !one.optional || values['take-' + one.id]).map((one) => one.id)
   const firm = plan.items.length
   openForm(ctx, {
     test: 'accept', title: 'The quote is accepted', submit: 'Accepted',
-    intro: (project ? '\u201c' + nameOf(store, project) + '\u201d becomes an open project' + (firm ? ' with ' + count(firm, 'task', 'tasks') : '') + (plan.first ? '.' : '. It has accepted quotes already, so this one comes on top.') : 'Its project was deleted, so only the answer is kept.') + ' Undo takes it back.',
+    intro: (project ? '\u201c' + nameOf(store, project) + (plan.first ? '\u201d becomes an open project' + (firm ? ' with ' + count(firm, 'task', 'tasks') : '') : '\u201d gets ' + count(firm, 'more task', 'more tasks')) + (plan.first ? '.' : plan.aside ? '. It is billed by the hour, and stays so. This price is billed by itself, and time on its tasks is not billed again.' : plan.quoted === 'hourly' && plan.billing === 'fixed' ? '. It has a fixed price, and stays so: what these hours come to is added to it.' : '. It comes on top of what was agreed before.') : 'Its project was deleted, so only the answer is kept.') + ' Undo takes it back.',
     fields: [
       ...optional.map((one) => ({ id: 'take-' + one.id, label: 'Also taken: ' + one.text + (one.sum === null ? '' : ', ' + cash(one.sum)), kind: 'check' })),
-      ...(!project ? [] : hourly
+      ...(!project || (hourly && !plan.first) ? [] : hourly
         ? [{ id: 'rate', label: 'Rate per hour', kind: 'smart', value: plan.rate, ...moneySmart(ctx) }]
-        : [{ id: 'price', label: 'Price of the project' + (taxRate ? ', before tax' : '') + (optional.length ? ', without what is ticked above' : ''), kind: 'smart', value: plan.price, ...moneySmart(ctx) }]),
+        : [{ id: 'price', label: 'Price of the project' + (was ? ', ' + cash(was) + ' until now' : '') + (taxRate ? ', before tax' : '') + (optional.length ? ', without what is ticked above' : ''), kind: 'smart', value: plan.price, ...moneySmart(ctx) }]),
       ...(!project ? [] : [{ id: 'budget', label: 'Time it may take', kind: 'smart', value: plan.budget, ...budgetSmart(ctx) }, { id: 'tasks', label: 'Make a task of each item', kind: 'check', value: true }]),
+      ...(plan.aside && project ? [{ id: 'bill', label: 'Begin the invoice for it: ' + cash(plan.total), kind: 'check', value: true }] : []),
       ...(!project || hourly || !plan.total ? [] : [
         { id: 'deposit', label: 'Begin an invoice for a deposit', kind: 'check' },
         { id: 'share', label: 'How much of ' + cash(plan.total) + '?', kind: 'smart', value: Math.round(plan.total / 2), required: 'Say how much, such as \u201c50%\u201d.', read: (text) => readShare(text, plan.total, plan.total), show: cash, when: (now) => now.deposit === true },
@@ -141,7 +143,7 @@ export function acceptIt(ctx, id) {
       const ids = picked(values)
       const all = acceptPlan(store, id, today, ids)
       const more = (field) => (values[field] === null ? null : values[field] + ((all[field] || 0) - (plan[field] || 0))) // what is ticked comes on top of what stands there
-      const made = acceptQuote(store, id, { picked: ids, billing: plan.billing, price: hourly ? null : more('price'), rate: hourly ? values.rate : null, budget: values.budget === null && all.budget ? all.budget - (plan.budget || 0) || null : more('budget'), tasks: values.tasks === true, deposit: values.deposit ? values.share : null }, today)
+      const made = acceptQuote(store, id, { picked: ids, billing: plan.billing, price: hourly ? null : more('price'), rate: !hourly ? null : plan.first ? values.rate : plan.rate, bill: values.bill === true, budget: values.budget === null && all.budget ? all.budget - (plan.budget || 0) || null : more('budget'), tasks: values.tasks === true, deposit: values.deposit ? values.share : null }, today)
       ctx.sayUndo('Accepted' + (made.tasks ? ', and ' + count(made.tasks, 'task', 'tasks') + ' made' : ''), 'paper')
       return made.invoice ? 'document/' + made.invoice : project ? 'project/' + project.id + '/work' : undefined
     },

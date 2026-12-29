@@ -231,6 +231,16 @@ All three are a **paper**: a list of blocks with a head, sent to somebody, answe
 
 One window says what will happen, and one press does it: the project opens, each item becomes a task with its estimate, price or rate and budget are set, and, if wanted, the invoice for the deposit is prepared. It can be undone, since nothing has left the house.
 
+### Extra work
+
+What a client wants on the way is quoted before it is done. "Quote extra work" stands on the page of an open project, below its tasks, and beside its quotes: what it is, what it costs, how long it takes. That makes a quote like any other, only small, with the mark `extra`. It is not made from the spec, whose items were quoted already.
+
+- **It comes on top.** Once it is accepted, the price and the time the project may take go up by it, also when that price was typed by hand and never quoted. A project without a limit of time gets none. Its items become tasks.
+- **The project stays billed as it is.** Hours that are quoted beside a fixed price are added to it as what they come to. A fixed price beside hours is billed by itself: accepting begins its invoice, and time on its tasks is not billed again.
+- **The quote knows what it added** (`addedPrice`, `addedBudget`). "Take the answer back" takes that off again, so that it does not count twice when it is accepted after all. The first quote of a project leaves its price where it is.
+- **An invoice says what it is for.** When what is billed is exactly what one or more quotes brought, their items or titles stand on it. Else it is a part or a rest, as before.
+- The card says what was agreed first, and what on top.
+
 ### What to bill
 
 "Make an invoice" shows everything that could be on it, already ticked: time not billed (as one line, by task or by entry), the rest of the fixed price or a share of it, items of the quote, expenses. The sum is at the bottom. An expense always has a line of its own, so it can be found among the receipts. A time entry that is on an invoice carries its number and is not offered again. On a draft it can be taken off. Once sent, it cannot be changed or deleted here. Time does not know this and could still change it; the version keeps what was billed, and a notice shows the difference.
@@ -404,6 +414,7 @@ Built in 2026.12.7. Four things are handed to others, and each has its button wh
 | --- | --- |
 | Both accept the same quote | Each task gets its id from the line, so there is one of each. (Tested) |
 | One accepts version 1, one goes on writing | Accepted stays with version 1; the rest is a draft of version 2 |
+| Two extra quotes are accepted, one here, one there | The project has the price of one of them. The card "Extra work" says what the quotes come to and offers that sum |
 | One accepts, one declines | The later one counts, and the activity shows both |
 | The same time on two invoices | Drafts: the later one has it, the other shows a notice. Already sent: both show it, and which hours |
 | The same draft was sent from both | Two versions, two messages. A notice: the client got it twice, which number counts? |

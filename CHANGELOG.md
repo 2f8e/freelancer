@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.25
+
+Not released yet.
+
+- **Extra work:** "Quote extra work" stands on the page of an open project. It makes a small quote, and once that is accepted, the price of the project and the time it may take go up by it. The project says what was agreed first and what on top, and an invoice names what it is for.
+- **A second quote no longer changes how a project is billed.** A fixed price that was accepted on a project by the hour turned all of it into a fixed price, and its hours were not offered for an invoice any more.
+- **"Take the answer back"** on a further quote takes its price off the project again. Accepted once more, it was counted twice. If you did that before, look at the price of that project.
+
 ## 2026.12.24
 
 Not released yet.

@@ -26,6 +26,7 @@ import { sourceButton } from './sources.js'
 import { billIt, enterPayment } from './bill-make.js'
 import { mountPapers, stepState } from './paper-list.js'
 import { acceptIt, declineIt, quoteFor, specFor } from './paper-make.js'
+import { canGrow, mountExtra, newExtra } from './extra.js'
 import { mountRetainer, newRepeat } from './repeat.js'
 import { mountBudget } from './time-budget.js'
 import { currencyOf, moneySmart, todayOf } from './time-common.js'
@@ -84,7 +85,7 @@ export function mountProject(ctx, at) {
   const stack = (parts) => ({ el: h('div', { class: 'pf-stack' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) })
   /** How far it is stands first. The tasks and the time are the skeleton of the work; whom it is for and what it costs stand between them. */
   function mountWork() {
-    return stack([mountRetainer(ctx, at.id), mountBudget(ctx, at.id), mountTasks(ctx, at.id), mountProjectBoards(ctx, at.id), card(people(), billingFields(ctx, at.id), colourField(ctx, at.id)), mountProjectTime(ctx, at.id), mountProjectExpenses(ctx, at.id), seldom()])
+    return stack([mountRetainer(ctx, at.id), mountBudget(ctx, at.id), mountTasks(ctx, at.id), mountExtra(ctx, at.id), mountProjectBoards(ctx, at.id), card(people(), billingFields(ctx, at.id), colourField(ctx, at.id)), mountProjectTime(ctx, at.id), mountProjectExpenses(ctx, at.id), seldom()])
   }
   /** What each step says on its tab: what became of it, and that it is over. */
   function leadStep(rec) {
@@ -176,6 +177,7 @@ export function mountProject(ctx, at) {
       return [
         ['lead', 'open'].includes(now) && { label: 'Add time', icon: 'clock', test: 'project-menu-time', run: () => newTime(ctx, about) },
         ['lead', 'open'].includes(now) && { label: 'Add expense', icon: 'tag', test: 'project-menu-expense', run: () => newExpense(ctx, about) },
+        canGrow(ctx, rec) && { label: 'Quote extra work\u2026', icon: 'plus', test: 'project-menu-extra', run: () => newExtra(ctx, at.id) },
         ['lead', 'open'].includes(now) && { label: 'Repeating invoice or retainer\u2026', icon: 'repeat', test: 'project-menu-repeat', run: () => newRepeat(ctx, about) },
         { label: 'Plan a follow-up', icon: 'calendar', test: 'project-follow', run: () => newFollowUp(ctx, about) },
         { label: 'Report for somebody else\u2026', icon: 'text', test: 'project-report', run: () => openReport(ctx, at.id) },
