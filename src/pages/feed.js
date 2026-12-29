@@ -2,6 +2,9 @@
 // Follow-ups stand first, since they are to be done. Everything is changed in a small window, and saved at once.
 import { stampTime } from '../core/clock.js'
 import { removeNote, setDone } from '../parts/crm-actions.js'
+import { eventsOf } from '../parts/clients-read.js'
+import { KIND, numbered } from '../parts/paper-copy.js'
+import { amount } from '../parts/time-words.js'
 import { aboutOf, feedOf, isFollowUp, isOpenFollowUp, nameOf, stateOf, timeOf } from '../parts/crm-read.js'
 import { pastWords } from '../parts/time-days.js'
 import { dayOf } from '../parts/time-count.js'
@@ -11,6 +14,9 @@ import { stateMark } from '../shell/pieces.js'
 import { createRows, keepPlace } from '../shell/rows.js'
 import { daySmart, dueState, emailSmart, followWords, kindWords, pathOf } from './common.js'
 import { todayOf } from './time-common.js'
+import { openPayment } from './bill-make.js'
+import { openCopy } from './paper-list.js'
+import { currencyOf } from './time-common.js'
 import { openMail } from './mail.js'
 import { mailMark } from './mail-marks.js'
 import { newFollowUp, newNote } from './make.js'
@@ -88,6 +94,39 @@ export function mountFeed(ctx, about) {
       },
     }
   }
+  /** What the papers and payments say happened: "Quote accepted", "$2,400 came in for 2026-A012". A press leads to it. */
+  const wordsOf = (one) => {
+    if (one.kind === 'paid') {
+      const cents = store.value(one.payment, 'amount') || 0
+      return amount(Math.abs(cents), one.bill.currency || currencyOf(ctx)) + (cents < 0 ? ' paid back for ' : ' came in for ') + (one.bill.serial || 'an invoice')
+    }
+    if (one.kind === 'answer') return KIND[store.value(one.doc, 'kind')] + ' ' + (one.answer === 'declined' ? 'declined' : store.value(one.doc, 'kind') === 'spec' ? 'agreed' : 'accepted')
+    const kind = store.value(one.version, 'kind')
+    const number = store.value(one.version, 'number')
+    return KIND[kind] + (numbered(kind) ? ' ' + (store.value(one.version, 'serial') || '') : number > 1 ? ', version ' + number : '') + ' given out'
+  }
+  function openEvent(one) {
+    if (one.kind === 'paid') return openPayment(ctx, one.payment.id)
+    const doc = one.kind === 'answer' ? one.doc : store.get(store.value(one.version, 'document') || '-')
+    if (doc) ctx.go('document/' + doc.id)
+    else openCopy(ctx, one.version)
+  }
+  const events = new Map() // id → its row, made once
+  function eventRow(one) {
+    if (!events.has(one.id)) {
+      let now = one
+      const text = h('span', { class: 'fl-feed-text', test: 'feed-text' })
+      const head = h('span', { class: 'fl-feed-head', test: 'feed-head' })
+      events.set(one.id, { el: h('li', { class: 'fl-feed-row', test: 'feed-row', id: one.id, 'data-event': one.kind }, h('button', { type: 'button', class: 'fl-feed-main', test: 'feed-event', onclick: () => openEvent(now) }, text, head)), paint(next) {
+        now = next
+        if (text.textContent !== wordsOf(now)) text.textContent = wordsOf(now)
+        const day = pastWords(now.day, todayOf(ctx))
+        if (head.textContent !== day) head.textContent = day
+      } })
+    }
+    events.get(one.id).paint(one)
+    return events.get(one.id).el
+  }
   const mailTime = (rec) => Date.parse(store.value(rec, 'doneAt') || store.value(rec, 'at')) || 0
   const mails = () => store.list('message', { where: { [about.type]: about.id } })
 
@@ -132,10 +171,12 @@ export function mountFeed(ctx, about) {
     el,
     paint() {
       const feed = feedOf(store, about)
-      const when = (rec) => (rec.type === 'message' ? mailTime(rec) : timeOf(store, rec))
-      const happened = [...feed.past, ...mails()].sort((a, b) => when(b) - when(a))
+      const story = eventsOf(store, about)
+      const when = (rec) => (rec.at && !rec.type ? rec.at : rec.type === 'message' ? mailTime(rec) : timeOf(store, rec))
+      const happened = [...feed.past, ...mails(), ...story].sort((a, b) => when(b) - when(a))
+      for (const id of events.keys()) if (!story.some((one) => one.id === id)) events.delete(id)
       rows.arrange(open, feed.open.map((rec) => rows.of(rec, build)))
-      rows.arrange(past, happened.map((rec) => rows.of(rec, rec.type === 'message' ? buildMail : build)))
+      rows.arrange(past, happened.map((rec) => (rec.type ? rows.of(rec, rec.type === 'message' ? buildMail : build) : eventRow(rec))))
       openHead.hidden = open.hidden = feed.open.length === 0
       pastHead.hidden = past.hidden = happened.length === 0
       none.hidden = feed.open.length + happened.length > 0

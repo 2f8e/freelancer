@@ -264,7 +264,7 @@ const stories = {
     await T('feed-edit').click()
     await page.evaluate(() => window.planfile.store.tx('Elsewhere', (tx) => tx.remove(window.planfile.store.list('activity')[0].id), { origin: 'external' }))
     await settled(page)
-    t.eq([await T('edit-note').count(), await T('feed-row').count()], [0, 0], 'a note that is deleted elsewhere closes its window')
+    t.eq([await T('edit-note').count(), await T('feed-edit').count()], [0, 0], 'a note that is deleted elsewhere closes its window')
     await T('end-delete').click()
     await settled(page)
     t.eq([await where(page), await T('toast-action').isVisible()], ['work/projects', true], 'after deleting a project the list is there, with Undo')

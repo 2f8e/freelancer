@@ -1,7 +1,6 @@
 // What the pages about clients and projects share: how a row says what it is about, and fields that take a day, an
 // amount or an address and show what they understood.
-import { clientOf, contactOf, contactsOf, isFollowUp, lastTouch, nameOf, nextFollowUp, projectsIn, stateOf } from '../parts/crm-read.js'
-import { owed } from '../parts/bill-read.js'
+import { clientOf, contactOf, isFollowUp, lastTouch, nameOf, nextFollowUp, stateOf } from '../parts/crm-read.js'
 import { readDays, readEmail } from '../parts/crm-words.js'
 import { colourOf } from '../parts/time-colour.js'
 import { agoWords, dayWords, dueWords, readDue, shortDay } from '../parts/time-days.js'
@@ -75,27 +74,6 @@ export function workRow(ctx, rec) {
     line: client ? nameOf(store, client) : '',
     facts: [next && followWords(store, next), spentWords(ctx, rec), billingWords(ctx, rec)],
     state: (next && dueState(ctx, next)) || budgetState(ctx, rec),
-    path: pathOf(rec),
-  }
-}
-/** What a client owes, as the amount at the end of a row. */
-function owes(ctx, id) {
-  const now = owed(ctx.store, todayOf(ctx), id)
-  return now.open > 0 && !now.mixed ? { amount: amount(now.open, now.currency), state: now.late > 0 ? { word: 'Late', tone: 'bad' } : { word: 'Owes you', tone: 'info' } } : {}
-}
-export function clientRow(ctx, rec) {
-  const { store } = ctx
-  const [contact] = contactsOf(store, rec.id)
-  const mine = (all) => all.filter((one) => store.value(one, 'customer') === rec.id).length
-  const [open, leads] = [mine(projectsIn(store, 'open')), mine(projectsIn(store, 'lead'))]
-  const reach = contact ? [store.value(contact, 'name'), store.value(contact, 'phone') || store.value(contact, 'email')] : [store.value(rec, 'phone') || store.value(rec, 'email')]
-  return {
-    id: rec.id,
-    title: nameOf(store, rec),
-    line: reach.filter(Boolean).join(' \u00b7 '),
-    facts: [open > 0 && count(open, 'open project', 'open projects'), leads > 0 && count(leads, 'lead', 'leads')],
-    ...owes(ctx, rec.id),
-    done: store.value(rec, 'archived') === true,
     path: pathOf(rec),
   }
 }

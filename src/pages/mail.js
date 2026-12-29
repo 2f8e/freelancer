@@ -16,7 +16,7 @@ import { openFields, openForm } from '../shell/forms.js'
 import { listPage } from '../shell/listpage.js'
 import { notice } from '../shell/pieces.js'
 import { HANDS, handOver, keepSeries, mySeries, pickedSeries, seriesFields } from './bill-make.js'
-import { emailSmart } from './common.js'
+import { emailSmart, many, markOf } from './common.js'
 import { mailMark } from './mail-marks.js'
 import { openCopy } from './paper-list.js'
 import { drawSheets, fileName, savePdf } from './paper-out.js'
@@ -276,14 +276,27 @@ export function openMail(ctx, id) {
   })
 }
 
+/** What an email was about: "Invoice 2026-A012", "Quote, version 2", "Reminder, 2026-A012". */
+function aboutMail(store, rec) {
+  const version = store.get(store.value(rec, 'version') || '-') || null
+  const v = (field) => (version ? store.value(version, field) : null)
+  const reminder = store.value(rec, 'kind') === 'reminder'
+  if (!version) return reminder ? 'Reminder' : ''
+  if (reminder) return 'Reminder, ' + (v('serial') || 'no number')
+  return KIND[v('kind')] + (numbered(v('kind')) ? ' ' + (v('serial') || '') : v('number') > 1 ? ', version ' + v('number') : '')
+}
 /** The row of an email. */
 export function mailRow(ctx, rec) {
   const { store } = ctx
   const next = ctx.frozen() ? null : mailNext(ctx, rec)
   const [first] = next ? next.actions : []
+  const project = store.get(store.value(rec, 'project') || '-') || null
+  const at = Date.parse(store.value(rec, 'doneAt') || store.value(rec, 'at')) || 0
   return {
-    id: rec.id, title: whom(store, rec), line: store.value(rec, 'subject') || '',
-    facts: [store.value(rec, 'to') !== whom(store, rec) && store.value(rec, 'to'), beenWords(dayOf(Date.parse(store.value(rec, 'doneAt') || store.value(rec, 'at'))), todayOf(ctx))],
+    id: rec.id, title: whom(store, rec), line: store.value(rec, 'subject') || '', mark: markOf(ctx, project, project ? undefined : whom(store, rec)),
+    facts: [aboutMail(store, rec), beenWords(dayOf(at), todayOf(ctx))],
+    cells: { what: aboutMail(store, rec), when: beenWords(dayOf(at), todayOf(ctx)) },
+    by: { when: at }, words: [store.value(rec, 'to'), store.value(rec, 'cc'), store.value(rec, 'text')].filter(Boolean).join(' '),
     state: mailMark(ctx, rec), open: () => openMail(ctx, rec.id),
     act: first && !first.quiet ? { label: first.label, run: first.run } : null,
   }
@@ -299,19 +312,24 @@ export function mountEmails(ctx) {
     test: 'emails', title: 'Emails',
     lead() {
       const service = ctx.hooks.mail.ready()
-      return service ? service.says(ctx.services.info(service.id).keys) + ', with ' + service.name : ''
+      const left = unsentMails(ctx).length
+      return [left > 0 && many(left) + (left === 1 ? ' has' : ' have') + ' not gone out.', service && service.says(ctx.services.info(service.id).keys) + ', with ' + service.name + '.'].filter(Boolean).join(' ')
     },
     above: how.el,
     paintAbove: () => how.paint(ctx.hooks.mail.ready() || ctx.frozen() ? null : { tone: 'info', text: 'Email is not connected in this browser. Once it is, the app sends your quotes and invoices itself.', actions: [{ label: 'Connect email\u2026', test: 'emails-connect-go', run: () => connectEmail(ctx) }] }),
-    read() {
+    search: 'Search emails',
+    filters: [{ id: 'which', label: 'Which', usual: 'all', options: [{ id: 'all', label: 'All' }, { id: 'left', label: 'Not sent' }, { id: 'sent', label: 'Sent' }, { id: 'dropped', label: 'Cancelled' }] }],
+    columns: [{ id: 'title', label: 'To' }, { id: 'what', label: 'About', wide: true }, { id: 'when', label: 'When', down: true }, { id: 'state', label: 'State' }],
+    read({ which }) {
       const all = mailsOf(store)
       const of = (...states) => all.filter((rec) => states.includes(ctx.hooks.mail.stateOf(rec))).map((rec) => mailRow(ctx, rec))
-      return { groups: [
+      const groups = [
         { id: 'left', title: 'Not sent', rows: of('waiting', 'failed', 'unsure', 'going') },
         { id: 'sent', title: 'Sent', rows: of('sent') },
         { id: 'dropped', title: 'Cancelled', rows: of('cancelled') },
-      ] }
+      ]
+      return { groups: which === 'all' ? groups : groups.filter((one) => one.id === which).map((one) => ({ ...one, title: '' })), counts: { which: { all: all.length, ...Object.fromEntries(groups.map((one) => [one.id, one.rows.length])) } } }
     },
-    empty: () => ({ title: 'No emails yet', text: 'Open a quote or an invoice and press \u201cSend it\u201d. The paper goes along as a PDF, and here stands whether it was sent.', actions: [{ label: 'To the quotes', test: 'emails-quotes', run: () => ctx.go('sales/quotes') }, { label: 'To the invoices', test: 'emails-invoices', run: () => ctx.go('finance/invoices') }] }),
+    empty: ({ which }) => (mailsOf(store).length ? { title: { left: 'Every email went out', sent: 'No email was sent yet', dropped: 'No email was cancelled' }[which] } : { title: 'No emails yet', text: 'Open a quote or an invoice and press \u201cSend it\u201d. The paper goes along as a PDF, and here stands whether it was sent.', actions: [{ label: 'To the quotes', test: 'emails-quotes', run: () => ctx.go('sales/quotes') }, { label: 'To the invoices', test: 'emails-invoices', run: () => ctx.go('finance/invoices') }] }),
   })
 }

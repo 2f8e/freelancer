@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.13
+
+Not released yet.
+
+- **Clients** shows for each what they owe, what they were billed, their open work and when you were last in touch. Above the list stand your biggest client and how long invoices take to be paid. Search it, by contact too, or show only those who owe you.
+- **The page of a client** begins with what they owe, what is not billed yet, what they were billed and how fast they pay. Quotes and emails have their own tabs beside projects, invoices and contacts.
+- **"What happened" writes itself:** quotes and invoices given out, answers and payments stand among your notes and emails, on clients and on projects. A press opens the paper or the payment.
+- **Emails are a table:** to whom, about which paper, when, and whether it went out. What did not go out stands first and says what to do.
+
 ## 2026.12.12
 
 Not released yet.
