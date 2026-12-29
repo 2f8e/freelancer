@@ -14,6 +14,7 @@ import { correctIt, creditPart, enterPayment, openPayment } from './bill-make.js
 import { figures } from './bill-list.js'
 import { remindOf, sendPaper } from './mail.js'
 import { openCopy } from './paper-list.js'
+import { projectHome } from './projects.js'
 import { count, currencyOf, todayOf } from './time-common.js'
 
 /** The projects an invoice bills: those on its lines. */
@@ -22,7 +23,9 @@ export const projectsOn = (store, docId) => Array.from(new Set(linesOf(store, do
 /** The page a paper belongs to: its project, or Finance when it bills several of them or none. As the way back at its top. */
 export function paperHome(ctx, id) {
   const doc = ctx.store.get(id)
-  return doc && numbered(ctx.store.value(doc, 'kind')) && projectsOn(ctx.store, id).length !== 1 ? 'finance' : 'work'
+  if (!doc) return 'work'
+  if (numbered(ctx.store.value(doc, 'kind'))) return projectsOn(ctx.store, id).length === 1 ? 'work' : 'finance'
+  return ctx.store.value(doc, 'project') ? projectHome(ctx, ctx.store.value(doc, 'project')) : 'sales'
 }
 
 /** What to do now with an invoice or a credit note. `missing`: what missingInBill says of a draft. */

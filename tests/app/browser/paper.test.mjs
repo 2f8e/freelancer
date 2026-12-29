@@ -127,6 +127,7 @@ const stories = {
     await tap('viewtab-sales-quotes')
     t.eq([await T('group-title').allTextContents(), await T('row-title').allTextContents(), await fits(page)], [['Not given out yet'], ['Online shop'], true], 'quotes stand under Sales')
     await tap('row-open')
+    t.eq(await page.locator('[aria-current="page"]:visible').getAttribute('data-test'), 'page-sales', 'the quote of a lead belongs to Sales, as the lead does')
     await tap('tab-preview')
     const width = () => T('preview').locator('svg').first().evaluate((el) => Math.round(el.getBoundingClientRect().width))
     const small = await width()

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.22
+
+Not released yet.
+
+- **Entries of one day without a time of day** stand in the order you wrote them in.
+- **The quote or spec of a lead** belongs to Sales in the bar, as the lead does.
+
 ## 2026.12.21
 
 The first version to download. Freelancer keeps the work of a freelancer in one HTML file that saves into itself. It works offline and needs no server and no account.
