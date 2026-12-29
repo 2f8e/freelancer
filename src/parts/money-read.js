@@ -8,6 +8,12 @@ import { addDays, weekOf } from './time-days.js'
 const WEEKS = 5
 const homeOf = (store) => (store.get('ws') && store.value(store.get('ws'), 'currency')) || 'USD'
 
+/** How many days a client has to pay an invoice: their own, else the usual ones. `client`: a record, or null. */
+export function payDaysOf(store, client) {
+  const ws = store.get('ws')
+  return (client ? store.value(client, 'payDays') : null) ?? (ws ? store.value(ws, 'payDays') : null) ?? PAY_DAYS
+}
+
 /**
  * When money should come, by the day it is due, in the currency of the workspace: { marks: [{ id: 'late', 'week 0' to 'week 4' or
  * 'later', first, last (days, null for late and later), owed, left, n }], owed, left, others (invoices in another currency, in
@@ -16,7 +22,6 @@ const homeOf = (store) => (store.get('ws') && store.value(store.get('ws'), 'curr
  */
 export function comingOf(store, today, weekStart = 0) {
   const home = homeOf(store)
-  const ws = store.get('ws')
   const week = weekOf(today, weekStart)
   const marks = [
     { id: 'late', first: null, last: null },
@@ -38,7 +43,7 @@ export function comingOf(store, today, weekStart = 0) {
   for (const work of unbilled(store).filter(worthBilling)) {
     if (work.sum <= 0) continue
     const client = work.client ? store.get(work.client) : null
-    at(addDays(today, (client ? store.value(client, 'payDays') : null) ?? (ws ? store.value(ws, 'payDays') : null) ?? PAY_DAYS)).left += work.sum
+    at(addDays(today, payDaysOf(store, client))).left += work.sum
   }
   const sum = (key) => marks.reduce((cents, one) => cents + one[key], 0)
   return { marks: marks.filter((one) => one.first || one.owed > 0 || one.left > 0), owed: sum('owed'), left: sum('left'), others }

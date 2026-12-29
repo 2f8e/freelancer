@@ -37,7 +37,7 @@ export function mountFinance(ctx) {
   // ---- when the money comes ----
   const coming = columnChart({ test: 'finance-coming', label: 'When money should come, by the week it is due', tick: shortCash(ctx) })
   const usual = h('p', { class: 'fl-dim', test: 'finance-usual' })
-  const comes = card('finance-comes', 'When the money comes', h('span', { class: 'fl-dim' }, 'by the day it is due'), coming.el, usual)
+  const comes = card('finance-comes', 'When the money comes', h('span', { class: 'fl-dim' }, 'by the day it is due'), coming.el, usual, more('By month, with the work to come', 'finance-ahead', () => ctx.go('work/ahead')))
   function paintComing() {
     const today = todayOf(ctx)
     const { marks, others } = comingOf(store, today, weekStartOf(ctx))

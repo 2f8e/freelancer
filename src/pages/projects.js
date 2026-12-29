@@ -13,7 +13,7 @@ import { barList, figureRow } from '../shell/charts.js'
 import { h } from '../shell/dom.js'
 import { listPage } from '../shell/listpage.js'
 import { billIt, cashOf } from './bill-make.js'
-import { dueState, followWords, many, markOf, pathOf, stateMarkOf } from './common.js'
+import { dateWords, dueState, followWords, many, markOf, pathOf, stateMarkOf } from './common.js'
 import { csvButton } from './export.js'
 import { newFollowUp, newProject } from './make.js'
 import { count, todayOf, weekStartOf } from './time-common.js'
@@ -36,12 +36,14 @@ export function mountWork(ctx) {
   })
 
   /** What comes next: what is planned, else what its state asks for. */
-  function nextOf({ next, stage, late, invoice }) {
+  function nextOf({ project, next, stage, late, invoice }) {
+    const end = stateOf(store, project) === 'open' ? store.value(project, 'due') : null
     const due = next && dueState(ctx, next)
     if (next) return { text: followWords(store, next) + (due ? ', ' + due.word : ''), tone: due ? due.tone : 'plain' }
     if (late) return { text: 'Invoice is ' + count(late, 'day', 'days') + ' late', tone: 'bad' }
     if (stage === 'bill') return { text: 'Make an invoice', tone: 'warn' }
     if (stage === 'owed') return { text: 'To be paid by ' + shortDay(invoice.due) }
+    if (end) return { text: 'Finish by ' + dateWords(end, todayOf(ctx)), tone: end < todayOf(ctx) ? 'bad' : 'plain' }
     return { text: 'Nothing planned' }
   }
   const stateFor = ({ stage, late }) => (late ? { word: 'Late', tone: 'bad' } : stage === 'bill' ? { word: 'To bill', tone: 'warn' } : stage === 'owed' ? { word: 'Owed', tone: 'info' } : { word: 'Under way', tone: 'good' })

@@ -40,11 +40,11 @@ export function addLead(store, { name, client = null, person = null, asked = nul
 }
 
 /** A project that is agreed. Without an amount it is billed by the hour, at the usual rate of its client. */
-export function addWork(store, { name, client = null, billing = 'hourly', rate = null, price = null, budget = null }) {
+export function addWork(store, { name, client = null, billing = 'hourly', rate = null, price = null, budget = null, due = null }) {
   if (!name) throw refuse('a project needs a name')
   const known = client && client.id ? store.value(live(store, client.id, 'customer'), 'rate') : null
   const bill = billing === 'fixed' ? { billing, price } : { billing: 'hourly', rate: rate === null ? known : rate }
-  return store.tx('Add project', (t) => t.create('project', { name, customer: clientId(t, client), budget, ...bill }))
+  return store.tx('Add project', (t) => t.create('project', { name, customer: clientId(t, client), budget, due, ...bill }))
 }
 
 /** A lead is won: work begins. The usual rate of the client comes along when nothing else was agreed. */

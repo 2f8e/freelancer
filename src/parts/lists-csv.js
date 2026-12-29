@@ -65,6 +65,8 @@ export function projectsCsv(store, projects) {
     ['rate', ({ rec }) => (fixed(rec) ? '' : cash(v(rec, 'rate')))],
     ['price', ({ rec }) => (fixed(rec) ? cash(v(rec, 'price')) : '')],
     ['budget_hours', ({ rec }) => (has(v(rec, 'budget')) ? (v(rec, 'budget') / 60).toFixed(2) : '')],
+    ['begins', ({ rec }) => v(rec, 'start') || ''],
+    ['finish_by', ({ rec }) => v(rec, 'due') || ''],
     ['hours', ({ rec }) => inHours(times.get(rec.id) || 0)],
     ['billed_before_tax', ({ billed }) => cash(billed)],
     ['paid_before_tax', ({ paid }) => cash(paid)],

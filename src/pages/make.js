@@ -45,6 +45,7 @@ export function newProject(ctx, about) {
       { id: 'billing', label: 'Billed', kind: 'choice', value: 'hourly', options: [{ id: 'hourly', label: 'By the hour' }, { id: 'fixed', label: 'Fixed price' }] },
       { id: 'rate', label: 'Rate per hour', kind: 'smart', when: (now) => now.billing === 'hourly', ...moneySmart(ctx) },
       { id: 'price', label: 'Price', kind: 'smart', when: (now) => now.billing === 'fixed', ...moneySmart(ctx) },
+      { id: 'due', label: 'Finish by', kind: 'smart', ...daySmart(ctx) },
       { id: 'budget', label: 'Time it may take', kind: 'smart', more: true, ...budgetSmart(ctx) },
     ],
     run: (values) => 'project/' + addWork(ctx.store, values),

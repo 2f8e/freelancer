@@ -406,7 +406,7 @@ Built in 2026.12.7. Four things are handed to others, and each has its button wh
 | Type | Id | Belongs to | Holds |
 | --- | --- | --- | --- |
 | `customer` (shared) | `r` | – | name, archived. **Added:** address, billing email, phone, website, notes, source, days to pay, usual rate |
-| `project` (shared) | `p` | – | name, customer, billing, rate, price, budget, color, archived. **Added:** state (lead, open, done, lost; open when it says nothing), contact, what was asked, source, expected amount, why lost |
+| `project` (shared) | `p` | – | name, customer, billing, rate, price, budget, color, archived. **Added:** state (lead, open, done, lost; open when it says nothing), contact, what was asked, source, expected amount, why lost; the day the work begins and the day it is to be finished (section 15, "Looking ahead") |
 | `task` (shared) | `a` | project | name, billable, archived, estimate (declared in Time as well). A task that is done is archived, so Time stops offering it. **To be added:** due, the line it came from |
 | `time` (shared) | `h` | – | As in Time, and nothing added: what it is billed on is known by the line and by the version (section 6, "What is billed") |
 | `contact` | `o` | customer | name, role, email, phone. The first one is the main one |
@@ -422,7 +422,7 @@ Built in 2026.12.7. Four things are handed to others, and each has its button wh
 | `message` | `ms` | – | kind (paper, reminder), version, document, customer, project, to and the name, copy, subject, text, state, device and its name, when, which try it is and which one was begun, when it was sent, service, its answer. Lasting. (Built) Erasing a client empties it |
 | `expense` | `ex` | – | project and its name as it was, day, payee, amount, text, kind of cost, how it was paid, where the receipt is, billable, origin (a mark of the line of a list it came from). (Built) On which invoice it is stands on the line, not here, as with time |
 | `receipt` | `rc` | expense | path (inside the folder `Receipts`), the name the file had, size. The file itself is in no record |
-| workspace | – | – | **Added:** business name, address, email, phone, website, tax number, tax rate and name, days a quote is valid, its terms, paper size. How to pay, days to pay, and a text for the emails of each kind of paper. (Built) |
+| workspace | – | – | **Added:** hours a week, and the weeks that differ (by their Monday); business name, address, email, phone, website, tax number, tax rate and name, days a quote is valid, its terms, paper size. How to pay, days to pay, and a text for the emails of each kind of paper. (Built) |
 
 - Money is in whole cents, a quantity in hundredths, time in minutes. Rounding is per line.
 - **Never stored, always worked out:** the state of a step, sent, expired, open, part paid, overdue, paid, unbilled.
@@ -650,6 +650,18 @@ The first interface worked, and felt "like it's from when Trello was born": ever
 - **Invoices** (`src/pages/bill-list.js`): in groups, what is late first. What was never billed is in the same list, because it is the next invoice. A late one offers "Remind them"; for seven days after a reminder it offers "Enter payment".
 - **Expenses** (`src/pages/spend.js`): an expense is on an invoice, can go on one, or is your own. A press on a kind, here or on the overview, searches for it.
 - **Year** (`src/pages/year.js`): what the drawings show stands as numbers in the table below, by quarter, since taxes are often paid by quarter. The app adds up and gives no advice about tax.
+
+### Looking ahead
+
+**"Ahead"** is a view of Work (`src/pages/ahead.js`, counted in `src/parts/ahead-read.js`): how full the coming weeks are, and what money to expect. Both stand on one page, because they answer one question: can I take this on? "By month" on the overview of Finance leads there too. (Decided 2026-12-29.)
+
+- **Two things are asked for, and only there where they matter:** how many hours a week somebody works for clients, and until when a project is to be finished. A project has "Begins" and "Finish by" beside its time budget; "Plan it" on the page asks for the same.
+- **The hours that are left** are the budget less what was spent; without a budget, what the open tasks are estimated at, less what was spent on each. They are spread evenly over the working days until the day the project is to be finished. Without such a day they go on at the pace of the last four weeks, if there is one (as with the budget of a project). A retainer has its included hours in each of its stretches. What is past its day stands in this week.
+- **What cannot be placed is not guessed.** It stands in the list below with "Plan it".
+- **A week off, or a short one:** a press on a week says what is in it and takes other hours for it. Work that is spread moves out of a week without hours.
+- **Money by month** stands on the day it should be there: the last day of the invoice, and as many days later as clients usually take. Three sums that are never added up in words: *billed* (invoices, by what is open of them); *not billed yet* (what could be billed today, drafts, invoices that repeat, the rest of a fixed price at the end of the project, planned hours at the end of their month); *if the leads come*. What is not billed is before tax.
+- **A lead** counts only as "if it comes", in hours and in money, and only with a day to be finished by. No chance in per cent: nobody knows it.
+- The list says for every number where it comes from: by project under "Work", by month under "Money".
 
 ### Projects, as they are built
 

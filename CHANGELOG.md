@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.29
+
+Not released yet.
+
+- **Ahead,** a new page under Work: how full your next eight weeks are, and what money should come in which month. It adds up what is in your projects already: the hours that are left, invoices that are open, work that is not billed, invoices that repeat. Leads stand beside it as "if they come" and are never added to the rest.
+- **"Begins" and "Finish by"** on every project and lead. The hours that are left are spread over the working days until then.
+- **Your hours:** say how many hours a week you work for clients, and the page says when there is room for something new. A press on a week takes time off.
+
 ## 2026.12.28
 
 Not released yet.

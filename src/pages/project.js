@@ -14,12 +14,13 @@ import { amount } from '../parts/time-words.js'
 import { button, h } from '../shell/dom.js'
 import { recordField } from '../shell/pieces.js'
 import { recordPage } from '../shell/recordpage.js'
-import { dueState, followWords, reachWords, stateMarkOf } from './common.js'
+import { dateWords, dueState, followWords, reachWords, stateMarkOf } from './common.js'
 import { finishFollowUp, mountFeed } from './feed.js'
 import { remindOf } from './mail.js'
 import { loseIt, newContact, newFollowUp } from './make.js'
 import { openReport } from './export.js'
 import { mountPeople, mountReach } from './people.js'
+import { planFields } from './ahead.js'
 import { boardStep, mountProjectBoards } from './boards.js'
 import { billStep, mountProjectBills } from './bill-list.js'
 import { sourceButton } from './sources.js'
@@ -77,6 +78,7 @@ export function mountProject(ctx, at) {
         recordField(ctx, { id, field: 'expected', label: 'What it could be worth', test: 'project-expected', ...moneySmart(ctx) }),
         sourceButton(ctx, at.id, 'project-source'),
       ),
+      pair(...planFields(ctx, id)),
       colourField(ctx, at.id),
       seldom(),
     )
@@ -85,7 +87,7 @@ export function mountProject(ctx, at) {
   const stack = (parts) => ({ el: h('div', { class: 'pf-stack' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) })
   /** How far it is stands first. The tasks and the time are the skeleton of the work; whom it is for and what it costs stand between them. */
   function mountWork() {
-    return stack([mountRetainer(ctx, at.id), mountBudget(ctx, at.id), mountTasks(ctx, at.id), mountExtra(ctx, at.id), mountProjectBoards(ctx, at.id), card(people(), billingFields(ctx, at.id), colourField(ctx, at.id)), mountProjectTime(ctx, at.id), mountProjectExpenses(ctx, at.id), seldom()])
+    return stack([mountRetainer(ctx, at.id), mountBudget(ctx, at.id), mountTasks(ctx, at.id), mountExtra(ctx, at.id), mountProjectBoards(ctx, at.id), card(people(), billingFields(ctx, at.id), pair(...planFields(ctx, id)), colourField(ctx, at.id)), mountProjectTime(ctx, at.id), mountProjectExpenses(ctx, at.id), seldom()])
   }
   /** What each step says on its tab: what became of it, and that it is over. */
   function leadStep(rec) {
@@ -155,7 +157,7 @@ export function mountProject(ctx, at) {
     facts(rec) {
       const expected = store.value(rec, 'expected')
       const lead = stateOf(store, rec) === 'lead'
-      return [{ icon: 'user', text: reachWords(ctx, rec) }, { icon: 'tag', text: lead && expected !== null ? 'about ' + amount(expected, currencyOf(ctx)) : billingWords(ctx, rec) }, { icon: 'clock', text: spentWords(ctx, rec) + (budgetState(ctx, rec) ? ', ' + budgetState(ctx, rec).word : '') }]
+      return [{ icon: 'user', text: reachWords(ctx, rec) }, { icon: 'tag', text: lead && expected !== null ? 'about ' + amount(expected, currencyOf(ctx)) : billingWords(ctx, rec) }, { icon: 'clock', text: spentWords(ctx, rec) + (budgetState(ctx, rec) ? ', ' + budgetState(ctx, rec).word : '') }, { icon: 'calendar', text: store.value(rec, 'due') && ['lead', 'open'].includes(stateOf(store, rec)) ? 'finish by ' + dateWords(store.value(rec, 'due'), todayOf(ctx)) : '' }]
     },
     next(rec) {
       const now = next(rec)

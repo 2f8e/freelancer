@@ -39,6 +39,7 @@ import { mountTimer } from './time-timer.js'
 import { mountWeek } from './time-week.js'
 import { expenseLine, expenseTitle, mountExpenses, newExpense, openExpense } from './spend.js'
 import { mountHome } from './home.js'
+import { mountAhead } from './ahead.js'
 import { mountFinance } from './finance.js'
 import { newExtra } from './extra.js'
 import { mountRepeats, newRepeat } from './repeat.js'
@@ -87,6 +88,7 @@ export const SCREEN = {
     { id: 'work', label: 'Work', icon: 'folder', words: 'jobs', views: [
       { id: 'projects', label: 'Projects', icon: 'folder', words: 'jobs open active current done finished lost archive export csv spreadsheet', mount: mountWork },
       { id: 'boards', label: 'Boards', icon: 'board', words: 'kanban cards lists planfile tasks to do timeline', mount: mountBoards },
+      { id: 'ahead', label: 'Ahead', icon: 'eye', words: 'plan planning capacity workload hours a week free time off holiday vacation forecast expected money months deadline schedule', mount: mountAhead },
     ] },
     { id: 'time', label: 'Time', icon: 'clock', words: 'hours', views: [
       { id: 'week', label: 'Week', icon: 'calendar', words: 'timesheet table', mount: mountWeek },

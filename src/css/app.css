@@ -268,6 +268,10 @@
 .fl-table-in .pf-filters { margin-bottom: 10px; }
 [data-test="finance-page"] .pf-page-names, [data-test="expenses-page"] .pf-page-names { min-width: 140px; } /* four buttons: they take a second row before the title breaks */
 /* A receipt: how it looks, and the file that waits to be kept with a new expense */
+[data-test="ahead-page"] .fl-over { order: 0; } /* on a phone too the drawings come first: they are what somebody came for */
+.fl-ahead-list { margin-top: 8px; }
+.fl-ahead-title { margin: 0 0 6px; font: 640 18px/26px var(--pf-font); }
+[data-test="week-parts"] > .pf-bar-row { margin: 0; padding: 6px 0; } /* in a window there is no room beside them */
 .fl-receipt { display: block; max-width: 100%; max-height: 60vh; margin: 0 auto; object-fit: contain; border-radius: 12px; }
 .fl-receipt-held { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .fl-receipt-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 500 14px/20px var(--pf-font); }
