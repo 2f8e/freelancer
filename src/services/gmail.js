@@ -1,7 +1,7 @@
-// Gmail: from somebody's own mailbox (docs/app/DESIGN.md, section 7). Read on 2026-12-29: developers.google.com, "OAuth 2.0 for desktop
+// Gmail: from somebody's own mailbox (docs/PARTS.md, "Email"). Read on 2026-12-29: developers.google.com, "OAuth 2.0 for desktop
 // apps" and Gmail's "users.messages.send". Google wants every app registered; there is no server here that could keep one for all, so
 // each person registers their own. An app that stays in "Testing" loses its sign-in after seven days.
-import { ADDRESS, base64url, mimeOf, str } from './letters.js'
+import { ADDRESS, base64url, edge, mimeOf, PURPOSE, str } from './letters.js'
 import { fresh, kept, reason, turnedDown } from './signin.js'
 
 const SCOPE = 'https://www.googleapis.com/auth/gmail.send'
@@ -14,7 +14,7 @@ export const GMAIL = {
   group: 'Email',
   name: 'Gmail',
   about: 'From your own mailbox. Takes about fifteen minutes, once',
-  purpose: 'So that the app sends your quotes and invoices itself. Without it you save them as a PDF and send them from your own mailbox.',
+  purpose: PURPOSE,
   hosts: ['gmail.googleapis.com', TOKEN.host],
   steps: [
     'Open console.cloud.google.com and make a project. Under \u201cAPIs & Services\u201d, \u201cLibrary\u201d, switch on the Gmail API.',
@@ -45,12 +45,11 @@ export const GMAIL = {
   },
 
   actions: {
-    /** `letter`: as in smtp2go.js */
+    /** `letter`: as in letters.js */
     async send(request, keys, letter, keep) {
       const { access, over } = await fresh(request, keys, keep, { ...TOKEN, form: app(keys), name: 'Google' })
       if (over) return over
-      const boundary = 'part-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => n.toString(16).padStart(2, '0')).join('')
-      const { status, json } = await request('/gmail/v1/users/me/messages/send', { headers: { Authorization: 'Bearer ' + access }, limit: 40000, json: { raw: base64url(mimeOf({ ...letter, from: keys.from }, boundary)) } })
+      const { status, json } = await request('/gmail/v1/users/me/messages/send', { headers: { Authorization: 'Bearer ' + access }, limit: 40000, json: { raw: base64url(mimeOf({ ...letter, from: keys.from }, edge())) } })
       if (status >= 400) return turnedDown(status, json, keep, 'Gmail')
       const id = str(json && json.id)
       return status === 200 && id ? { ok: true, id } : { unknown: true, why: 'Gmail did not say whether it took it' }

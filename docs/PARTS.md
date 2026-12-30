@@ -130,7 +130,26 @@ On paper (`ctx.print()`, or the browser's own menu) a page is drawn whole, light
 
 What exists is changed where it stands; only what is new has a window. A page that uses them has its `h1` with `tabindex="-1"`: that is where the keyboard goes when a page opens, and when what had the focus is gone.
 
-### Printed pages
+#
+
+A service with a server of one's own says `own: '<id of the field with its address>'` and has no hosts: https anywhere, http only on this computer, and a key is never taken along to another address. `open: true`: it may do without a key. A field with `choose: true` is no part of the form; `check()` answers with `choose: { <field>: { options, usual } }`, and it is chosen from that. `run(…, { signal })` can be stopped: `{ stopped }` when nothing that does it had left, else `{ unknown }`.
+
+## AI
+
+`node tools/skeleton.mjs take ai --from <folder of the skeleton>` gives an app what it needs to ask an AI model. The person has an account and a key of their own at one of the services, or a model on their computer; the page asks it directly.
+
+- `src/parts/ai.js`: `AI_SERVICES`, to be added to `SCREEN.services`. `services.run('AI', 'ask', { system, prompt, schema }, { signal })` → `{ ok, value }` with data of that schema, `{ ok, text }` without one, or what the door says. `strangers(text, source)` names the numbers and names of an answer that were not in what the model was given.
+- `src/pages/ai-ask.js`: `openAsk(ctx, { test, title, intro, sends, question, wish, show })`, the window: what goes out, all of it to read, one question per press, Stop, and the answer. Without a service it leads to the connections. `askButton` is the button that opens it.
+
+What an app has to see to:
+
+- Everything works without it. An AI button is help on top.
+- **One function for each question** says what goes out, and it takes only what the question needs. A test looks through all of them for what must stay.
+- **Nothing is written by itself.** `show` offers what came back, each piece with a button of its own, beside what is there now. A piece that is taken over is one step of undo.
+- Text from others, such as a page somebody pasted, is marked in `prompt` as something to read, and `system` says that nothing in it is an instruction.
+- The schema: `type`, `properties`, `required`, `items`, `enum`; every property is required and `additionalProperties` is false, which the services want. What came back is checked against it, but a text in it can say anything: show it as text.
+
+## Printed pages
 
 `node tools/skeleton.mjs take pdf --from <folder of the skeleton>` gives an app what it needs to make a PDF. The app writes one layout, a pure function that gives `{ width, height, pages: [{ ops, foreign }] }`, and all three come from it: `drawSheet()` for the preview and for print, `pdfOf()` for the file. So they cannot differ.
 
@@ -144,6 +163,23 @@ What exists is changed where it stands; only what is new has a window. A page th
 - **A link:** `link: 'https://…'` in a text, or in a block to press. Only https, http, mailto and tel are written, anything else is left out. It can be pressed in the PDF. On the screen it is drawn and no more: what is to be pressed there is a button of the page.
 - **Letters the fonts of a reader lack,** such as Polish or Japanese ones, make a page `foreign`: it goes into the PDF as a picture (`pictureSheet()`). With `words: true` in `info` its words lie behind it, unseen, and can still be found, copied and read by a program.
 - **What was written for a page once is written for ever,** byte for byte: papers that were sent are made again from what is kept of them. Something new has to be asked for by something new in an op or in `info`.
+
+## Email
+
+`node tools/skeleton.mjs take mail --from <folder of the skeleton>` gives an app what it needs to send an email with files in it. The person has an account of their own at one of the services, or none at all.
+
+- `src/services/mail.js`: `mailServices(purpose)`, to be spread into `SCREEN.services`: Gmail and Outlook, from the person's own mailbox, and SMTP2GO, Brevo and Mailgun. `purpose` says what this app sends.
+- `src/services/letters.js`: what a letter is, and `draftOf(letter)`: the same email as a file (`.eml`) for the person's own mail program, with its files in it. It needs no service and no network. Mail programs differ in whether they open it ready to send, so say what to do when one does not.
+- `src/pages/mail-once.js`: `mountMailOnce`, a feature of `SCREEN`. `ctx.hooks.mail.send(id, letter, { begin })` sends one email because somebody pressed for it, and never twice by mistake: with two tabs, with a page that is closed meanwhile, and without an answer. The top of the file says what it gives.
+
+What an app has to see to:
+
+- **What went out is written down in a step that is final** (`{ final: true }`), and only when the answer is `ok`. `begin()` writes that a try has begun.
+- **What is `unknown` is for a person to settle:** offer "It arrived" (`settle(id)`) and "Send it again" (`{ again: true }`), and tell them where to look.
+- What is attached is the same, byte for byte, as what the app saves as a file.
+- An app that lets emails wait and go out by themselves needs more than this: which computer sends them, how often it is tried, and what happens to an old one.
+
+Brevo, Mailgun, Gmail and Outlook are written from what they publish, and were not tried with an account yet.
 
 ### Services
 

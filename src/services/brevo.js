@@ -1,6 +1,6 @@
-// Brevo: 300 emails a day for free (docs/app/DESIGN.md, section 7). Read on 2026-12-29: developers.brevo.com, "Send a transactional
+// Brevo: 300 emails a day for free (docs/PARTS.md, "Email"). Read on 2026-12-29: developers.brevo.com, "Send a transactional
 // email", "Get the list of all your senders" and "Get the list of domains". A wrong key is 401 with { code, message }.
-import { ADDRESS, str } from './letters.js'
+import { ADDRESS, PURPOSE, str } from './letters.js'
 
 const KEY = 'Brevo does not know this key. It begins with \u201cxkeysib-\u201d: the one for SMTP is another.'
 /** They refuse a computer they have not seen, too, and say so: then it is not the key. */
@@ -14,7 +14,7 @@ export const BREVO = {
   group: 'Email',
   name: 'Brevo',
   about: '300 emails a day for free, with a line about Brevo below each',
-  purpose: 'So that the app sends your quotes and invoices itself. Without it you save them as a PDF and send them from your own mailbox.',
+  purpose: PURPOSE,
   hosts: ['api.brevo.com'],
   steps: [
     'Make a free account at brevo.com.',
@@ -25,7 +25,7 @@ export const BREVO = {
     { id: 'key', label: 'API key', secret: true, placeholder: 'xkeysib-\u2026', required: 'Paste the key from Brevo.' },
     { id: 'from', label: 'The address you confirmed there', type: 'email', placeholder: 'you@example.com', required: 'Say which address your emails come from.' },
   ],
-  reach: 'Every email you send from here passes through Brevo: the address, the words and the paper. Answers go to your own mailbox.',
+  reach: 'Every email you send from here passes through Brevo: the address, the words and the files with it. Answers go to your own mailbox.',
   says: (keys) => 'Sends from ' + keys.from,
 
   async check(request, keys) {
@@ -43,7 +43,7 @@ export const BREVO = {
   },
 
   actions: {
-    /** `letter`: as in smtp2go.js */
+    /** `letter`: as in letters.js */
     async send(request, keys, letter) {
       const headers = { 'api-key': keys.key }
       const may = await request('/v3/senders', { method: 'GET', headers, harmless: true })

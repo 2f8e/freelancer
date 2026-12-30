@@ -1,7 +1,7 @@
-// Mailgun: 100 emails a day for free (docs/app/DESIGN.md, section 7). Read on 2026-12-29: documentation.mailgun.com, "Messages",
+// Mailgun: 100 emails a day for free (docs/PARTS.md, "Email"). Read on 2026-12-29: documentation.mailgun.com, "Messages",
 // "Authentication" and "API overview" (EU: api.eu.mailgun.net). A key can be made for one domain and for sending only; it may then ask
 // for nothing else, so what is asked first is an email with nothing in it: with a good key that is refused with 400.
-import { ADDRESS, named, str } from './letters.js'
+import { ADDRESS, named, PURPOSE, str } from './letters.js'
 
 const HOSTS = { us: 'api.mailgun.net', eu: 'api.eu.mailgun.net' }
 const at = (keys) => ({ host: HOSTS[keys.region] || HOSTS.us, headers: { Authorization: 'Basic ' + btoa('api:' + keys.key) } })
@@ -21,7 +21,7 @@ export const MAILGUN = {
   group: 'Email',
   name: 'Mailgun',
   about: '100 emails a day for free, from a domain of your own',
-  purpose: 'So that the app sends your quotes and invoices itself. Without it you save them as a PDF and send them from your own mailbox.',
+  purpose: PURPOSE,
   hosts: Object.values(HOSTS),
   steps: [
     'Make an account at mailgun.com.',
@@ -34,7 +34,7 @@ export const MAILGUN = {
     { id: 'region', label: 'Where the domain is', options: [{ id: 'us', label: 'United States' }, { id: 'eu', label: 'Europe' }] },
     { id: 'from', label: 'The address you write from', type: 'email', placeholder: 'you@example.com', required: 'Say which address your emails come from.' },
   ],
-  reach: 'Every email you send from here passes through Mailgun: the address, the words and the paper. Answers go to your own mailbox.',
+  reach: 'Every email you send from here passes through Mailgun: the address, the words and the files with it. Answers go to your own mailbox.',
   says: (keys) => 'Sends from ' + keys.from,
 
   async check(request, keys) {
@@ -44,7 +44,7 @@ export const MAILGUN = {
   },
 
   actions: {
-    /** `letter`: as in smtp2go.js */
+    /** `letter`: as in letters.js */
     async send(request, keys, letter) {
       const no = await wrong(request, keys)
       if (no) return no

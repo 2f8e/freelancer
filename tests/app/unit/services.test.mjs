@@ -170,6 +170,8 @@ for (const one of SIGN) {
   t.eq([only(big), /3 MB/.test(big.why), asked.length], ['refused', true, 0], 'outlook: a paper that is too large is refused before anything leaves')
 }
 
+t.eq([SERVICES.map((one) => one.id), new Set(SERVICES.filter((one) => one.group === 'Email').map((one) => one.purpose)).size, /quotes and invoices/.test(SERVICES[0].purpose)], [['smtp2go', 'brevo', 'mailgun', 'gmail', 'outlook', 'stripe'], 1, true], 'the easiest stands first, and all of them say what this app sends')
+
 // ---- Stripe ----
 {
   const KEY = 'rk_live_0123456789abcdef'

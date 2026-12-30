@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.34
+
+Not released yet.
+
+- **The code that talks to the mail services** is shared with the other apps of the family from now on, so that what is put right in one is put right in all. Nothing about sending changes.
+
 ## 2026.12.33
 
 Your work stays as it is, and nothing about the file changes.

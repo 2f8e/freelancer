@@ -1,6 +1,10 @@
-// What the mail services have in common: names and addresses as an email writes them, and a whole email as one text (RFC 5322, 2045 to
-// 2047 and 2231), for those that take nothing else. Pure.
+// What the mail services have in common (docs/PARTS.md, "Email"): names and addresses as an email writes them, and a whole email as one
+// text (RFC 5322, 2045 to 2047 and 2231), for those that take nothing else, and for a mail program that opens it as a file.
+//
+// A letter: { fromName, replyTo, toName, to, cc: [], subject, text, files: [{ name, type, base64 }] }
 export const str = (x) => (typeof x === 'string' ? x : '')
+/** What stands in Settings above the services. An app that has better words for it: mailServices(words) in mail.js. */
+export const PURPOSE = 'So that the app sends your emails itself, with what belongs to them attached. Without it you send them from your own mail program.'
 export const ADDRESS = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/
 const line = (text) => str(text).replace(/[\r\n\0]+/g, ' ').trim()
 const bytesOf = (text) => new TextEncoder().encode(text)
@@ -53,5 +57,13 @@ export function mimeOf(letter, boundary) {
     '--' + boundary + '--', '',
   ].join('\r\n')
 }
+/** A line between the parts of an email that is in none of them. */
+export const edge = () => 'part-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => n.toString(16).padStart(2, '0')).join('')
+/**
+ * An email that nobody sent yet, as a file (.eml) for the person's own mail program, with its files in it. "X-Unsent" is how Outlook and
+ * Thunderbird know that it is to be written on and sent; another program may show it like one that has come. It names no sender, so the
+ * program puts in its own.
+ */
+export const draftOf = (letter, boundary = edge()) => 'X-Unsent: 1\r\n' + mimeOf({ ...letter, from: '' }, boundary)
 /** The same as Gmail takes it. It is ASCII from end to end. */
 export const base64url = (text) => btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')

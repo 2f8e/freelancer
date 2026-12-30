@@ -1,7 +1,7 @@
-// Outlook and Microsoft 365: from somebody's own mailbox (docs/app/DESIGN.md, section 7). Read on 2026-12-29: learn.microsoft.com,
+// Outlook and Microsoft 365: from somebody's own mailbox (docs/PARTS.md, "Email"). Read on 2026-12-29: learn.microsoft.com,
 // "authorization code flow", "Refresh tokens" and Graph's "user: sendMail". A page can only have a sign-in for an app of the type
 // "single-page application", and Microsoft ends that after 24 hours, whatever is done.
-import { str } from './letters.js'
+import { PURPOSE, str } from './letters.js'
 import { fresh, kept, reason, turnedDown } from './signin.js'
 
 const SCOPE = 'offline_access https://graph.microsoft.com/Mail.Send'
@@ -15,7 +15,7 @@ export const OUTLOOK = {
   group: 'Email',
   name: 'Outlook',
   about: 'From your own mailbox, with a new sign-in every day',
-  purpose: 'So that the app sends your quotes and invoices itself. Without it you save them as a PDF and send them from your own mailbox.',
+  purpose: PURPOSE,
   hosts: ['graph.microsoft.com', TOKEN.host],
   steps: [
     'Open entra.microsoft.com, \u201cApp registrations\u201d, \u201cNew registration\u201d. As accounts choose \u201cAny organization and personal Microsoft accounts\u201d.',
@@ -43,9 +43,9 @@ export const OUTLOOK = {
   },
 
   actions: {
-    /** `letter`: as in smtp2go.js */
+    /** `letter`: as in letters.js */
     async send(request, keys, letter, keep) {
-      if (letter.files.reduce((sum, file) => sum + file.base64.length * 0.75, 0) > MOST) return { refused: true, why: 'The paper is larger than the 3 MB that Outlook takes from an app. Save it as a PDF and send it from your mailbox.' }
+      if (letter.files.reduce((sum, file) => sum + file.base64.length * 0.75, 0) > MOST) return { refused: true, why: 'What is attached is larger than the 3 MB that Outlook takes from an app. Send this one from your own mail program.' }
       const { access, over } = await fresh(request, keys, keep, { ...TOKEN, form: { client_id: keys.client, scope: SCOPE }, name: 'Microsoft' })
       if (over) return over
       const { status, json } = await request('/v1.0/me/sendMail', { headers: { Authorization: 'Bearer ' + access }, limit: 40000, json: { saveToSentItems: true, message: {

@@ -1,9 +1,9 @@
-// What Freelancer connects to over the network (docs/PARTS.md, "Services"), under Settings, Connections: the easiest first.
-import { BREVO } from './brevo.js'
-import { GMAIL } from './gmail.js'
-import { MAILGUN } from './mailgun.js'
-import { OUTLOOK } from './outlook.js'
-import { SMTP2GO } from './smtp2go.js'
+// What Freelancer connects to over the network (docs/PARTS.md, "Services"), under Settings, Connections: the easiest first. The mail services are
+// the skeleton's part "mail", unchanged; Stripe is this app's own.
+import { mailServices } from './mail.js'
 import { STRIPE } from './stripe.js'
 
-export const SERVICES = [SMTP2GO, BREVO, MAILGUN, GMAIL, OUTLOOK, STRIPE]
+const ORDER = ['smtp2go', 'brevo', 'mailgun', 'gmail', 'outlook']
+const MAIL = mailServices('So that the app sends your quotes and invoices itself. Without it you save them as a PDF and send them from your own mailbox.')
+
+export const SERVICES = [...MAIL.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)), STRIPE]

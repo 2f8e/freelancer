@@ -1,7 +1,7 @@
-// SMTP2GO: 1,000 emails a month for free (docs/app/DESIGN.md, section 7). Read on 2026-12-28: developers.smtp2go.com, "Send a
+// SMTP2GO: 1,000 emails a month for free (docs/PARTS.md, "Email"). Read on 2026-12-28: developers.smtp2go.com, "Send a
 // standard email", "View permissions" and "Response codes". The key goes into the body, since a page may not send its header.
 // What the pages do not say was asked there with a key that does not exist: such a key is refused with 400 and not 401.
-import { ADDRESS, named, str } from './letters.js'
+import { ADDRESS, named, PURPOSE, str } from './letters.js'
 
 /** What they say, without the code for their support at its end. */
 const words = (json) => {
@@ -17,7 +17,7 @@ export const SMTP2GO = {
   group: 'Email',
   name: 'SMTP2GO',
   about: '1,000 emails a month for free',
-  purpose: 'So that the app sends your quotes and invoices itself. Without it you save them as a PDF and send them from your own mailbox.',
+  purpose: PURPOSE,
   hosts: ['api.smtp2go.com'],
   steps: [
     'Make a free account at smtp2go.com.',
@@ -28,7 +28,7 @@ export const SMTP2GO = {
     { id: 'key', label: 'API key', secret: true, placeholder: 'api-\u2026', required: 'Paste the key from SMTP2GO.' },
     { id: 'from', label: 'The address you confirmed there', type: 'email', placeholder: 'you@example.com', required: 'Say which address your emails come from.' },
   ],
-  reach: 'Every email you send from here passes through SMTP2GO: the address, the words and the paper. Answers go to your own mailbox.',
+  reach: 'Every email you send from here passes through SMTP2GO: the address, the words and the files with it. Answers go to your own mailbox.',
   says: (keys) => 'Sends from ' + keys.from,
 
   async check(request, keys) {
@@ -42,7 +42,7 @@ export const SMTP2GO = {
   },
 
   actions: {
-    /** `letter`: { fromName, replyTo, toName, to, cc: [], subject, text, files: [{ name, type, base64 }] } */
+    /** `letter`: as in letters.js */
     async send(request, keys, letter) {
       // Asked first, since this changes nothing: when they cannot be reached, the email goes on waiting instead of nobody knowing.
       const may = await request('/v3/api_keys/permissions', { json: { api_key: keys.key }, harmless: true })
